@@ -51,7 +51,7 @@ Two lines stay: `// ast-grep-ignore: <rule>` switches off a check for the next l
 ## Logs
 
 - The server writes logs to stderr at the INFO level (`src/main.rs`). rmcp logs the start, each notification, each cancel, and the stop. Claude Code saves the logs in `~/.cache/claude-cli-nodejs/<project>/mcp-logs-plugin-reforger-reforger/`.
-- To log from a Tool, add the `tracing` crate and use `tracing::info!` or `tracing::warn!`. Never print to stdout: it carries the MCP messages. A test in `tests/server.rs` fails when a log line goes to stdout.
+- To log from a Tool, add the `tracing` crate and use `tracing::info!` or `tracing::warn!`. Never print to stdout: it carries the MCP messages. The one exception is `reforger setup` (`src/setup/`): it is a terminal command for a person, not the MCP server, so it writes to stdout. A test in `tests/server.rs` fails when a log line goes to stdout.
 
 ## Tests
 
