@@ -5,7 +5,8 @@ message: String as an error type
 note: |
   Return a case of the module's Error enum (docs/agents/rust/errors.md), so a caller can match on
   what failed and each case has its own text. When a String is the answer on purpose, for example a
-  hint for a wrong Tool input, put `// ast-grep-ignore: string-error` with the reason above the line.
+  hint for a wrong Tool input (docs/agents/rust.md, Errors), put `// ast-grep-ignore: string-error`
+  on the line above.
 rule:
   any:
     - pattern:

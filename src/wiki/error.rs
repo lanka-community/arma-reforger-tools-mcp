@@ -1,12 +1,9 @@
-//! Errors of the wiki Capability.
-
 use std::fmt;
 
 pub type Result<T> = core::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub enum Error {
-    /// A page file does not start with the `---` header that holds its title and URL.
     BadPageHeader { path: &'static str },
 }
 

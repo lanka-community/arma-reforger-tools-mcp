@@ -1,36 +1,25 @@
-//! Splits a page into Sections: one heading with all the text and smaller headings under it.
-
-/// One heading of a page and where its text is in the page content.
 pub(super) struct Section {
-    /// The heading names from the top of the page down to this heading, for example `["game", "mods"]`.
-    /// The text before the first heading has an empty path.
     pub(super) path: Vec<String>,
 
-    /// The byte range of the heading line and the text up to the next heading of any level.
     pub(super) own: std::ops::Range<usize>,
 
-    /// The byte range of the heading line and the text up to the next heading of the same or a higher level.
     pub(super) whole: std::ops::Range<usize>,
 }
 
 impl Section {
-    /// The path as Claude writes it: `game > mods`.
     pub(super) fn path_text(&self) -> String {
         self.path.join(" > ")
     }
 
-    /// The heading line and the text up to the next heading of any level, from the page `content`.
     pub(super) fn own_text<'a>(&self, content: &'a str) -> &'a str {
         content.get(self.own.clone()).unwrap_or_default()
     }
 
-    /// The heading line and the text with the smaller headings under it, from the page `content`.
     pub(super) fn whole_text<'a>(&self, content: &'a str) -> &'a str {
         content.get(self.whole.clone()).unwrap_or_default()
     }
 }
 
-/// Finds the Sections of a Markdown page. Lines inside code blocks are never headings.
 pub(super) fn sections(content: &str) -> Vec<Section> {
     let headings = headings(content);
     let mut sections = Vec::new();
@@ -75,13 +64,10 @@ pub(super) fn sections(content: &str) -> Vec<Section> {
     sections
 }
 
-// region:    --- Support
-
 struct Heading {
     level: usize,
     name: String,
 
-    /// The byte where the heading line starts.
     start: usize,
 }
 
@@ -110,5 +96,3 @@ fn headings(content: &str) -> Vec<Heading> {
     }
     headings
 }
-
-// endregion: --- Support

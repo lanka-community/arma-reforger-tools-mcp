@@ -16,6 +16,19 @@ The `rmcp` API changes between versions. Copy from the working code here before 
 - A test that starts the real program over stdio: `tests/server.rs`.
 - An in-memory server and client for the tests of every Capability: `src/test_support.rs`.
 
+## Comments
+
+This repo has no code comments: no `//`, `///`, `//!`, `/* */`, and no `#[doc = "..."]` (ADR 0012). This rule wins over the comments, regions, and test markers that the shared `layout.md`, `docs.md`, `tests.md`, and `errors.md` ask for. Say it in the code instead:
+
+- **What the code does:** a name of a function, a type, a variable, or a test.
+- **Why the code is so:** an ADR in `docs/adr/`, or the Capability `README.md` for how a Tool behaves.
+- **A text that a derive macro reads:** an attribute, for example `#[schemars(description = "...")]` for a Tool input, or `#[command(about = "...")]` and `#[arg(help = "...")]` for an `xtask` command.
+- **A known shortcut in the code:** a GitHub issue, not a comment that says why the shortcut is fine.
+
+Two lines stay: `// ast-grep-ignore: <rule>` switches off a check for the next line, and `#![doc = include_str!("README.md")]` makes a Capability README the module doc.
+
+`cargo xtask comments` checks the rule with a ratchet: `lint/comment-ratchet.txt` holds the number of comment lines that each file still has. A file may not get more. When you delete comments, run `cargo xtask comments --update` and commit the file. The `/delete-comment` skill deletes the comments of one area.
+
 ## Public items
 
 - A function for a later ticket becomes `pub` in the PR that adds its first caller. This crate is a program with no library part, so `cargo clippy` fails on a `pub` function that nothing calls (`dead_code`).
