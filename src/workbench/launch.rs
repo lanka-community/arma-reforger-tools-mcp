@@ -1,18 +1,3 @@
-//! Starts Workbench with one mod open, and waits until it has compiled its scripts. The bridge
-//! itself never starts Workbench (ADR 0009): only `workbench_launch` does, through this module.
-//!
-//! It finds Workbench through Steam, copies the Handler script into the mod before the start, so
-//! the first compile loads it, and starts the program with `-gproj` and the game folder as the
-//! work folder.
-//!
-//! A start with `-gproj` looks for dependencies only in the `addons` folders of the game and of
-//! the Workbench folder in Documents. It does not get the launch options of Steam, so when the
-//! user moved the folder of the downloaded mods, `-addonsDir` names it (Workbench 1.6 test: a
-//! Workshop dependency in `D:\DownloadedMods\addons` loaded only with it).
-//!
-//! Workbench needs Steam with a logged-in user, and it does not start Steam itself. So when no
-//! user is logged in, it starts Steam first and waits for the login (see `steam.rs`).
-
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
@@ -29,39 +14,27 @@ use super::steam::{find_install, steam_logged_in};
 use super::{Error, Result};
 use crate::host_path::windows_path;
 
-/// The most errors of the Workbench log that an answer gives.
 const MAX_LOG_ERRORS: usize = 5;
 
-/// What `workbench_launch` did.
 pub(super) enum Launched {
-    /// Workbench ran already, so it started nothing.
     AlreadyRunning,
 
-    /// It started Workbench with `project` open, and the scripts are compiled. `steam`: it
-    /// started Steam first.
     Started { project: Project, steam: bool },
 
-    /// It started Workbench without a mod, because the project list has none. Workbench shows
-    /// its launcher. `steam`: it started Steam first.
     StartedLauncher { steam: bool },
 }
 
-/// The start of the Workbench program. Every path is in Windows form.
 #[derive(Debug)]
 pub(super) struct StartCommand {
     pub(super) workbench: String,
 
-    /// The work folder: the game folder, where Workbench finds the game data.
     pub(super) game: String,
 
-    /// The `.gproj` file of the mod to open, or `None` for the launcher.
     pub(super) gproj: Option<String>,
 
-    /// The `addons` folder of the downloaded mods, or `None` when the user did not move it.
     pub(super) addons: Option<String>,
 }
 
-/// Starts Workbench with the mod named `wanted`, or with the one mod of the project list.
 pub(super) async fn launch(bridge: &Bridge, wanted: Option<&str>) -> Result<Launched> {
     match bridge.scripts_compiled().await {
         Err(Error::NotRunning { .. }) => {}
@@ -91,8 +64,6 @@ pub(super) async fn launch(bridge: &Bridge, wanted: Option<&str>) -> Result<Laun
         return Ok(Launched::StartedLauncher { steam });
     };
     wait_for_scripts(bridge).await?;
-    // A mod whose dependency Workbench does not find does not load, and Workbench opens only the
-    // game.
     if !bridge.loaded_projects().await?.contains(&project.id) {
         return Err(NoStart::NotLoaded {
             id: project.id,
@@ -103,10 +74,6 @@ pub(super) async fn launch(bridge: &Bridge, wanted: Option<&str>) -> Result<Laun
     Ok(Launched::Started { project, steam })
 }
 
-/// The mod for `workbench_cleanup`, named `wanted` in the project list: its ID or its folder
-/// name, in any case. An unknown name gives the error of `workbench_launch`, with
-/// `workbench_cleanup` as the Tool to call again. The Tool deletes files, so it never picks a mod
-/// itself: an empty name is an error, also when the project list has one mod.
 pub(super) fn find_mod(bridge: &Bridge, wanted: &str) -> Result<Project> {
     let mods = mods(bridge)?;
     let wanted = wanted.trim();
@@ -119,25 +86,17 @@ pub(super) fn find_mod(bridge: &Bridge, wanted: &str) -> Result<Project> {
     named(mods, wanted, ModTool::Cleanup)
 }
 
-/// The Windows of a test: it fakes the start of Workbench and of Steam, and the Steam login.
 #[cfg(test)]
 pub(super) struct FakeWindows {
     pub(super) start_workbench: Box<dyn Fn(&StartCommand) + Send + Sync>,
 
-    /// True while a user is logged in to Steam.
     pub(super) steam_logged_in: std::sync::atomic::AtomicBool,
 
-    /// True: a start of Steam logs the user in.
     pub(super) steam_logs_in: bool,
 
-    /// The Steam programs that `workbench_launch` started.
     pub(super) steam_starts: std::sync::Mutex<Vec<String>>,
 }
 
-// region:    --- Support
-
-/// The mods of the project list. A Workbench that never ran has no Documents folder and no
-/// project list, so it has no mods.
 fn mods(bridge: &Bridge) -> Result<Vec<Project>> {
     let documents = match bridge.settings().documents() {
         Ok(documents) => documents,
@@ -152,8 +111,6 @@ fn mods(bridge: &Bridge) -> Result<Vec<Project>> {
     }
 }
 
-/// The mod named `wanted` (its ID or its folder name, in any case), or the one mod when Claude
-/// named none. `None`: no mod, so Workbench starts on its launcher.
 fn choose(mods: Vec<Project>, wanted: Option<&str>) -> Result<Option<Project>> {
     let Some(wanted) = wanted.map(str::trim).filter(|wanted| !wanted.is_empty()) else {
         return match mods.len() {
@@ -168,8 +125,6 @@ fn choose(mods: Vec<Project>, wanted: Option<&str>) -> Result<Option<Project>> {
     named(mods, wanted, ModTool::Launch).map(Some)
 }
 
-/// The mod named `wanted`: its ID or its folder name, in any case. An unknown name gives an
-/// error that names the mods and tells Claude to call `tool` again.
 fn named(mods: Vec<Project>, wanted: &str, tool: ModTool) -> Result<Project> {
     let names = names(&mods);
     let is_wanted = |project: &Project| {
@@ -190,13 +145,10 @@ fn named(mods: Vec<Project>, wanted: &str, tool: ModTool) -> Result<Project> {
     })
 }
 
-/// The IDs of `mods`, for an answer that names them.
 fn names(mods: &[Project]) -> Vec<String> {
     mods.iter().map(|project| project.id.clone()).collect()
 }
 
-/// Starts Steam when no user is logged in, and waits until a user is. True when it started
-/// Steam. On Workbench 1.6 a logged-in user came 8 seconds after the start.
 async fn ensure_steam(settings: &Settings, exe: &str) -> Result<bool> {
     if logged_in(&settings.starter).await {
         return Ok(false);
@@ -217,7 +169,6 @@ async fn ensure_steam(settings: &Settings, exe: &str) -> Result<bool> {
     }
 }
 
-/// True when a user is logged in to Steam.
 async fn logged_in(starter: &Starter) -> bool {
     match starter {
         Starter::PowerShell => steam_logged_in().await,
@@ -228,8 +179,6 @@ async fn logged_in(starter: &Starter) -> bool {
     }
 }
 
-/// Starts Steam. `-silent` keeps its window closed, and Steam opens its login window only when it
-/// has no saved login.
 async fn start_steam(starter: &Starter, exe: &str) -> std::io::Result<()> {
     match starter {
         Starter::PowerShell => {
@@ -252,7 +201,6 @@ async fn start_steam(starter: &Starter, exe: &str) -> std::io::Result<()> {
     }
 }
 
-/// Starts the Workbench program.
 async fn start(starter: &Starter, command: &StartCommand) -> std::io::Result<()> {
     match starter {
         Starter::PowerShell => powershell(&start_script(command)).await,
@@ -264,9 +212,6 @@ async fn start(starter: &Starter, command: &StartCommand) -> std::io::Result<()>
     }
 }
 
-/// Runs `script` in the PowerShell of Windows. `Start-Process` in it starts a program apart from
-/// the server, so the program keeps running when the server stops. Under WSL, `powershell.exe` is
-/// the PowerShell of Windows.
 async fn powershell(script: &str) -> std::io::Result<()> {
     let status = Command::new("powershell.exe")
         .args(["-NoProfile", "-NonInteractive", "-Command"])
@@ -282,20 +227,16 @@ async fn powershell(script: &str) -> std::io::Result<()> {
     }
 }
 
-/// `text` in PowerShell single quotes, which keep every character. A single quote in `text` is
-/// written twice.
 fn quote(text: &str) -> String {
     format!("'{}'", text.replace('\'', "''"))
 }
 
-/// The PowerShell command that starts `command`.
 fn start_script(command: &StartCommand) -> String {
     let mut script = format!(
         "Start-Process -FilePath {} -WorkingDirectory {}",
         quote(&command.workbench),
         quote(&command.game)
     );
-    // Workbench gets one argument for each path, also when the path has spaces.
     let mut arguments = Vec::new();
     for (option, path) in [("-gproj", &command.gproj), ("-addonsDir", &command.addons)] {
         if let Some(path) = path {
@@ -309,9 +250,6 @@ fn start_script(command: &StartCommand) -> String {
     script
 }
 
-/// The errors in the log of the last Workbench start: the lines with `(E)` in `error.log` of the
-/// newest folder in `logs`. Workbench names each folder by its start time, so the newest name
-/// sorts last.
 fn log_errors(documents: &Path) -> Vec<String> {
     let newest = fs::read_dir(documents.join("logs"))
         .into_iter()
@@ -329,7 +267,6 @@ fn log_errors(documents: &Path) -> Vec<String> {
         .collect()
 }
 
-/// Asks `IsWorkbenchRunning` until the scripts are compiled or the time is over.
 async fn wait_for_scripts(bridge: &Bridge) -> Result<()> {
     let settings = bridge.settings();
     let deadline = Instant::now() + settings.start_timeout;
@@ -356,17 +293,12 @@ async fn wait_for_scripts(bridge: &Bridge) -> Result<()> {
     }
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn writes_a_start_command_that_powershell_reads_as_one_path() {
-        // -- Setup & Fixtures
         let command = StartCommand {
             workbench: r"D:\Games\steamapps\common\Arma Reforger Tools\Workbench\ArmaReforgerWorkbenchSteamDiag.exe".to_owned(),
             game: r"D:\Games\steamapps\common\Arma Reforger".to_owned(),
@@ -374,12 +306,9 @@ mod tests {
             addons: Some(r"D:\Downloaded Mods\addons".to_owned()),
         };
 
-        // -- Exec & Check
         assert_eq!(
             start_script(&command),
             r#"Start-Process -FilePath 'D:\Games\steamapps\common\Arma Reforger Tools\Workbench\ArmaReforgerWorkbenchSteamDiag.exe' -WorkingDirectory 'D:\Games\steamapps\common\Arma Reforger' -ArgumentList '-gproj','"D:/Mods/Bob''s Mod/addon.gproj"','-addonsDir','"D:\Downloaded Mods\addons"'"#
         );
     }
 }
-
-// endregion: --- Tests

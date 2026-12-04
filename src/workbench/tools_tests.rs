@@ -16,7 +16,6 @@ use crate::test_support::{self, Answer};
 use crate::workbench::launch::{FakeWindows, StartCommand};
 use crate::workbench::settings::{Port, Starter};
 
-/// The end of every answer with a loaded Handler script.
 const NEXT_STEP: &str = "The Workbench Tools can use it now. Before you pack or publish the mod, \
                          call workbench_cleanup to delete its folder \
                          Scripts/WorkbenchGame/ReforgerBridge: Workbench packs the Handler \
@@ -31,58 +30,53 @@ mod launch;
 #[path = "tools_tests_cleanup.rs"]
 mod cleanup;
 
-// region:    --- Test Support
-
-/// A Workbench folder in Documents with a project list, and mod projects in `Mods/<ID>` next to it.
 struct Setup {
     documents: tempfile::TempDir,
 
-    /// The setting of the folder of the downloaded mods.
     downloads: Option<String>,
 }
 
 impl Setup {
-    /// The mod project `BridgeTest` in the project list.
     fn new() -> Self {
         Self::with_projects(&[("BridgeTest", "6AE15995AB330875", &[])])
     }
 
-    /// The mod projects `(ID, GUID, GUIDs of the dependencies)` in the project list.
     fn with_projects(projects: &[(&str, &str, &[&str])]) -> Self {
         let documents = tempfile::tempdir().unwrap();
         let setup = Self {
             documents,
             downloads: None,
         };
-        // The project list and a `.gproj` file like the ones that Workbench 1.6 writes.
-        let mut list = "WBProjectList {\n Projects {\n".to_owned();
+        let mut workbench_1_6_project_list = "WBProjectList {\n Projects {\n".to_owned();
         for (id, guid, dependencies) in projects {
             let folder = setup.project(id);
             fs::create_dir_all(&folder).unwrap();
-            let mut gproj =
+            let mut workbench_1_6_gproj =
                 format!("GameProject {{\n ID \"{id}\"\n GUID \"{guid}\"\n TITLE \"{id}\"\n");
-            gproj.push_str(" Dependencies {\n  \"58D0FB3206B6F859\"\n");
+            workbench_1_6_gproj.push_str(" Dependencies {\n  \"58D0FB3206B6F859\"\n");
             for dependency in *dependencies {
-                let _ = writeln!(gproj, "  \"{dependency}\"");
+                let _ = writeln!(workbench_1_6_gproj, "  \"{dependency}\"");
             }
-            gproj.push_str(" }\n}");
+            workbench_1_6_gproj.push_str(" }\n}");
             let file = folder.join("addon.gproj");
-            fs::write(&file, gproj).unwrap();
+            fs::write(&file, workbench_1_6_gproj).unwrap();
             let _ = writeln!(
-                list,
+                workbench_1_6_project_list,
                 "  WBProjectListItem {{\n   FilePath \"{}\"\n  }}",
                 file.display()
             );
         }
-        list.push_str(" }\n}\n");
+        workbench_1_6_project_list.push_str(" }\n}\n");
         let profile = setup.documents.path().join("profile");
         fs::create_dir_all(&profile).unwrap();
-        fs::write(profile.join(".projectList_app1874880_user1.conf"), list).unwrap();
+        fs::write(
+            profile.join(".projectList_app1874880_user1.conf"),
+            workbench_1_6_project_list,
+        )
+        .unwrap();
         setup
     }
 
-    /// Adds a packed project, like the game or a mod from the Workshop: a `.gproj` file next to
-    /// a `data.pak`, in a second project list, as Workbench 1.6 lists them.
     fn with_packed(self, id: &str, guid: &str) -> Self {
         let folder = self.project(id);
         fs::create_dir_all(&folder).unwrap();
@@ -118,20 +112,16 @@ impl Setup {
             .join("Scripts/WorkbenchGame/ReforgerBridge/ReforgerBridge.c")
     }
 
-    /// Calls `workbench_status` with Workbench on 127.0.0.1 at `port`.
     async fn status(&self, port: u16) -> Answer {
         self.status_on(Port::Valid(port)).await
     }
 
-    /// Calls `workbench_status` with Workbench on 127.0.0.1 and the port setting `port`.
     async fn status_on(&self, port: Port) -> Answer {
         let settings = self.settings(port, None, Starter::PowerShell);
         let client = test_support::connect(router::<Server>(settings)).await;
         test_support::call(&client, "workbench_status", json!({})).await
     }
 
-    /// Calls `workbench_launch` with `input`, Workbench on 127.0.0.1 at `port`, the Steam
-    /// folder `steam`, a user logged in to Steam, and a fake start that calls `start`.
     async fn launch(
         &self,
         port: u16,
@@ -143,7 +133,6 @@ impl Setup {
         self.launch_on(port, steam, windows, input).await
     }
 
-    /// Calls `workbench_launch` like `launch`, on the fake Windows `windows`.
     async fn launch_on(
         &self,
         port: u16,
@@ -160,7 +149,6 @@ impl Setup {
         test_support::call(&client, "workbench_launch", input).await
     }
 
-    /// Calls `workbench_cleanup` with `input`. Nothing answers on the Workbench port.
     async fn cleanup(&self, input: Value) -> Answer {
         let port = Port::Valid(free_port().await);
         let settings = self.settings(port, None, Starter::PowerShell);
@@ -186,7 +174,6 @@ impl Setup {
     }
 }
 
-/// Every file under `root` with its bytes.
 fn snapshot(root: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     let mut files = BTreeMap::new();
     let mut folders = vec![root.to_owned()];
@@ -206,8 +193,6 @@ fn snapshot(root: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     files
 }
 
-/// A fake Windows that starts Workbench with `start`. `logged_in`: a user is logged in to Steam.
-/// `logs_in`: a start of Steam logs the user in.
 fn fake_windows(
     start: impl Fn(&StartCommand) + Send + Sync + 'static,
     logged_in: bool,
@@ -221,8 +206,6 @@ fn fake_windows(
     }
 }
 
-/// A fake start: it records the start command in `started` and starts a fake Workbench with
-/// `reply` on `port`.
 fn start_fake_workbench(
     port: u16,
     reply: Reply,
@@ -237,5 +220,3 @@ fn start_fake_workbench(
         serve(TcpListener::from_std(listener).unwrap(), Arc::clone(&reply));
     }
 }
-
-// endregion: --- Test Support

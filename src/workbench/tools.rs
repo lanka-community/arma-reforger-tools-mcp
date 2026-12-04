@@ -1,5 +1,3 @@
-//! The Tools of the Workbench Capability.
-
 use std::sync::Arc;
 
 use rmcp::handler::server::{
@@ -42,18 +40,15 @@ pub(super) struct CleanupInput {
     wanted: String,
 }
 
-/// Gives the Workbench Tools to the server, with the settings from the environment.
 pub fn tools<S: Send + Sync + 'static>() -> ToolRouter<S> {
     router_with(Bridge::from_env())
 }
 
-/// Gives the Workbench Tools with `settings`.
 #[cfg(test)]
 pub(super) fn router<S: Send + Sync + 'static>(settings: Settings) -> ToolRouter<S> {
     router_with(Bridge::new(settings))
 }
 
-/// Gives the Workbench Tools that call Workbench through `bridge`.
 fn router_with<S: Send + Sync + 'static>(bridge: Bridge) -> ToolRouter<S> {
     let bridge = Arc::new(bridge);
     let workbench_status = Tool::new(
@@ -117,10 +112,6 @@ fn router_with<S: Send + Sync + 'static>(bridge: Bridge) -> ToolRouter<S> {
         ))
 }
 
-// region:    --- Support
-
-/// The Tool labels of the Workbench Tools: they copy, overwrite, or delete the Handler script, a
-/// second call has no more effect, and they do not use the internet.
 fn labels() -> ToolAnnotations {
     ToolAnnotations::new()
         .read_only(false)
@@ -129,16 +120,12 @@ fn labels() -> ToolAnnotations {
         .open_world(false)
 }
 
-/// The answer of `workbench_status`. "Not running" and the three ways to a loaded Handler script
-/// are the states that this Tool reports, so they are normal answers, also when `NotRunning` is an
-/// error for the other Workbench Tools. Other failures are errors.
 async fn report(bridge: &Bridge) -> Result<String> {
     let setup = match bridge.call("ping", Map::new()).await {
         Ok((_, setup)) => setup,
         Err(error @ Error::NotRunning { .. }) => return Ok(error.to_string()),
         Err(error) => return Err(error),
     };
-    // The bridge answers only when the Handler script has the version of this server.
     let version = env!("CARGO_PKG_VERSION");
     let loaded = match setup {
         Setup::Loaded => format!("the Handler script is loaded (version {version})"),
@@ -168,7 +155,6 @@ async fn report(bridge: &Bridge) -> Result<String> {
     ))
 }
 
-/// The answer of `workbench_launch`: what it started, then the state of Workbench.
 async fn launch_answer(bridge: &Bridge, wanted: Option<&str>) -> Answer {
     let launched = launch(bridge, wanted)
         .await
@@ -197,8 +183,6 @@ async fn launch_answer(bridge: &Bridge, wanted: Option<&str>) -> Answer {
         .map_err(|error| format!("{started} {error}"))
 }
 
-/// The answer of `workbench_cleanup`. A mod with no Handler script folder is ready to pack, so
-/// that is a normal answer.
 fn cleanup_answer(bridge: &Bridge, wanted: &str) -> Result<String> {
     let project = find_mod(bridge, wanted)?;
     let place = format!("mod {} in {}", project.id, project.folder.display());
@@ -217,7 +201,6 @@ fn cleanup_answer(bridge: &Bridge, wanted: &str) -> Result<String> {
     }
 }
 
-/// The start of the answer when `workbench_launch` started Steam.
 fn steam_started(steam: bool) -> &'static str {
     if steam {
         "No user was logged in to Steam, so workbench_launch started Steam. "
@@ -226,12 +209,6 @@ fn steam_started(steam: bool) -> &'static str {
     }
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 #[path = "tools_tests.rs"]
 mod tests;
-
-// endregion: --- Tests
