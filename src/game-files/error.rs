@@ -7,7 +7,6 @@ use super::settings::GAME_SETTING;
 
 pub type Result<T> = core::result::Result<T, Error>;
 
-/// The game folder that Steam names, and the command of the setup that writes it.
 #[derive(Debug)]
 pub struct FoundGame {
     pub folder: PathBuf,

@@ -1,13 +1,9 @@
-//! The tests of `reforger setup`. Each test writes a settings file in its own folder in
-//! `tests/.out`, never the real `~/.claude/settings.json`.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::*;
 use crate::steam::sample_steam::write_sample_steam;
 
-/// A settings file with other keys, in the format that Claude Code writes.
 const OTHER_SETTINGS: &str = r#"{
   "model": "opus",
   "env": {
@@ -23,14 +19,11 @@ const OTHER_SETTINGS: &str = r#"{
 
 #[test]
 fn writes_the_found_folders_after_yes_and_keeps_all_other_keys() {
-    // -- Setup & Fixtures
     let test = Test::new("writes_the_found_folders_after_yes_and_keeps_all_other_keys");
     fs::write(&test.context.settings_file, OTHER_SETTINGS).unwrap();
 
-    // -- Exec
     let out = test.run("y\n");
 
-    // -- Check
     assert!(
         out.contains(&format!(
             "Found:\n- REFORGER_GAME_PATH: {}\n- REFORGER_WORKBENCH_PROFILE_PATH: {} (from \
@@ -66,11 +59,9 @@ fn writes_the_found_folders_after_yes_and_keeps_all_other_keys() {
 
 #[test]
 fn shows_the_found_folders_and_writes_nothing_without_yes() {
-    // -- Setup & Fixtures
     let test = Test::new("shows_the_found_folders_and_writes_nothing_without_yes");
     fs::write(&test.context.settings_file, OTHER_SETTINGS).unwrap();
 
-    // -- Exec & Check
     for answer in ["n\n", "\n", "", "write it\n"] {
         let out = test.run(answer);
         assert!(out.contains("[y/N] "), "{out}");
@@ -84,13 +75,10 @@ fn shows_the_found_folders_and_writes_nothing_without_yes() {
 
 #[test]
 fn creates_the_settings_file_when_it_is_missing() {
-    // -- Setup & Fixtures
     let test = Test::new("creates_the_settings_file_when_it_is_missing");
 
-    // -- Exec
     test.run("yes\n");
 
-    // -- Check
     let written = fs::read_to_string(&test.context.settings_file).unwrap();
     assert!(
         written.starts_with("{\n  \"env\": {\n    \"REFORGER_GAME_PATH\""),
@@ -100,7 +88,6 @@ fn creates_the_settings_file_when_it_is_missing() {
 
 #[test]
 fn says_which_files_it_read_and_how_to_set_the_settings_when_it_finds_nothing() {
-    // -- Setup & Fixtures
     let out_folder =
         out_folder("says_which_files_it_read_and_how_to_set_the_settings_when_it_finds_nothing");
     let context = Context {
@@ -109,10 +96,8 @@ fn says_which_files_it_read_and_how_to_set_the_settings_when_it_finds_nothing() 
         settings_file: out_folder.join("settings.json"),
     };
 
-    // -- Exec
     let out = run_with(&context, "y\n");
 
-    // -- Check
     assert!(
         out.starts_with(&format!(
             "The setup read these places:\n- {}: not found\n- The Workbench folder in Documents: \
@@ -131,15 +116,12 @@ fn says_which_files_it_read_and_how_to_set_the_settings_when_it_finds_nothing() 
 
 #[test]
 fn says_that_nothing_changes_when_the_settings_have_the_found_folders() {
-    // -- Setup & Fixtures
     let test = Test::new("says_that_nothing_changes_when_the_settings_have_the_found_folders");
     test.run("y\n");
     let written = fs::read_to_string(&test.context.settings_file).unwrap();
 
-    // -- Exec
     let out = test.run("");
 
-    // -- Check
     assert!(
         out.ends_with("already has these values. Nothing to write.\n"),
         "{out}"
@@ -152,7 +134,6 @@ fn says_that_nothing_changes_when_the_settings_have_the_found_folders() {
 
 #[test]
 fn shows_the_old_value_of_a_setting_that_changes() {
-    // -- Setup & Fixtures
     let test = Test::new("shows_the_old_value_of_a_setting_that_changes");
     fs::write(
         &test.context.settings_file,
@@ -160,10 +141,8 @@ fn shows_the_old_value_of_a_setting_that_changes() {
     )
     .unwrap();
 
-    // -- Exec
     let out = test.run("n\n");
 
-    // -- Check
     assert!(
         out.contains(&format!(
             "- REFORGER_GAME_PATH: \"D:\\Old\" -> \"{}\"",
@@ -175,14 +154,11 @@ fn shows_the_old_value_of_a_setting_that_changes() {
 
 #[test]
 fn gives_an_error_and_writes_nothing_when_the_settings_file_is_not_json() {
-    // -- Setup & Fixtures
     let test = Test::new("gives_an_error_and_writes_nothing_when_the_settings_file_is_not_json");
     fs::write(&test.context.settings_file, "{ \"env\": ").unwrap();
 
-    // -- Exec
     let error = run(&test.context, &mut "y\n".as_bytes(), &mut Vec::new()).unwrap_err();
 
-    // -- Check
     assert!(
         error.to_string().starts_with(&format!(
             "{} is not valid JSON",
@@ -199,17 +175,14 @@ fn gives_an_error_and_writes_nothing_when_the_settings_file_is_not_json() {
 #[test]
 #[cfg(unix)]
 fn writes_the_file_behind_a_link_and_keeps_the_link() {
-    // -- Setup & Fixtures
     let test = Test::new("writes_the_file_behind_a_link_and_keeps_the_link");
     let real = test.folder.join("config/settings.json");
     fs::create_dir_all(real.parent().unwrap()).unwrap();
     fs::write(&real, OTHER_SETTINGS).unwrap();
     std::os::unix::fs::symlink(&real, &test.context.settings_file).unwrap();
 
-    // -- Exec
     test.run("y\n");
 
-    // -- Check
     assert!(
         fs::symlink_metadata(&test.context.settings_file)
             .unwrap()
@@ -223,10 +196,6 @@ fn writes_the_file_behind_a_link_and_keeps_the_link() {
     );
 }
 
-// region:    --- Test Support
-
-/// A sample Steam folder with the game and the mod folder, and a settings file that does not
-/// exist yet.
 struct Test {
     folder: PathBuf,
     game: PathBuf,
@@ -259,14 +228,12 @@ impl Test {
     }
 }
 
-/// Runs the setup with `answer` as the input, and returns its output.
 fn run_with(context: &Context, answer: &str) -> String {
     let mut out = Vec::new();
     run(context, &mut answer.as_bytes(), &mut out).unwrap();
     String::from_utf8(out).unwrap()
 }
 
-/// An empty folder for the files of one test: `tests/.out/<test>`.
 fn out_folder(test: &str) -> PathBuf {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/.out")
@@ -276,5 +243,3 @@ fn out_folder(test: &str) -> PathBuf {
     fs::create_dir_all(&folder).unwrap();
     folder
 }
-
-// endregion: --- Test Support

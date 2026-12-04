@@ -23,9 +23,6 @@ pub(super) struct Settings {
     /// `None`: no setting, and no such folder found.
     pub(super) documents: Option<PathBuf>,
 
-    /// Where the error of a missing or wrong game folder looks for the game through Steam, to
-    /// name it. `None`: it does not look. The Tools never use the found folder by themselves
-    /// (ADR 0007).
     pub(super) steam: Option<SteamSearch>,
 }
 

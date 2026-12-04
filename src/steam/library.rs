@@ -1,8 +1,3 @@
-//! The Steam libraries and the folders of the apps in them. `steamapps/libraryfolders.vdf` in the
-//! Steam folder names each library folder and the apps in it, and
-//! `steamapps/appmanifest_<app>.acf` in a library names the folder of the app under
-//! `steamapps/common`.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -10,23 +5,18 @@ use super::vdf::{Block, parse};
 use super::{Error, Result};
 use crate::host_path::host_path;
 
-/// The libraries of one Steam folder, from its `libraryfolders.vdf`.
 pub struct Libraries {
     file: PathBuf,
     top: Block,
 }
 
-/// The folder of an installed app.
 #[derive(Debug, PartialEq)]
 pub struct AppFolder {
-    /// In Windows form, as Steam wrote the library path, for a program of Windows.
     pub windows: String,
 
-    /// In the form of this computer (ADR 0006).
     pub here: PathBuf,
 }
 
-/// Reads a Steam file in the `KeyValues` format.
 pub fn read_vdf(file: &Path) -> Result<Block> {
     let text = fs::read_to_string(file).map_err(|err| Error::Read {
         file: file.to_owned(),
@@ -39,21 +29,16 @@ pub fn read_vdf(file: &Path) -> Result<Block> {
 }
 
 impl Libraries {
-    /// Reads `steamapps/libraryfolders.vdf` of the Steam folder `steam` (in the form of this
-    /// computer).
     pub fn read(steam: &Path) -> Result<Self> {
         let file = steam.join("steamapps/libraryfolders.vdf");
         let top = read_vdf(&file)?;
         Ok(Self { file, top })
     }
 
-    /// The file that the libraries come from.
     pub fn file(&self) -> &Path {
         &self.file
     }
 
-    /// The folder of the app with the Steam ID `app`. Its library must list the app, its
-    /// manifest must name its folder, and the folder must exist.
     pub fn app_folder(&self, app: u32) -> Result<AppFolder> {
         let id = app.to_string();
         let root = self

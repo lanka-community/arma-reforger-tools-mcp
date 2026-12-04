@@ -1,7 +1,3 @@
-//! The `reforger` MCP server for Arma Reforger modding.
-
-// region:    --- Modules
-
 mod answer_size;
 #[path = "api-docs/mod.rs"]
 mod api_docs;
@@ -23,14 +19,10 @@ mod wsl;
 #[cfg(test)]
 mod test_support;
 
-// endregion: --- Modules
-
 use std::io::Write as _;
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // `reforger setup` is a command for a person in a terminal, not the MCP server, so only it
-    // gets stdout. It writes the settings file only after the person types `y`.
     if std::env::args().nth(1).as_deref() == Some("setup") {
         if let Err(err) = setup::run_from_env(&mut std::io::stdin().lock(), &mut std::io::stdout())
         {
@@ -39,8 +31,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         return Ok(());
     }
-    // Logs go to stderr, because stdout carries the MCP messages. Claude Code saves them in
-    // ~/.cache/claude-cli-nodejs/<project>/mcp-logs-plugin-reforger-reforger/.
     tracing_subscriber::fmt()
         .with_writer(std::io::stderr)
         .with_max_level(tracing_subscriber::filter::LevelFilter::INFO)

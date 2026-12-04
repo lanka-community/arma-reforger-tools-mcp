@@ -1,5 +1,3 @@
-//! The tests of `reference_sync` that download mods with Workbench.
-
 use std::fs;
 use std::sync::Arc;
 use std::time::Duration;
@@ -12,7 +10,6 @@ use crate::test_support::{self};
 
 #[tokio::test]
 async fn reports_a_running_download_then_records_it_on_the_next_call_without_a_second_start() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     setup.list(
         "TvtMission",
@@ -27,13 +24,11 @@ async fn reports_a_running_download_then_records_it_on_the_next_call_without_a_s
     .await;
     let client = setup.client(port).await;
 
-    // -- Exec
     let first = test_support::call(&client, "reference_sync", json!({})).await;
     let record_after_first = setup.record_text();
     workshop.finish(MISSING);
     let second = test_support::call(&client, "reference_sync", json!({})).await;
 
-    // -- Check
     assert!(!first.is_error, "{}", first.text);
     assert_eq!(
         first.text,
@@ -56,7 +51,6 @@ async fn reports_a_running_download_then_records_it_on_the_next_call_without_a_s
 
 #[tokio::test]
 async fn gives_an_id_that_the_workshop_does_not_know_a_failed_line_and_downloads_the_others() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     setup.list(
         "TvtMission",
@@ -73,10 +67,8 @@ async fn gives_an_id_that_the_workshop_does_not_know_a_failed_line_and_downloads
     .await;
     let client = setup.client(port).await;
 
-    // -- Exec
     let answer = test_support::call(&client, "reference_sync", json!({})).await;
 
-    // -- Check
     assert!(!answer.is_error, "{}", answer.text);
     assert_eq!(
         answer.text,
@@ -89,7 +81,6 @@ async fn gives_an_id_that_the_workshop_does_not_know_a_failed_line_and_downloads
 
 #[tokio::test]
 async fn records_a_download_that_outlives_the_server_and_deletes_it_when_its_line_goes() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     let list_line = format!(r#"{{"id":"{MISSING}","name":"S3C_CameraFix"}}"#);
     setup.list("TvtMission", &list_line);
@@ -101,14 +92,12 @@ async fn records_a_download_that_outlives_the_server_and_deletes_it_when_its_lin
     )
     .await;
 
-    // -- Exec
     let first = setup.call_on_new_server(port).await;
     workshop.finish(MISSING);
     let after_restart = setup.call_on_new_server(port).await;
     setup.list("TvtMission", "");
     let after_line_goes = setup.call_on_new_server(port).await;
 
-    // -- Check
     assert_eq!(
         first.text,
         format!("S3C_CameraFix ({MISSING}), license unknown: downloading 40%")
@@ -133,7 +122,6 @@ async fn records_a_download_that_outlives_the_server_and_deletes_it_when_its_lin
 
 #[tokio::test]
 async fn records_a_started_download_that_workbench_forgot_when_its_folder_is_on_disk() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     setup.list(
         "TvtMission",
@@ -150,10 +138,8 @@ async fn records_a_started_download_that_workbench_forgot_when_its_folder_is_on_
     workshop.finish(MISSING);
     workshop.forget();
 
-    // -- Exec
     let answer = setup.call_on_new_server(port).await;
 
-    // -- Check
     assert_eq!(
         answer.text,
         format!("S3C_CameraFix ({MISSING}), license unknown: downloaded")
@@ -169,7 +155,6 @@ async fn records_a_started_download_that_workbench_forgot_when_its_folder_is_on_
 
 #[tokio::test]
 async fn starts_a_started_download_again_when_workbench_forgot_it_and_no_folder_is_on_disk() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     setup.list(
         "TvtMission",
@@ -185,10 +170,8 @@ async fn starts_a_started_download_again_when_workbench_forgot_it_and_no_folder_
     setup.call_on_new_server(port).await;
     workshop.forget();
 
-    // -- Exec
     let answer = setup.call_on_new_server(port).await;
 
-    // -- Check
     assert_eq!(
         answer.text,
         format!("S3C_CameraFix ({MISSING}), license unknown: downloading 40%")
@@ -199,7 +182,6 @@ async fn starts_a_started_download_again_when_workbench_forgot_it_and_no_folder_
 
 #[tokio::test]
 async fn fails_a_complete_download_with_no_folder_and_does_not_record_it() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     setup.list(
         "TvtMission",
@@ -216,10 +198,8 @@ async fn fails_a_complete_download_with_no_folder_and_does_not_record_it() {
     workshop.finish(MISSING);
     fs::remove_dir_all(setup.addons().join(format!("S3C_CameraFix_{MISSING}"))).unwrap();
 
-    // -- Exec
     let answer = setup.call_on_new_server(port).await;
 
-    // -- Check
     assert_eq!(
         answer.text,
         format!(
@@ -232,7 +212,6 @@ async fn fails_a_complete_download_with_no_folder_and_does_not_record_it() {
 
 #[tokio::test]
 async fn never_records_or_deletes_a_listed_mod_that_the_user_downloaded_by_hand() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     setup.list(
         "TvtMission",
@@ -242,10 +221,8 @@ async fn never_records_or_deletes_a_listed_mod_that_the_user_downloaded_by_hand(
     let listed = setup.sync().await;
     setup.list("TvtMission", "");
 
-    // -- Exec
     let unlisted = setup.sync().await;
 
-    // -- Check
     assert_eq!(
         listed.text,
         format!("handMod ({BY_HAND}), license unknown: present")
@@ -260,7 +237,6 @@ async fn never_records_or_deletes_a_listed_mod_that_the_user_downloaded_by_hand(
 
 #[tokio::test]
 async fn stops_a_progress_question_at_the_end_of_the_wait() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     setup.list(
         "TvtMission",
@@ -268,8 +244,8 @@ async fn stops_a_progress_question_at_the_end_of_the_wait() {
     );
     let workshop = Workshop::new(setup.addons());
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 40);
-    // Each answer comes after the wait of 100 ms, but inside the 300 ms limit of the bridge.
-    workshop.answer_progress_after(Duration::from_millis(250));
+    let after_the_100_ms_wait_and_inside_the_300_ms_bridge_limit = Duration::from_millis(250);
+    workshop.answer_progress_after(after_the_100_ms_wait_and_inside_the_300_ms_bridge_limit);
     let port = fake_workbench(
         Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
             .with_workshop(Arc::clone(&workshop)),
@@ -277,12 +253,10 @@ async fn stops_a_progress_question_at_the_end_of_the_wait() {
     .await;
     let client = setup.client(port).await;
 
-    // -- Exec
     let begin = std::time::Instant::now();
     let answer = test_support::call(&client, "reference_sync", json!({})).await;
     let took = begin.elapsed();
 
-    // -- Check
     assert_eq!(
         answer.text,
         format!("S3C_CameraFix ({MISSING}), license unknown: downloading 0%")
@@ -293,14 +267,11 @@ async fn stops_a_progress_question_at_the_end_of_the_wait() {
 
 #[tokio::test]
 async fn labels_reference_sync_as_destructive_and_gives_the_license_rule() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     let client = setup.client(free_port().await).await;
 
-    // -- Exec
     let tools = client.list_all_tools().await.unwrap();
 
-    // -- Check
     let tool = tools
         .iter()
         .find(|tool| tool.name == "reference_sync")

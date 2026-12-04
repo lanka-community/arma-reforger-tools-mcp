@@ -1,7 +1,3 @@
-//! The user settings file of Claude Code, `~/.claude/settings.json`. The setup puts its values in
-//! the `env` object of the file, and Claude Code gives that `env` to the server. Every other key,
-//! and the order of all keys, stays as it was.
-
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -10,24 +6,19 @@ use serde_json::{Map, Value};
 
 use super::{Error, Result};
 
-/// One value that the setup changes in `env`.
 #[derive(Debug, PartialEq)]
 pub struct Change {
     pub key: &'static str,
 
-    /// The value before the change, or `None` when the key is not set.
     pub old: Option<String>,
     pub new: String,
 }
 
-/// The changes to the file and the full new text of the file.
 pub struct Plan {
     pub changes: Vec<Change>,
     text: String,
 }
 
-/// The settings file of Claude Code: `settings.json` in `CLAUDE_CONFIG_DIR`, or in `.claude` of
-/// the home folder.
 pub fn settings_file() -> Option<PathBuf> {
     let folder = match std::env::var_os("CLAUDE_CONFIG_DIR").filter(|dir| !dir.is_empty()) {
         Some(dir) => PathBuf::from(dir),
@@ -36,8 +27,6 @@ pub fn settings_file() -> Option<PathBuf> {
     Some(folder.join("settings.json"))
 }
 
-/// Plans to set each key of `values` in the `env` of `file`. A missing file counts as empty. It
-/// reads the file and writes nothing.
 pub fn plan(file: &Path, values: &[(&'static str, String)]) -> Result<Plan> {
     let text = match fs::read_to_string(file) {
         Ok(text) => text,
@@ -87,9 +76,6 @@ pub fn plan(file: &Path, values: &[(&'static str, String)]) -> Result<Plan> {
     Ok(Plan { changes, text })
 }
 
-/// Writes the planned text to `file`. When `file` is a link, it writes the file that the link
-/// points to, so the link stays. It writes a temp file in the same folder first, then renames
-/// it: a rename is all or nothing, so a stopped setup never leaves half a file.
 pub fn write(file: &Path, plan: &Plan) -> Result<()> {
     let target = fs::canonicalize(file).unwrap_or_else(|_| file.to_owned());
     let failed = |err| Error::Write {

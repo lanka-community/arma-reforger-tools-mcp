@@ -1,5 +1,3 @@
-//! Lists the Knowledge base page files, so that `include_str!` puts each of them into the server program.
-
 use std::fmt::Write as _;
 use std::fs;
 use std::io;

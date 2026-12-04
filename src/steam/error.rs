@@ -1,5 +1,3 @@
-//! Errors of the Steam search.
-
 use std::fmt;
 use std::path::PathBuf;
 
@@ -9,19 +7,14 @@ pub type Result<T> = core::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub enum Error {
-    /// A Steam file cannot be read.
     Read { file: PathBuf, err: std::io::Error },
 
-    /// A Steam file is not in the `KeyValues` format.
     Damaged { file: PathBuf, damage: Damage },
 
-    /// `libraryfolders.vdf` lists no library with the app.
     AppNotInLibrary { file: PathBuf, app: u32 },
 
-    /// The app manifest has no `installdir`.
     NoInstallDir { file: PathBuf },
 
-    /// The folder of the app does not exist.
     NoAppFolder { folder: PathBuf },
 }
 

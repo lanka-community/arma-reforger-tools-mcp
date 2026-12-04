@@ -1,5 +1,3 @@
-//! Errors of the setup.
-
 use std::fmt;
 use std::path::PathBuf;
 
@@ -7,29 +5,31 @@ pub type Result<T> = core::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub enum Error {
-    /// Neither `CLAUDE_CONFIG_DIR` nor the home folder is known.
     NoHome,
 
-    /// The settings file exists but cannot be read.
-    Read { file: PathBuf, err: std::io::Error },
+    Read {
+        file: PathBuf,
+        err: std::io::Error,
+    },
 
-    /// The settings file is not JSON.
     NotJson {
         file: PathBuf,
         err: serde_json::Error,
     },
 
-    /// The settings file is JSON, but not an object.
-    NotObject { file: PathBuf },
+    NotObject {
+        file: PathBuf,
+    },
 
-    /// The `env` of the settings file is not an object.
-    EnvNotObject { file: PathBuf },
+    EnvNotObject {
+        file: PathBuf,
+    },
 
-    /// The settings file cannot be written.
-    Write { file: PathBuf, err: std::io::Error },
+    Write {
+        file: PathBuf,
+        err: std::io::Error,
+    },
 
-    // -- Externals
-    /// The terminal cannot be read or written.
     Terminal(std::io::Error),
 }
 
@@ -85,12 +85,8 @@ impl std::error::Error for Error {
     }
 }
 
-// region:    --- Froms
-
 impl From<std::io::Error> for Error {
     fn from(err: std::io::Error) -> Self {
         Self::Terminal(err)
     }
 }
-
-// endregion: --- Froms

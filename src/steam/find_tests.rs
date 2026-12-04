@@ -1,5 +1,3 @@
-//! The tests of the Steam search. They read the sample Steam files in `samples/`.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -8,15 +6,12 @@ use crate::steam::sample_steam::{LOCAL_CONFIG, write_local_config, write_sample_
 
 #[test]
 fn finds_the_game_in_a_steam_folder_that_is_not_the_default() {
-    // -- Setup & Fixtures
     let out = out_folder("finds_the_game_in_a_steam_folder_that_is_not_the_default");
     let steam = out.join("Games");
     let game = write_sample_steam(&steam, &mods_folder(&out));
 
-    // -- Exec
     let found = find(&folder(&steam), None);
 
-    // -- Check
     assert_eq!(found.game, Some(game.clone()));
     assert_eq!(find_game(&folder(&steam)), Some(game.clone()));
     assert_eq!(
@@ -31,7 +26,6 @@ fn finds_the_game_in_a_steam_folder_that_is_not_the_default() {
 
 #[test]
 fn finds_the_mod_folder_in_the_launch_options_of_the_game() {
-    // -- Setup & Fixtures
     let out = out_folder("finds_the_mod_folder_in_the_launch_options_of_the_game");
     let steam = out.join("Games");
     let mods = mods_folder(&out);
@@ -39,10 +33,8 @@ fn finds_the_mod_folder_in_the_launch_options_of_the_game() {
     let documents = out.join("Documents");
     fs::create_dir_all(&documents).unwrap();
 
-    // -- Exec
     let found = find(&folder(&steam), Some(&documents));
 
-    // -- Check
     assert_eq!(
         found.mods,
         Some(Mods {
@@ -65,7 +57,6 @@ fn finds_the_mod_folder_in_the_launch_options_of_the_game() {
 
 #[test]
 fn uses_the_documents_folder_when_the_launch_options_name_no_mod_folder() {
-    // -- Setup & Fixtures
     let out = out_folder("uses_the_documents_folder_when_the_launch_options_name_no_mod_folder");
     let steam = out.join("Games");
     write_sample_steam(&steam, &mods_folder(&out));
@@ -76,10 +67,8 @@ fn uses_the_documents_folder_when_the_launch_options_name_no_mod_folder() {
     let documents = out.join("Documents");
     fs::create_dir_all(&documents).unwrap();
 
-    // -- Exec
     let found = find(&folder(&steam), Some(&documents));
 
-    // -- Check
     assert_eq!(
         found.mods,
         Some(Mods {
@@ -99,13 +88,10 @@ fn uses_the_documents_folder_when_the_launch_options_name_no_mod_folder() {
 
 #[test]
 fn names_each_file_it_read_when_it_finds_nothing() {
-    // -- Setup & Fixtures
     let out = out_folder("names_each_file_it_read_when_it_finds_nothing");
 
-    // -- Exec
     let found = find(&folder(&out), None);
 
-    // -- Check
     assert_eq!(found.game, None);
     assert_eq!(found.mods, None);
     assert_eq!(
@@ -122,7 +108,6 @@ fn names_each_file_it_read_when_it_finds_nothing() {
 
 #[test]
 fn gives_an_error_line_not_a_crash_for_a_damaged_library_file() {
-    // -- Setup & Fixtures
     let out = out_folder("gives_an_error_line_not_a_crash_for_a_damaged_library_file");
     let steam = out.join("Games");
     write_sample_steam(&steam, &mods_folder(&out));
@@ -130,10 +115,8 @@ fn gives_an_error_line_not_a_crash_for_a_damaged_library_file() {
     let text = fs::read_to_string(&library).unwrap();
     fs::write(&library, text.trim_end().trim_end_matches('}')).unwrap();
 
-    // -- Exec
     let found = find(&folder(&steam), None);
 
-    // -- Check
     assert_eq!(found.game, None);
     assert_eq!(
         found.checked.first().unwrap(),
@@ -146,7 +129,6 @@ fn gives_an_error_line_not_a_crash_for_a_damaged_library_file() {
 
 #[test]
 fn uses_the_documents_folder_when_the_launch_options_file_is_damaged() {
-    // -- Setup & Fixtures
     let out = out_folder("uses_the_documents_folder_when_the_launch_options_file_is_damaged");
     let steam = out.join("Games");
     write_sample_steam(&steam, &mods_folder(&out));
@@ -154,10 +136,8 @@ fn uses_the_documents_folder_when_the_launch_options_file_is_damaged() {
     let documents = out.join("Documents");
     fs::create_dir_all(&documents).unwrap();
 
-    // -- Exec
     let found = find(&folder(&steam), Some(&documents));
 
-    // -- Check
     assert_eq!(found.mods.unwrap().from, ModsFrom::Documents);
     assert!(
         found.checked.contains(&format!(
@@ -173,12 +153,12 @@ fn uses_the_documents_folder_when_the_launch_options_file_is_damaged() {
 
 #[test]
 fn reads_the_steam_folder_from_the_output_of_reg_exe() {
-    // -- Setup & Fixtures
-    // The output of `reg.exe query HKCU\Software\Valve\Steam /v SteamPath` on Windows 11.
-    let output = "\r\nHKEY_CURRENT_USER\\Software\\Valve\\Steam\r\n    SteamPath    REG_SZ    d:/games\r\n\r\n";
+    let windows_11_reg_query_steam_path_output = "\r\nHKEY_CURRENT_USER\\Software\\Valve\\Steam\r\n    SteamPath    REG_SZ    d:/games\r\n\r\n";
 
-    // -- Exec & Check
-    assert_eq!(registry_value(output).as_deref(), Some("d:/games"));
+    assert_eq!(
+        registry_value(windows_11_reg_query_steam_path_output).as_deref(),
+        Some("d:/games")
+    );
     assert_eq!(
         registry_value(
             "ERROR: The system was unable to find the specified registry key or value.\r\n"
@@ -189,7 +169,6 @@ fn reads_the_steam_folder_from_the_output_of_reg_exe() {
 
 #[test]
 fn reads_the_mod_folder_with_and_without_quotes() {
-    // -- Exec & Check
     for (options, value) in [
         (
             r#"-addonDownloadDir "D:\Downloaded Mods" -addonsDir "D:\x""#,
@@ -204,20 +183,16 @@ fn reads_the_mod_folder_with_and_without_quotes() {
     }
 }
 
-// region:    --- Test Support
-
 fn folder(steam: &Path) -> SteamSearch {
     SteamSearch::Folder(steam.display().to_string())
 }
 
-/// The mod folder `<out>/DownloadedMods`, made on disk.
 fn mods_folder(out: &Path) -> PathBuf {
     let mods = out.join("DownloadedMods");
     fs::create_dir_all(mods.join("addons")).unwrap();
     mods
 }
 
-/// An empty folder for the files of one test: `tests/.out/<test>`.
 fn out_folder(test: &str) -> PathBuf {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/.out")
@@ -227,5 +202,3 @@ fn out_folder(test: &str) -> PathBuf {
     fs::create_dir_all(&folder).unwrap();
     folder
 }
-
-// endregion: --- Test Support

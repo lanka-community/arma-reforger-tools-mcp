@@ -1,7 +1,3 @@
-//! `reforger setup`: finds the game folder and the folder of the downloaded mods through Steam,
-//! shows them, and writes them to the settings file of Claude Code only when the user types `y`.
-//! The server never writes the settings file and never uses a found path (ADR 0007).
-
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 
@@ -10,23 +6,17 @@ use super::{Error, Result};
 use crate::steam::{Found, ModsFrom, SteamSearch, find};
 use crate::workbench_documents::{DOCUMENTS_SETTING, workbench_documents};
 
-/// The setting of the game folder.
 const GAME_SETTING: &str = "REFORGER_GAME_PATH";
 
-/// The setting of the folder that holds `addons` with the downloaded mods.
 const MODS_SETTING: &str = "REFORGER_WORKBENCH_PROFILE_PATH";
 
-/// Where the setup looks, and the file it writes.
 pub struct Context {
     pub search: SteamSearch,
 
-    /// The Workbench folder in Documents.
     pub documents: Option<PathBuf>,
     pub settings_file: PathBuf,
 }
 
-/// The command that runs the setup with this program, for example
-/// `"/home/me/arma-reforger-tools-mcp/target/release/reforger" setup`.
 pub fn command() -> String {
     std::env::current_exe().map_or_else(
         |_| "reforger setup".to_owned(),
@@ -34,8 +24,6 @@ pub fn command() -> String {
     )
 }
 
-/// Runs the setup with the Steam folder of the registry, the Documents folder of the server
-/// settings, and the settings file of Claude Code.
 pub fn run_from_env(input: &mut impl BufRead, out: &mut impl Write) -> Result<()> {
     let documents_setting = std::env::var(DOCUMENTS_SETTING)
         .ok()
@@ -48,8 +36,6 @@ pub fn run_from_env(input: &mut impl BufRead, out: &mut impl Write) -> Result<()
     run(&context, input, out)
 }
 
-/// Runs the setup: shows what it read and found, shows the changes, asks, and writes only after
-/// the answer `y` or `yes`. Any other answer, or the end of the input, writes nothing.
 pub fn run(context: &Context, input: &mut impl BufRead, out: &mut impl Write) -> Result<()> {
     let found = find(&context.search, context.documents.as_deref());
     writeln!(out, "The setup read these places:")?;
@@ -98,9 +84,6 @@ pub fn run(context: &Context, input: &mut impl BufRead, out: &mut impl Write) ->
     Ok(())
 }
 
-// region:    --- Support
-
-/// Shows the found folders, and returns them as setting values.
 fn show_found(found: &Found, out: &mut impl Write) -> Result<Vec<(&'static str, String)>> {
     let mut values = Vec::new();
     if let Some(game) = &found.game {
@@ -136,7 +119,6 @@ fn show_found(found: &Found, out: &mut impl Write) -> Result<Vec<(&'static str, 
     Ok(values)
 }
 
-/// Says how to set the settings that the setup did not find by hand.
 fn show_by_hand(found: &Found, file: &Path, out: &mut impl Write) -> Result<()> {
     writeln!(
         out,
@@ -173,12 +155,6 @@ fn show_change(change: &Change, out: &mut impl Write) -> Result<()> {
     Ok(())
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 #[path = "run_tests.rs"]
 mod tests;
-
-// endregion: --- Tests

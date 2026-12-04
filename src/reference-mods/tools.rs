@@ -1,5 +1,3 @@
-//! The Tool of the reference-mods Capability.
-
 use std::sync::Arc;
 
 use rmcp::handler::server::router::tool::ToolRouter;
@@ -10,13 +8,10 @@ use super::sync::{Settings, Wait, sync};
 use crate::server::{answer, no_inputs};
 use crate::workbench::Bridge;
 
-/// Gives the reference-mods Tool to the server, with the settings from the environment.
 pub fn tools<S: Send + Sync + 'static>() -> ToolRouter<S> {
     router_with(Settings::from_env(), Bridge::from_env(), Wait::workshop())
 }
 
-/// Gives the reference-mods Tool with `settings`. It calls Workbench through `bridge` and waits
-/// for the downloads as `wait` says.
 fn router_with<S: Send + Sync + 'static>(
     settings: Settings,
     bridge: Bridge,
@@ -48,9 +43,6 @@ fn router_with<S: Send + Sync + 'static>(
     }))
 }
 
-// region:    --- Support
-
-/// It deletes mod folders, a second call has no more effect, and it downloads from the Workshop.
 fn labels() -> ToolAnnotations {
     ToolAnnotations::new()
         .read_only(false)
@@ -59,12 +51,6 @@ fn labels() -> ToolAnnotations {
         .open_world(true)
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 #[path = "tools_tests.rs"]
 mod tests;
-
-// endregion: --- Tests

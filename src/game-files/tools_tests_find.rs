@@ -260,7 +260,6 @@ async fn names_the_setting_when_the_game_folder_has_no_pak_files() {
 
 #[tokio::test]
 async fn names_the_game_folder_of_steam_when_the_game_folder_is_not_set() {
-    // -- Setup & Fixtures
     let out = out_folder("names_the_game_folder_of_steam_when_the_game_folder_is_not_set");
     let steam = out.join("Games");
     let found = write_sample_steam(&steam, &out.join("DownloadedMods"));
@@ -269,10 +268,8 @@ async fn names_the_game_folder_of_steam_when_the_game_folder_is_not_set() {
         ..Settings::default()
     };
 
-    // -- Exec
     let answer = find_in(settings, json!({ "query": "Camera" })).await;
 
-    // -- Check
     assert!(answer.is_error);
     assert_eq!(
         answer.text,
@@ -287,7 +284,6 @@ async fn names_the_game_folder_of_steam_when_the_game_folder_is_not_set() {
 
 #[tokio::test]
 async fn names_the_game_folder_of_steam_when_the_game_folder_is_wrong() {
-    // -- Setup & Fixtures
     let out = out_folder("names_the_game_folder_of_steam_when_the_game_folder_is_wrong");
     let steam = out.join("Games");
     let found = write_sample_steam(&steam, &out.join("DownloadedMods"));
@@ -298,10 +294,8 @@ async fn names_the_game_folder_of_steam_when_the_game_folder_is_wrong() {
         ..Settings::default()
     };
 
-    // -- Exec
     let answer = find_in(settings, json!({ "query": "Camera" })).await;
 
-    // -- Check
     assert!(answer.is_error);
     assert!(
         answer.text.ends_with(&format!(
@@ -317,7 +311,6 @@ async fn names_the_game_folder_of_steam_when_the_game_folder_is_wrong() {
 
 #[tokio::test]
 async fn names_no_other_folder_when_steam_names_the_same_wrong_game_folder() {
-    // -- Setup & Fixtures
     let out = out_folder("names_no_other_folder_when_steam_names_the_same_wrong_game_folder");
     let steam = out.join("Games");
     let found = write_sample_steam(&steam, &out.join("DownloadedMods"));
@@ -327,10 +320,8 @@ async fn names_no_other_folder_when_steam_names_the_same_wrong_game_folder() {
         ..Settings::default()
     };
 
-    // -- Exec
     let answer = find_in(settings, json!({ "query": "Camera" })).await;
 
-    // -- Check
     assert!(
         answer.text.ends_with(
             "Set REFORGER_GAME_PATH to the game folder, the folder that holds ArmaReforger.exe \

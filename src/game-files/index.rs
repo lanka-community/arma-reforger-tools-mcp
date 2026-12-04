@@ -297,9 +297,6 @@ impl Index {
 
 // region:    --- Support
 
-/// The game folder that Steam names, for the error of a missing or wrong setting. `None` when
-/// the settings say not to look, Steam names no game, or Steam names the folder `set`, which
-/// has no .pak files.
 fn found_game(settings: &Settings, set: Option<&Path>) -> Option<FoundGame> {
     let folder = find_game(settings.steam.as_ref()?)?;
     if set.is_some_and(|set| set == folder) {
