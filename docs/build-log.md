@@ -139,3 +139,10 @@
 - New shared folder `src/steam/` with a real parser of the Steam KeyValues format. `workbench_launch` now uses it too, in place of its own reader of `"key" "value"` lines, which did not read a `\"` inside a value. A damaged file gives an error line, not a crash.
 - The mod folder comes from `-addonDownloadDir` in the launch options of the game in `localconfig.vdf`. ADR 0010 did not read that file for `workbench_launch`; the setup reads it only to suggest a value.
 - The `game_find`, `game_read`, and `game_list` error for a missing or wrong `REFORGER_GAME_PATH` names the game folder that Steam names, and the setup command. The server still reads its settings only from environment variables.
+
+## Code in the style of the Laravel for Rust team (#139)
+
+- The owner chose to write the server code in the style of the Laravel for Rust team (github.com/laravel/rust-framework), where it fits the ADRs.
+- The shared MCP code is now in `src/mcp/`: the answer of a Tool, the cut of long answers, and the test support.
+- Tool tests check the answer with chained checks, for example `answer.assert_error().assert_text_starts_with(..)`. An ast-grep check stops the old `assert!` style. The fake Workbench and the fake Steam folder have short controls, for example `Reply::ready()` and `FakeSteam::with_game_and_tools()`.
+- The error enums derive with `thiserror`. Every error text stays the same. Clippy now also warns on a redundant `clone()` and on `push_str(&format!(..))`.
