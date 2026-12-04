@@ -160,14 +160,13 @@ pub(super) fn parse_record(text: &str) -> Result<Vec<Recorded>, (usize, BadLine)
     Ok(record)
 }
 
-pub(super) fn record_text(record: &[Recorded]) -> String {
-    record.iter().fold(String::new(), |mut text, entry| {
-        if let Ok(line) = serde_json::to_string(entry) {
-            text.push_str(&line);
-            text.push('\n');
-        }
-        text
-    })
+pub(super) fn record_text(record: &[Recorded]) -> serde_json::Result<String> {
+    let mut text = String::new();
+    for entry in record {
+        text.push_str(&serde_json::to_string(entry)?);
+        text.push('\n');
+    }
+    Ok(text)
 }
 
 pub(super) fn plan(lists: &[Listed], record: &[Recorded], folders: &[String]) -> Plan {
@@ -433,7 +432,7 @@ mod tests {
             },
         ];
 
-        let text = record_text(&record);
+        let text = record_text(&record).unwrap();
 
         assert_eq!(
             text,

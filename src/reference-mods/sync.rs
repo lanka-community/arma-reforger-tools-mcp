@@ -461,7 +461,9 @@ fn delete(folder: &Path) -> State {
 
 fn write_record(file: &Path, record: &[Recorded]) -> Result<()> {
     let temp = file.with_extension("jsonl.tmp");
-    fs::write(&temp, record_text(record))
+    record_text(record)
+        .map_err(std::io::Error::from)
+        .and_then(|text| fs::write(&temp, text))
         .and_then(|()| fs::rename(&temp, file))
         .map_err(|err| Error::WriteRecord {
             file: file.to_owned(),
