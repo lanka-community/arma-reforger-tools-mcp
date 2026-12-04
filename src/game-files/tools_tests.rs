@@ -17,9 +17,6 @@ mod read;
 #[path = "tools_tests_list.rs"]
 mod list;
 
-// -- Test Support
-
-/// Three scripts from the game, and one prefab.
 const CAMERA_FILES: &[&str] = &[
     "scripts/Game/Character/CharacterCameraHandlerComponent.c",
     "scripts/Game/Plugins/Persistence/System/Serializers/Components/Character/\
@@ -55,7 +52,6 @@ fn settings(game: &Path, profile: Option<&Path>) -> Settings {
     }
 }
 
-/// A game folder with `files` in `addons/data/data.pak`.
 fn game_folder(test: &str, files: &[&str]) -> PathBuf {
     let game = out_folder(test).join("game");
     write_pak(&game.join("addons/data/data.pak"), files);
@@ -71,7 +67,6 @@ fn write_built_pak(pak: &Path, builder: &PakBuilder) {
     fs::write(pak, builder.build()).unwrap();
 }
 
-/// An empty folder for the files of one test: `tests/.out/<test>`.
 fn out_folder(test: &str) -> PathBuf {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/.out")

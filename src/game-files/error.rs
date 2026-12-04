@@ -1,5 +1,3 @@
-//! Errors of the game-files Capability.
-
 use std::fmt;
 use std::path::PathBuf;
 
@@ -15,25 +13,20 @@ pub struct FoundGame {
 
 #[derive(Debug)]
 pub enum Error {
-    /// The setting that names the game folder is missing.
     GamePathNotSet {
         found: Option<FoundGame>,
     },
 
-    /// The game folder has no `addons` folder with .pak files.
     NoGamePaks {
         value: String,
         folder: PathBuf,
         found: Option<FoundGame>,
     },
 
-    /// Claude cancelled the call while the file lists were read.
     Cancelled,
 
-    /// The work that reads the file lists stopped with a panic.
     ReaderStopped,
 
-    // -- Damaged .pak files
     NotAPak,
     ChunkOutsidePak {
         at: u64,
@@ -67,7 +60,6 @@ pub enum Error {
         len: u64,
     },
 
-    // -- Damaged or large file content
     FileTooLarge {
         len: u32,
         max: u32,
@@ -78,7 +70,6 @@ pub enum Error {
     },
     Unpack(std::io::Error),
 
-    // -- Externals
     Io(std::io::Error),
 }
 
@@ -204,12 +195,8 @@ impl std::error::Error for Error {
     }
 }
 
-// region:    --- Froms
-
 impl From<std::io::Error> for Error {
     fn from(err: std::io::Error) -> Self {
         Self::Io(err)
     }
 }
-
-// endregion: --- Froms

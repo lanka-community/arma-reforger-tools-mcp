@@ -1,6 +1,3 @@
-//! The `game_list` Tool: lists the game and the downloaded mods with their file counts and sizes,
-//! or the files of one of them with the full size of each.
-
 use std::fmt::Write as _;
 
 use schemars::JsonSchema;
@@ -34,7 +31,6 @@ pub(super) struct ListInput {
     limit: Option<usize>,
 }
 
-/// Answers one `game_list` call.
 pub(super) fn list(index: &Index, input: &ListInput) -> Answer {
     let path = input
         .path
@@ -73,9 +69,6 @@ pub(super) fn list(index: &Index, input: &ListInput) -> Answer {
     Ok(text)
 }
 
-// region:    --- Support
-
-/// The game and each mod, with the count and the full size of its files that `has_path` keeps.
 fn sources(index: &Index, path: Option<&str>, has_path: impl Fn(&&GameFile) -> bool) -> String {
     let mut counts = vec![(0_usize, 0_u64); index.sources.len()];
     for file in index.files.iter().filter(has_path) {
@@ -103,7 +96,6 @@ fn sources(index: &Index, path: Option<&str>, has_path: impl Fn(&&GameFile) -> b
     text
 }
 
-/// The `files` of the source `name` in path order, at most `limit`, each with its full size.
 fn files_of(name: &str, path: Option<&str>, mut files: Vec<&GameFile>, limit: usize) -> String {
     files.sort_by(|a, b| a.path.cmp(&b.path));
     let bytes: u64 = files.iter().map(|file| u64::from(file.len())).sum();
@@ -127,7 +119,6 @@ fn files_of(name: &str, path: Option<&str>, mut files: Vec<&GameFile>, limit: us
     text.trim_end().to_owned()
 }
 
-/// The hint for a source that is not the game and no downloaded mod.
 fn unknown_source(index: &Index, wanted: &str) -> String {
     let mods: Vec<String> = index
         .sources
@@ -148,5 +139,3 @@ fn unknown_source(index: &Index, wanted: &str) -> String {
          {mods}. Leave source out to list them with their sizes."
     )
 }
-
-// endregion: --- Support

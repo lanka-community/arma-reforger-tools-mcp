@@ -16,6 +16,7 @@ Finds and opens Game files: the scripts, prefabs, configs, and other files insid
   - A path that no file has gives the 5 closest real paths. The file name counts most, and a `SCR_` prefix that the file name does not have is ignored. Example: `scripts/Game/Characters/SCR_CharacterControllerComponentt.c` gives `scripts/Game/Character/SCR_CharacterControllerComponent.c` first.
   - A path copied from `game_find` with its source, for example `Configs/Shared.conf (mod tvtLobby)`, works. So do back slashes, and a Prefab path with its `{GUID}` in front.
   - When the same path is in the game and in mods, `source` says which one to open: `game`, a mod name, for example `tvtLobby`, or a mod ID. Without it, the game opens first, and the answer names the other sources.
+  - When one source has the path twice with other capital letters, the path with the same capital letters as the input opens.
   - The game has 34 paths in two .pak files, for example `Prefabs/AI/SCR_AIWorld.et` in `data/data007.pak` and `rally/data.pak`. The first .pak file in folder order opens, and the answer names both .pak files.
   - A file with a zero byte in its first 8,000 bytes is binary, for example a texture. It gives an error, not its bytes.
   - The server cuts an answer at 100,000 characters, and the end says so: "(Cut at 100,000 of N characters.)". A file with a full size above 64 MB gives an error before it is unpacked.
@@ -52,10 +53,27 @@ The file lists come from the FILE table of each .pak archive:
 - The game: every `.pak` file in `<game>/addons` and one folder down, for example `addons/data/data007.pak`. The game has 19 archives with about 251,000 files.
 - The mods: every `.pak` file in `<Documents folder>/addons/<Name>_<ID>/` and in `<profile>/addons/<Name>_<ID>/`. The mod name is the folder name without the 16-digit ID. When the same mod ID is in both folders, the mod is listed once, from the Documents folder.
 
-The first `game_find`, `game_read`, or `game_list` call reads all file lists, outside the server thread, in about a second. Before each later call, `game-files` lists the mod folders in both `addons` folders and the .pak files in each, with their size and modified time. It reads no .pak file for this. When one of them differs from the last build, it reads all file lists again, so a mod that Workbench downloads shows with no restart, also when its folder came before its .pak file. A damaged .pak file is skipped, and the answer names it.
+The first `game_find`, `game_read`, or `game_list` call reads all file lists, outside the server thread, in about a second. Before each later call, `game-files` lists the mod folders in both `addons` folders and the .pak files in each, with their size and modified time. It reads no .pak file for this. When one of them differs from the last build, it reads all file lists again, so a mod that Workbench downloads shows with no restart, also when its folder came before its .pak file. A build that fails is not kept, so the next call builds again. A damaged .pak file is skipped, and the answer names it.
 
 `pak.rs` reads the FILE table and the content of one file. It is translated from `src/pak/reader.ts` and `src/pak/vfs.ts` of enfusion-mcp, with three changes:
 
 - The `offset` of a file is a position from the start of the .pak file, not from the DATA chunk.
 - A compressed file is zlib with a header, so it is unpacked with zlib `inflate`, not raw deflate. The old raw deflate failed with "invalid block type" on most scripts.
 - Every size, offset, child count, folder depth, and path length is checked against the file length or a limit before the reader uses it. A damaged file gives an error, never a crash.
+
+The format, as the reader reads it:
+
+- A 12-byte FORM header (`FORM`, a size, `PAC1`), then chunks. Each chunk has a 4-byte name, a 4-byte big-endian size, and its payload: HEAD, DATA with the file contents, and FILE with the table.
+- The FILE table is a tree of entries. Each entry starts with its kind (0 folder, 1 file) and its name length, one byte each, then the name. The first entry is the root folder.
+- A folder entry then has its child count, 4 bytes little-endian. So an entry has at least 6 bytes, and a child count that the rest of the table cannot hold is an error.
+- A file entry then has 24 bytes: the offset, the compressed size, and the full size (4 bytes little-endian each), 6 bytes that the reader does not use, the compressed flag, the compression level, and a 4-byte time stamp. A stored file has its full size in the .pak file.
+
+The limits are far above the real game files. The numbers are from the 19 archives of the game on 2026-12-04:
+
+- FILE table: 16 MB. The largest in the game has 2.37 MB (`addons/data/worlds001.pak`).
+- Folder depth: 32. The deepest folder in the game is 9 folders down.
+- Path: 512 bytes. The longest in the game has 163 bytes.
+- Full size of one file: 64 MB. Without a limit, a damaged FILE table could make the reader reserve up to 4 GB.
+- The reader unpacks at most one byte more than the full size. A file that unpacks to more or fewer bytes than its full size gives an error.
+
+A test that needs the installed game opens every 20th script of the game, so that a second unpack format cannot hide.
