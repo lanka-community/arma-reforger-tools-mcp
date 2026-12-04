@@ -1,6 +1,6 @@
 # No code comments
 
-The Rust code of this repo has no comments: no `//`, `///`, `//!`, `/* */`, and no `#[doc = "..."]`. `cargo xtask comments` checks it with a ratchet in `lint/comment-ratchet.txt`, and the `/delete-comment` skill deletes the comments that are left, one area at a time.
+The Rust code of this repo has no comments: no `//`, `///`, `//!`, `/* */`, and no `#[doc = "..."]`. The `no-comment` rule in `lint/ast-grep/` checks it in `cargo xtask ci`.
 
 Agents write most of the code here, and they copy what they see. A comment often explains a shortcut, repeats the code, or goes stale when the code changes, and the next agent copies it too. So each kind of knowledge has a place that a check or a reader keeps true:
 

@@ -10,11 +10,11 @@ A Claude Code plugin for Arma Reforger modding: an MCP server for Capabilities, 
 - `src/setup/`: `reforger setup`, the terminal command that shows the found folders and writes them to the `env` of `~/.claude/settings.json` after the user types `y`. It is the only code that writes the settings (ADR 0007).
 - `src/wiki/pages/` and `src/api-docs/classes.jsonl`: the Knowledge base. `cargo xtask import` writes them from the Workbench docs and `src/wiki/source/export.xml`, which the owner saves from the wiki (ADR-0005). To change them, run the import.
 - `tests/`: tests that start the real program (`server.rs`) or check the Knowledge base files (`knowledge_base.rs`). `tests/tool-choice/cases.jsonl`: the Tool-choice tests.
-- `xtask/`: developer commands: `cargo xtask ci` runs every check, `cargo xtask comments` keeps the comment ratchet, `cargo xtask import` rebuilds the Knowledge base, `cargo xtask tool-choice` runs the Tool-choice tests, `cargo xtask net-api` sends one raw call to the Workbench NET API, `cargo xtask call-tool` calls one Tool of the release build and prints only its answer, `cargo xtask port-status` keeps the Port ledger. `wire.rs` and `wsl.rs` of the server are built into `net-api` too, so they use only `std`. Read it before you change a check or the import.
-- `lint/`: `ast-grep/` holds the checks that stop a `String` used as an error, an error answer built without `server::answer`, a wrong input from Claude as a case of an error enum, and code comments. `comment-ratchet.txt` holds the number of comment lines that each file may still have. Read it when `cargo xtask ci` fails at an `ast-grep` or `comments` step.
+- `xtask/`: developer commands: `cargo xtask ci` runs every check, `cargo xtask import` rebuilds the Knowledge base, `cargo xtask tool-choice` runs the Tool-choice tests, `cargo xtask net-api` sends one raw call to the Workbench NET API, `cargo xtask call-tool` calls one Tool of the release build and prints only its answer, `cargo xtask port-status` keeps the Port ledger. `wire.rs` and `wsl.rs` of the server are built into `net-api` too, so they use only `std`. Read it before you change a check or the import.
+- `lint/`: `ast-grep/` holds the checks that stop a `String` used as an error, an error answer built without `server::answer`, a wrong input from Claude as a case of an error enum, and code comments. Read it when `cargo xtask ci` fails at an `ast-grep` step.
 - `docs/adr/`: the decisions and why. `docs/agents/`: the rules for Rust code, Tools, and commits. `docs/port-ledger.md` and `docs/build-log.md`: what is ported and what changed. `docs/sources/`: read-only research copies.
 - `skills/`: the plugin skills with Know-how for users, one folder each with a `SKILL.md` and its templates: `create-mod` (start a new mod). A test in `tests/server.rs` checks that each skill names only served Tools.
-- `.claude/skills/`: Developer skills of this repo: `port-status` (the Port ledger), `delete-comment` (delete the code comments of one area), and `workbench-test` (start, call, and close the real Workbench in a test). Read `workbench-test` before you test a change to `src/workbench/` on the real Workbench. `.claude-plugin/`: the plugin manifest.
+- `.claude/skills/`: Developer skills of this repo: `port-status` (the Port ledger) and `workbench-test` (start, call, and close the real Workbench in a test). Read `workbench-test` before you test a change to `src/workbench/` on the real Workbench. `.claude-plugin/`: the plugin manifest.
 - `.githooks/`: the pre-commit and commit-msg hooks. `.github/workflows/`: CI, which runs `cargo xtask ci`. `.config/nextest.toml`: the settings of the test runner.
 
 ## Porting
@@ -33,7 +33,7 @@ A Port is done when all five checks pass:
 
 ## Code
 
-This repo has no code comments: `cargo xtask comments` stops new ones. Read `docs/agents/rust.md` before you change Rust code, and `docs/agents/mcp.md` before you add or change a Tool.
+This repo has no code comments: the `no-comment` ast-grep rule stops them (ADR 0012). Read `docs/agents/rust.md` before you change Rust code, and `docs/agents/mcp.md` before you add or change a Tool.
 
 ## Commits
 

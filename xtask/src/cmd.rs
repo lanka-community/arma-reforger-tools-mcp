@@ -12,10 +12,6 @@ pub enum SubCmd {
     #[command(about = "Run every check of CI, in the same order as CI. Stops at the first failure")]
     Ci,
     #[command(
-        about = "Count the code comments of each Rust file and compare them with lint/comment-ratchet.txt. Fails when a file has more comments than the ratchet allows, or fewer."
-    )]
-    Comments(CommentsArgs),
-    #[command(
         about = "Rebuild the Knowledge base from the Workbench docs (`REFORGER_WORKBENCH_DOCS`) and src/wiki/source/export.xml"
     )]
     Import(ImportArgs),
@@ -36,21 +32,6 @@ pub enum SubCmd {
     )]
     #[command(subcommand)]
     PortStatus(PortStatusCmd),
-}
-
-#[derive(Args, Debug)]
-pub struct CommentsArgs {
-    #[arg(
-        long,
-        help = "Write the lower counts into lint/comment-ratchet.txt. It never raises a count."
-    )]
-    pub update: bool,
-    #[arg(
-        long,
-        num_args = 1..,
-        help = "Delete every code comment in these files or folders, except `// ast-grep-ignore:` lines."
-    )]
-    pub delete: Vec<String>,
 }
 
 #[derive(Args, Debug)]
