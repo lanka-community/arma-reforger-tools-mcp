@@ -1,12 +1,9 @@
-//! The Tool of the guid Capability.
-
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::model::{Tool, ToolAnnotations};
 
 use super::{Error, Result};
 use crate::server::{answer, no_inputs};
 
-/// Gives the guid Tool to the server.
 pub fn tools<S: Send + Sync + 'static>() -> ToolRouter<S> {
     let guid_generate = Tool::new(
         "guid_generate",
@@ -23,18 +20,12 @@ pub fn tools<S: Send + Sync + 'static>() -> ToolRouter<S> {
     ToolRouter::new().with_route((guid_generate, || async { answer(generate()) }))
 }
 
-/// Makes a GUID from 8 random bytes of the operating system, written as 16 hex characters in
-/// upper case. `{:016X}` keeps the leading zeros.
 fn generate() -> Result<String> {
     let mut bytes = [0_u8; 8];
     getrandom::fill(&mut bytes).map_err(Error::NoRandomBytes)?;
     Ok(format!("{:016X}", u64::from_be_bytes(bytes)))
 }
 
-// region:    --- Support
-
-/// It changes nothing and does not use the internet. A second call gives a new GUID, so it is not
-/// idempotent.
 fn labels() -> ToolAnnotations {
     ToolAnnotations::new()
         .read_only(true)
@@ -42,10 +33,6 @@ fn labels() -> ToolAnnotations {
         .idempotent(false)
         .open_world(false)
 }
-
-// endregion: --- Support
-
-// region:    --- Tests
 
 #[cfg(test)]
 mod tests {
@@ -56,13 +43,10 @@ mod tests {
 
     #[tokio::test]
     async fn returns_16_hex_characters_in_upper_case() {
-        // -- Setup & Fixtures
         let client = test_support::connect(tools()).await;
 
-        // -- Exec
         let answer = test_support::call(&client, "guid_generate", json!({})).await;
 
-        // -- Check
         assert!(!answer.is_error, "{}", answer.text);
         assert_eq!(answer.text.len(), 16, "{}", answer.text);
         assert!(
@@ -77,18 +61,13 @@ mod tests {
 
     #[tokio::test]
     async fn returns_a_different_guid_on_each_call() {
-        // -- Setup & Fixtures
         let client = test_support::connect(tools()).await;
 
-        // -- Exec
         let first = test_support::call(&client, "guid_generate", json!({})).await;
         let second = test_support::call(&client, "guid_generate", json!({})).await;
 
-        // -- Check
         assert!(!first.is_error, "{}", first.text);
         assert!(!second.is_error, "{}", second.text);
         assert_ne!(first.text, second.text);
     }
 }
-
-// endregion: --- Tests

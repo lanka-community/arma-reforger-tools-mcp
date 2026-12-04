@@ -1,5 +1,3 @@
-//! The Tools of the wiki Capability.
-
 use std::sync::Arc;
 
 use rmcp::handler::server::{
@@ -13,7 +11,6 @@ use super::read::{ReadInput, read};
 use super::search::{Index, SearchInput, search};
 use crate::server::{answer, read_only_labels};
 
-/// Gives the wiki Tools to the server. It fails when a built-in page file is not valid.
 pub fn tools<S: Send + Sync + 'static>() -> Result<ToolRouter<S>> {
     let pages = Arc::new(Pages::load()?);
     let index = Arc::new(Index::new(&pages));

@@ -1,6 +1,3 @@
-//! Errors of the reference-mods Capability. Each one stops `reference_sync` before any delete,
-//! except `WriteRecord` and `Cancelled`, which can come after a delete.
-
 use std::fmt;
 use std::path::PathBuf;
 
@@ -11,14 +8,12 @@ pub type Result<T> = core::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub enum Error {
-    // -- Settings
     ModsNotSet,
     ModsNotFolder {
         folder: PathBuf,
     },
     DocumentsNotFound,
 
-    // -- Files
     ReadFailed {
         path: PathBuf,
         err: std::io::Error,
@@ -38,14 +33,11 @@ pub enum Error {
         err: std::io::Error,
     },
 
-    /// Claude cancelled the call.
     Cancelled,
 
-    /// The work on the files stopped with a panic.
     Stopped,
 }
 
-/// Why a line of a list or of the record is not valid.
 #[derive(Debug)]
 pub enum BadLine {
     NotJson { detail: String },

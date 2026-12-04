@@ -14,16 +14,22 @@ const MAX_LIMIT: usize = 100;
 
 #[derive(Deserialize, JsonSchema)]
 pub(super) struct ListInput {
-    /// The source whose files to list, each with its size: `game`, or the name or ID of a
-    /// downloaded mod, for example `tvtLobby` or `5F2A6A1D2A3B4C5D`. Without it, the answer lists
-    /// the game and every downloaded mod with its file count and size.
+    #[schemars(
+        description = "The source whose files to list, each with its size: `game`, or the name or ID of a \
+                       downloaded mod, for example `tvtLobby` or `5F2A6A1D2A3B4C5D`. Without it, the answer \
+                       lists the game and every downloaded mod with its file count and size."
+    )]
     source: Option<String>,
 
-    /// Count and list only the files with this part in their path, for example `scripts/` for
-    /// the scripts. Capital letters do not matter.
+    #[schemars(
+        description = "Count and list only the files with this part in their path, for example `scripts/` for \
+                       the scripts. Capital letters do not matter."
+    )]
     path: Option<String>,
 
-    /// How many files of the source to list, from 1 to 100, for example 50. The default is 20.
+    #[schemars(
+        description = "How many files of the source to list, from 1 to 100, for example 50. The default is 20."
+    )]
     #[schemars(range(min = 1, max = 100))]
     limit: Option<usize>,
 }

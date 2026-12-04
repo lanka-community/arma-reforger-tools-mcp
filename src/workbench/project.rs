@@ -1,10 +1,3 @@
-//! Finds the folder of the mod project that is open in Workbench.
-//!
-//! The NET API function `GetLoadedProjects` gives only the IDs of the loaded projects, with the
-//! game and the dependencies. Workbench keeps the `.gproj` path of every project that the user
-//! made or added in its project list, `<documents>/profile/.projectList_*.conf`. The open project
-//! is the listed project whose ID is loaded and that no other loaded listed project needs.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -12,21 +5,16 @@ use super::Result;
 use super::error::NoProject;
 use crate::host_path::host_path;
 
-/// One project from the project list of Workbench.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Project {
-    /// The `.gproj` file as the project list names it, in Windows form.
     pub(super) gproj: String,
 
-    /// The folder that holds the `.gproj` file, on this computer.
     pub(super) folder: PathBuf,
     pub(super) id: String,
     pub(super) guid: String,
     pub(super) dependencies: Vec<String>,
 }
 
-/// The open project, from the Workbench folder in Documents and the IDs that
-/// `GetLoadedProjects` gave.
 pub(super) fn open_project(documents: &Path, loaded: &[String]) -> Result<Project> {
     let listed = listed_projects(documents)?;
     let mut candidates: Vec<Project> = listed
@@ -54,18 +42,12 @@ pub(super) fn open_project(documents: &Path, loaded: &[String]) -> Result<Projec
     }
 }
 
-/// The mods in the project lists of Workbench whose `.gproj` file can be read, without the packed
-/// projects: the game and the mods from the Workshop. A mod that was moved or deleted is skipped.
 pub(super) fn listed_mods(documents: &Path) -> Result<Vec<Project>> {
     let mut projects = listed_projects(documents)?;
     projects.retain(|project| !is_packed(&project.folder));
     Ok(projects)
 }
 
-// region:    --- Support
-
-/// Every project in the project lists of Workbench whose `.gproj` file can be read. A project
-/// that was moved or deleted is skipped.
 fn listed_projects(documents: &Path) -> Result<Vec<Project>> {
     let profile = documents.join("profile");
     let lists: Vec<PathBuf> = fs::read_dir(&profile)
@@ -118,8 +100,6 @@ fn listed_projects(documents: &Path) -> Result<Vec<Project>> {
     Ok(projects)
 }
 
-/// Whether the folder of a project holds `.pak` files: the game and the mods from the Workshop
-/// are packed, and the user does not edit them. The bridge never writes into such a folder.
 fn is_packed(folder: &Path) -> bool {
     fs::read_dir(folder).into_iter().flatten().any(|entry| {
         entry.is_ok_and(|entry| {
@@ -131,7 +111,6 @@ fn is_packed(folder: &Path) -> bool {
     })
 }
 
-/// The values of the lines `<key> "<value>"` in a Workbench config text.
 fn quoted_values<'a>(text: &'a str, key: &'a str) -> impl Iterator<Item = String> + 'a {
     text.lines().filter_map(move |line| {
         let value = line
@@ -148,7 +127,6 @@ fn quoted_values<'a>(text: &'a str, key: &'a str) -> impl Iterator<Item = String
     })
 }
 
-/// The GUIDs in the `Dependencies { ... }` block of a `.gproj` text.
 fn dependencies(text: &str) -> Vec<String> {
     let mut lines = text.lines().map(str::trim);
     if !lines.any(|line| line.starts_with("Dependencies") && line.ends_with('{')) {
@@ -160,26 +138,17 @@ fn dependencies(text: &str) -> Vec<String> {
         .collect()
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn reads_the_project_list_that_workbench_wrote() {
-        // -- Setup & Fixtures
-        // The project list of Workbench 1.6 with one project.
-        let list = "WBProjectList {\n Projects {\n  WBProjectListItem {\n   FilePath \"D:/ArmaReforgerWorkbench/BridgeTest/addon.gproj\"\n  }\n }\n}";
+        let workbench_1_6_list_with_one_project = "WBProjectList {\n Projects {\n  WBProjectListItem {\n   FilePath \"D:/ArmaReforgerWorkbench/BridgeTest/addon.gproj\"\n  }\n }\n}";
 
-        // -- Exec & Check
         assert_eq!(
-            quoted_values(list, "FilePath").collect::<Vec<_>>(),
+            quoted_values(workbench_1_6_list_with_one_project, "FilePath").collect::<Vec<_>>(),
             ["D:/ArmaReforgerWorkbench/BridgeTest/addon.gproj"]
         );
     }
 }
-
-// endregion: --- Tests
