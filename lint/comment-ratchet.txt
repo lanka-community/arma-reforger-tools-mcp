@@ -1,6 +1,3 @@
-src/test_support/fake_workbench.rs 45
-tests/knowledge_base.rs 19
-tests/server.rs 44
 xtask/src/call_tool/call.rs 32
 xtask/src/call_tool/error.rs 8
 xtask/src/call_tool/mod.rs 4

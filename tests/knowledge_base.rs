@@ -1,5 +1,3 @@
-//! Checks the Knowledge base files that `cargo xtask import` writes.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -7,10 +5,8 @@ use serde_json::Value;
 
 #[test]
 fn server_config_keeps_code_names_and_real_headings() {
-    // -- Exec
     let page = read("src/wiki/pages/arma_reforger/server_config.md");
 
-    // -- Check
     assert!(page.contains("### fastValidation\n"));
     assert!(page.contains("\n## gameProperties\n"));
     assert!(page.contains("`-maxFPS`"));
@@ -18,15 +14,13 @@ fn server_config_keeps_code_names_and_real_headings() {
 
 #[test]
 fn has_every_wiki_page_and_engine_page_with_a_title_and_a_url() {
-    // -- Setup & Fixtures
-    // Counted in src/wiki/source/export.xml (Arma Reforger namespace, without the empty
-    // "Material Editor" placeholder) and in the pages.html list of the Workbench docs.
-    let (wiki_pages, engine_pages) = (252, 24);
+    let (
+        pages_in_export_xml_without_the_empty_material_editor,
+        pages_in_the_pages_html_list_of_the_workbench_docs,
+    ) = (252, 24);
 
-    // -- Exec
     let files = markdown_files(&root().join("src/wiki/pages"));
 
-    // -- Check
     let headers: Vec<(String, String)> = files.iter().map(|file| header(file)).collect();
     let wiki = headers
         .iter()
@@ -38,13 +32,18 @@ fn has_every_wiki_page_and_engine_page_with_a_title_and_a_url() {
             url.starts_with("https://community.bistudio.com/wikidata/external-data/arma-reforger/EnfusionScriptAPIPublic/Page_")
         })
         .count();
-    assert_eq!((wiki, engine), (wiki_pages, engine_pages));
+    assert_eq!(
+        (wiki, engine),
+        (
+            pages_in_export_xml_without_the_empty_material_editor,
+            pages_in_the_pages_html_list_of_the_workbench_docs
+        )
+    );
     assert!(headers.iter().all(|(title, _)| !title.is_empty()));
 }
 
 #[test]
 fn no_page_has_template_braces_or_wiki_markup_outside_code() {
-    // -- Exec & Check
     for file in markdown_files(&root().join("src/wiki/pages")) {
         let text = without_code(&fs::read_to_string(&file).unwrap());
         for markup in ["{{", "}}", "<!--", "-->", "[[", "]]", "'''", "{|", "|}"] {
@@ -55,15 +54,16 @@ fn no_page_has_template_braces_or_wiki_markup_outside_code() {
 
 #[test]
 fn no_page_has_the_text_of_a_wiki_comment() {
-    // -- Setup & Fixtures
     let export = read("src/wiki/source/export.xml");
+    let shortest_comment_that_is_not_normal_page_text = 40;
     let comments: Vec<String> = export
         .split("&lt;!--")
         .skip(1)
         .filter_map(|rest| rest.split_once("--&gt;").map(|(comment, _)| comment))
         .map(|comment| comment.split_whitespace().collect::<Vec<_>>().join(" "))
-        // Short comments such as "or 1.0.0?" can be normal words in a page too.
-        .filter(|comment| comment.len() >= 40 && !comment.contains('&'))
+        .filter(|comment| {
+            comment.len() >= shortest_comment_that_is_not_normal_page_text && !comment.contains('&')
+        })
         .collect();
     let pages: Vec<String> = markdown_files(&root().join("src/wiki/pages"))
         .iter()
@@ -76,7 +76,6 @@ fn no_page_has_the_text_of_a_wiki_comment() {
         })
         .collect();
 
-    // -- Exec & Check
     assert_ne!(comments, [] as [std::string::String; 0]);
     for comment in &comments {
         assert!(
@@ -88,17 +87,14 @@ fn no_page_has_the_text_of_a_wiki_comment() {
 
 #[test]
 fn has_every_api_class_of_both_folders_without_params_or_empty_fields() {
-    // -- Setup & Fixtures
-    // Counted as the interface*.html files without -members.html in each Workbench docs folder.
-    let (enfusion_classes, arma_classes) = (963, 8156);
+    let (class_pages_in_the_enfusion_docs_folder, class_pages_in_the_arma_docs_folder) =
+        (963, 8156);
 
-    // -- Exec
     let classes: Vec<Value> = read("src/api-docs/classes.jsonl")
         .lines()
         .map(|line| serde_json::from_str(line).unwrap())
         .collect();
 
-    // -- Check
     let count = |source: &str| {
         classes
             .iter()
@@ -107,7 +103,10 @@ fn has_every_api_class_of_both_folders_without_params_or_empty_fields() {
     };
     assert_eq!(
         (count("enfusion"), count("arma")),
-        (enfusion_classes, arma_classes)
+        (
+            class_pages_in_the_enfusion_docs_folder,
+            class_pages_in_the_arma_docs_folder
+        )
     );
     for class in &classes {
         let url = class["docsUrl"].as_str().unwrap();
@@ -120,8 +119,6 @@ fn has_every_api_class_of_both_folders_without_params_or_empty_fields() {
         assert_no_params_or_empty_fields(class);
     }
 }
-
-// region:    --- Test Support
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -155,7 +152,6 @@ fn header(file: &Path) -> (String, String) {
     )
 }
 
-/// Removes code blocks and code spans: code can hold `}}` or `[[` on purpose.
 fn without_code(text: &str) -> String {
     let mut out = String::new();
     let mut in_block = false;
@@ -203,5 +199,3 @@ fn assert_no_params_or_empty_fields(value: &Value) {
         _ => {}
     }
 }
-
-// endregion: --- Test Support

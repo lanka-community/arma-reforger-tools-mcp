@@ -10,14 +10,11 @@ use tokio::{io::AsyncWriteExt, process::Command};
 
 #[tokio::test]
 async fn starts_the_reforger_server_over_stdio_and_answers_wiki_read() {
-    // -- Setup & Fixtures
     let client = start().await;
 
-    // -- Exec
     let server_info = client.peer_info().unwrap().server_info.clone().unwrap();
     let (text, _) = read_page(&client, "Arma Reforger:Mod Project Setup").await;
 
-    // -- Check
     assert_eq!(server_info.name, "reforger");
     assert!(text.contains("## Arma Reforger:Mod Project Setup"));
 
@@ -26,10 +23,8 @@ async fn starts_the_reforger_server_over_stdio_and_answers_wiki_read() {
 
 #[tokio::test]
 async fn answers_api_search_with_the_class_that_owns_a_method() {
-    // -- Setup & Fixtures
     let client = start().await;
 
-    // -- Exec
     let (text, is_error) = call(
         &client,
         "api_search",
@@ -37,11 +32,11 @@ async fn answers_api_search_with_the_class_that_owns_a_method() {
     )
     .await;
 
-    // -- Check
-    // From the PlayerCamera page in the Enfusion script API docs.
+    let line_from_the_player_camera_page_of_the_api_docs =
+        "1. PlayerCamera.GetFocusFOVScale (method)";
     assert!(!is_error);
     assert!(
-        text.contains("1. PlayerCamera.GetFocusFOVScale (method)"),
+        text.contains(line_from_the_player_camera_page_of_the_api_docs),
         "{text}"
     );
 
@@ -50,17 +45,13 @@ async fn answers_api_search_with_the_class_that_owns_a_method() {
 
 #[tokio::test]
 async fn answers_game_find_with_the_setting_to_fix_when_the_game_folder_is_wrong() {
-    // -- Setup & Fixtures
     let mut command = Command::new(env!("CARGO_BIN_EXE_reforger"));
     command.env("REFORGER_GAME_PATH", r"Q:\No Such Folder");
     let server = TokioChildProcess::new(command).unwrap();
     let client = ClientConfig::default().serve(server).await.unwrap();
 
-    // -- Exec
     let (text, is_error) = call(&client, "game_find", json!({ "query": "Camera" })).await;
 
-    // -- Check
-    // In WSL, the Windows path is read as /mnt/q/No Such Folder.
     assert!(is_error);
     assert!(
         text.starts_with(
@@ -74,28 +65,27 @@ async fn answers_game_find_with_the_setting_to_fix_when_the_game_folder_is_wrong
 
 #[tokio::test]
 async fn cuts_a_very_long_page_at_100_000_characters_and_says_so() {
-    // -- Setup & Fixtures
     let client = start().await;
 
-    // -- Exec
     let (text, is_error) = read_page(&client, "Arma Reforger:Diag Menu").await;
 
-    // -- Check
     assert!(!is_error);
     assert!(text.chars().count() < 100_100);
-    // Counted by hand: 164,467 characters of page text, 27 of the title line, 86 of the source
-    // line, and 2 of the empty line after it.
-    assert!(text.ends_with("\n\n(Cut at 100,000 of 164,582 characters.)"));
+    let (page_text, title_line, source_line, empty_line_after_the_source) = (164_467, 27, 86, 2);
+    let counted_by_hand = page_text + title_line + source_line + empty_line_after_the_source;
+    assert!(text.ends_with(&format!(
+        "\n\n(Cut at 100,000 of {},{:03} characters.)",
+        counted_by_hand / 1000,
+        counted_by_hand % 1000
+    )));
 
     client.cancel().await.unwrap();
 }
 
 #[tokio::test]
 async fn names_every_served_tool_and_no_other_in_the_server_guide() {
-    // -- Setup & Fixtures
     let client = start().await;
 
-    // -- Exec
     let guide = client
         .peer_info()
         .unwrap()
@@ -103,8 +93,7 @@ async fn names_every_served_tool_and_no_other_in_the_server_guide() {
         .clone()
         .expect("the server sends a Server guide");
     let tools = client.list_all_tools().await.unwrap();
-    // The guide can name a Tool input in backticks too, so that Claude uses the right name.
-    let inputs: Vec<&String> = tools
+    let input_names_the_guide_can_name: Vec<&String> = tools
         .iter()
         .filter_map(|tool| tool.input_schema.get("properties")?.as_object())
         .flat_map(|properties| properties.keys())
@@ -113,11 +102,14 @@ async fn names_every_served_tool_and_no_other_in_the_server_guide() {
         .split('`')
         .skip(1)
         .step_by(2)
-        .filter(|word| !inputs.iter().any(|input| input.as_str() == *word))
+        .filter(|word| {
+            !input_names_the_guide_can_name
+                .iter()
+                .any(|input| input.as_str() == *word)
+        })
         .collect();
     let mut served: Vec<String> = tools.iter().map(|tool| tool.name.to_string()).collect();
 
-    // -- Check
     named.sort_unstable();
     named.dedup();
     served.sort_unstable();
@@ -128,7 +120,6 @@ async fn names_every_served_tool_and_no_other_in_the_server_guide() {
 
 #[tokio::test]
 async fn has_a_row_for_every_served_tool_in_the_readme_tools_table() {
-    // -- Setup & Fixtures
     let client = start().await;
     let readme = include_str!("../README.md");
     let table = readme
@@ -139,15 +130,12 @@ async fn has_a_row_for_every_served_tool_in_the_readme_tools_table() {
         .next()
         .unwrap_or_default();
 
-    // -- Exec
-    // A row starts with the Tool name in backticks: "| `wiki_read` | ... |".
     let rows: Vec<&str> = table
         .lines()
         .filter_map(|line| line.strip_prefix("| `")?.split_once('`'))
         .map(|(name, _)| name)
         .collect();
 
-    // -- Exec & Check
     for tool in client.list_all_tools().await.unwrap() {
         assert!(
             rows.contains(&tool.name.as_ref()),
@@ -162,7 +150,6 @@ async fn has_a_row_for_every_served_tool_in_the_readme_tools_table() {
 
 #[tokio::test]
 async fn names_only_served_tools_in_the_plugin_skills() {
-    // -- Setup & Fixtures
     let client = start().await;
     let served: Vec<String> = client
         .list_all_tools()
@@ -173,9 +160,6 @@ async fn names_only_served_tools_in_the_plugin_skills() {
         .collect();
     let skills = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("skills");
 
-    // -- Exec & Check
-    // A Tool name is a word in backticks of lower-case letters and `_`, with a letter first, for
-    // example `guid_generate`. Each one in a skill must be a Tool that the server serves.
     for entry in std::fs::read_dir(&skills).expect("the repo has a skills folder") {
         let file = entry.unwrap().path().join("SKILL.md");
         let text = std::fs::read_to_string(&file)
@@ -201,10 +185,8 @@ async fn names_only_served_tools_in_the_plugin_skills() {
 
 #[tokio::test]
 async fn gives_every_tool_a_title_and_all_four_tool_labels() {
-    // -- Setup & Fixtures
     let client = start().await;
 
-    // -- Exec & Check
     for tool in client.list_all_tools().await.unwrap() {
         let name = &tool.name;
         assert!(
@@ -237,10 +219,8 @@ async fn gives_every_tool_a_title_and_all_four_tool_labels() {
 
 #[tokio::test]
 async fn describes_every_tool_and_every_tool_input() {
-    // -- Setup & Fixtures
     let client = start().await;
 
-    // -- Exec & Check
     for tool in client.list_all_tools().await.unwrap() {
         let description = tool.description.as_deref().unwrap_or_default();
         assert!(
@@ -272,12 +252,8 @@ async fn describes_every_tool_and_every_tool_input() {
 
 #[tokio::test]
 async fn gives_every_tool_an_input_schema_of_type_object() {
-    // -- Setup & Fixtures
     let client = start().await;
 
-    // -- Exec & Check
-    // The MCP specification says that the input schema of a Tool has "type": "object", also when
-    // the Tool has no inputs. MCP Inspector does not list a Tool whose schema is `{}`.
     for tool in client.list_all_tools().await.unwrap() {
         assert_eq!(
             tool.input_schema.get("type"),
@@ -292,7 +268,6 @@ async fn gives_every_tool_an_input_schema_of_type_object() {
 
 #[tokio::test]
 async fn writes_logs_to_stderr_and_only_mcp_messages_to_stdout() {
-    // -- Setup & Fixtures
     let mut server = Command::new(env!("CARGO_BIN_EXE_reforger"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -311,7 +286,6 @@ async fn writes_logs_to_stderr_and_only_mcp_messages_to_stdout() {
     });
     let initialized = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
 
-    // -- Exec
     let mut stdin = server.stdin.take().unwrap();
     stdin
         .write_all(format!("{initialize}\n{initialized}\n").as_bytes())
@@ -320,7 +294,6 @@ async fn writes_logs_to_stderr_and_only_mcp_messages_to_stdout() {
     drop(stdin);
     let output = server.wait_with_output().await.unwrap();
 
-    // -- Check
     let stdout = String::from_utf8(output.stdout).unwrap();
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert!(!stdout.trim().is_empty(), "the server did not answer");
@@ -338,15 +311,11 @@ async fn writes_logs_to_stderr_and_only_mcp_messages_to_stdout() {
     );
 }
 
-// region:    --- Test Support
-
-/// Starts the real program and connects a client to it over stdio.
 async fn start() -> RunningService<RoleClient, ClientConfig> {
     let server = TokioChildProcess::new(Command::new(env!("CARGO_BIN_EXE_reforger"))).unwrap();
     ClientConfig::default().serve(server).await.unwrap()
 }
 
-/// Calls `wiki_read` with `title` and returns the text of the answer and its error flag.
 async fn read_page(
     client: &RunningService<RoleClient, ClientConfig>,
     title: &str,
@@ -354,7 +323,6 @@ async fn read_page(
     call(client, "wiki_read", json!({ "title": title })).await
 }
 
-/// Calls `tool` with `arguments` and returns the text of the answer and its error flag.
 async fn call(
     client: &RunningService<RoleClient, ClientConfig>,
     tool: &'static str,
@@ -373,5 +341,3 @@ async fn call(
         .clone();
     (text, result.is_error.unwrap_or(false))
 }
-
-// endregion: --- Test Support
