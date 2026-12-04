@@ -1,5 +1,3 @@
-//! Errors of `cargo xtask port-status`.
-
 use std::fmt;
 use std::path::PathBuf;
 
@@ -9,41 +7,31 @@ pub type Result<T> = core::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub enum Error {
-    /// The old project is not on disk.
     NoOldProject {
         path: PathBuf,
     },
-    /// The ledger does not exist, so `set` has nothing to change.
     NoLedger,
-    /// The home folder is not known, so the default settings have no folder.
     NoHome,
 
-    /// A ledger row is not under a heading of a kind.
     NoKindHeading {
         line: usize,
     },
-    /// A ledger row does not have 4 cells.
     NotFourCells {
         line: usize,
     },
-    /// The status cell of a ledger row is not a status.
     BadRowStatus {
         line: usize,
         status: String,
     },
 
-    /// `set not-needed` got no reason.
     NoReason,
-    /// `set ported` got no link.
     NoLink,
-    /// The kind in front of a selector is not a kind.
     BadKind {
         kind: String,
     },
     NoMatch {
         selector: String,
     },
-    /// A selector without a kind matches rows of more than one kind.
     ManyKinds {
         selector: String,
         choices: Vec<String>,
@@ -56,7 +44,6 @@ pub enum Error {
         name: String,
     },
 
-    /// A regular expression in the code is not valid.
     BadRegex {
         pattern: &'static str,
         source: regex::Error,

@@ -1,11 +1,7 @@
-//! Converts the lines of a page after the templates are expanded: headings, lists, tables,
-//! preformatted lines, and paragraphs.
-
 use super::inline;
 use super::stash::{Place, Stash};
 use super::tables;
 
-/// Converts expanded wikitext to Markdown. In a table cell, headings become bold text.
 pub(super) fn markdown(text: &str, stash: &Stash, place: Place) -> String {
     let lines: Vec<&str> = text.lines().collect();
     let mut out: Vec<String> = Vec::new();
@@ -22,7 +18,6 @@ pub(super) fn markdown(text: &str, stash: &Stash, place: Place) -> String {
             out.push(String::new());
             index = end;
         } else if line.starts_with(' ') && !trimmed.is_empty() {
-            // The wiki shows lines that start with a space as preformatted text.
             let start = index - 1;
             while lines
                 .get(index)
@@ -52,8 +47,6 @@ pub(super) fn markdown(text: &str, stash: &Stash, place: Place) -> String {
     out.join("\n")
 }
 
-// region:    --- Support
-
 fn remove_magic_words(line: &str) -> String {
     let mut line = line.to_owned();
     for word in ["__NOTOC__", "__TOC__", "__FORCETOC__", "__NOEDITSECTION__"] {
@@ -62,7 +55,6 @@ fn remove_magic_words(line: &str) -> String {
     line
 }
 
-/// Gives the index after the `|}` that closes the table that starts at `start`. Tables can be nested.
 fn table_end(lines: &[&str], start: usize) -> usize {
     let mut depth = 0usize;
     for (index, line) in lines.iter().enumerate().skip(start) {
@@ -78,7 +70,6 @@ fn table_end(lines: &[&str], start: usize) -> usize {
     lines.len()
 }
 
-/// `== Text ==` becomes `## Text`.
 fn heading(line: &str, place: Place) -> Option<String> {
     let line = line.trim_end();
     let open = line.chars().take_while(|c| *c == '=').count();
@@ -98,7 +89,6 @@ fn heading(line: &str, place: Place) -> Option<String> {
     })
 }
 
-/// `*`, `#`, `:`, and `;` at the start of a line make lists, indented text, and terms.
 fn list_item(line: &str) -> String {
     let prefix_len = line
         .find(|c: char| !matches!(c, '*' | '#' | ':' | ';'))
@@ -121,10 +111,6 @@ fn list_item(line: &str) -> String {
     }
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -136,33 +122,25 @@ mod tests {
 
     #[test]
     fn writes_wiki_headings_as_markdown_headings() {
-        // -- Exec
         let text = convert("== Summary ==\nText\n=== fastValidation ===");
 
-        // -- Check
         assert_eq!(text, "\n## Summary\n\nText\n\n### fastValidation\n");
     }
 
     #[test]
     fn writes_nested_lists_and_terms() {
-        // -- Exec
         let text = convert("* one\n** two\n# first\n#* point\n; Term\n: text");
 
-        // -- Check
         assert_eq!(text, "- one\n  - two\n1. first\n   - point\n**Term**\ntext");
     }
 
     #[test]
     fn writes_lines_that_start_with_a_space_as_a_code_block() {
-        // -- Exec
         let text = convert("Output:\n count,class\n 144,array<string>\nEnd");
 
-        // -- Check
         assert_eq!(
             text,
             "Output:\n\n```\ncount,class\n144,array<string>\n```\n\nEnd"
         );
     }
 }
-
-// endregion: --- Tests

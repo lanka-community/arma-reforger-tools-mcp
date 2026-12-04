@@ -1,12 +1,9 @@
-//! The steps from wikitext to Markdown.
-
 use super::Result;
 use super::blocks;
 use super::inline;
 use super::stash::{Place, Stash};
 use super::templates;
 
-/// Converts the wikitext of one page to Markdown. It fails when the page uses an unknown template.
 pub fn to_markdown(wikitext: &str) -> Result<String> {
     let (text, mut stash) = Stash::take(wikitext);
     stash.convert_spoilers(to_markdown)?;
@@ -15,9 +12,6 @@ pub fn to_markdown(wikitext: &str) -> Result<String> {
     Ok(tidy(&stash.restore(&markdown, Place::Page)))
 }
 
-// region:    --- Support
-
-/// Removes spaces at line ends and keeps at most one empty line in a row. Code blocks stay as they are.
 fn tidy(markdown: &str) -> String {
     let mut out: Vec<&str> = Vec::new();
     let mut in_code = false;
@@ -40,28 +34,19 @@ fn tidy(markdown: &str) -> String {
     text
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn converts_a_page_with_templates_code_and_a_table() {
-        // -- Setup & Fixtures
         let wikitext = "{{TOC|side}}\n== gameProperties ==\n\n\n{{Feature|important|Keep {{hl|fastValidation}} to {{hl|true}}.}}\n<enforce>\nint x;\n</enforce>\n{|\n! Key\n|-\n| value\n|}\n{{GameCategory|armaR|Modding}}";
 
-        // -- Exec
         let markdown = to_markdown(wikitext).unwrap();
 
-        // -- Check
         assert_eq!(
             markdown,
             "## gameProperties\n\n**Important:** Keep `fastValidation` to `true`.\n\n```enforce\nint x;\n```\n\n| Key |\n| --- |\n| value |\n"
         );
     }
 }
-
-// endregion: --- Tests

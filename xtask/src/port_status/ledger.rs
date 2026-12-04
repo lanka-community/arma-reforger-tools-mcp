@@ -1,6 +1,3 @@
-//! The Port ledger (`docs/port-ledger.md`): its rows, how they are read and written, and the
-//! changes that `report` and `set` make.
-
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::path::Path;
@@ -9,7 +6,6 @@ use super::files::{files_under, read_text, relative};
 use super::old_project::{Feature, Usage, suggest};
 use super::{Error, Result, collate};
 
-/// The kind of a feature of the old project.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Kind {
     Tool,
@@ -22,7 +18,6 @@ pub enum Kind {
     Animation,
 }
 
-/// Every kind, with its name in a selector and its ledger heading, in the order of the ledger.
 pub const KINDS: [(Kind, &str, &str); 8] = [
     (Kind::Tool, "tool", "Tools"),
     (Kind::Prompt, "prompt", "Prompts"),
@@ -41,7 +36,6 @@ pub enum Status {
     NotYet,
 }
 
-/// One row of the ledger.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Row {
     pub kind: Kind,
@@ -51,32 +45,25 @@ pub struct Row {
     pub suggestion: String,
 }
 
-/// A "ported" row whose link does not lead to a Tool or skill of this repo.
 #[derive(Debug, Clone)]
 pub struct Problem {
     pub row: Row,
     pub problem: String,
 }
 
-/// The result of `sync`.
 pub struct Synced {
     pub rows: Vec<Row>,
-    /// The features that the ledger did not list.
     pub added: Vec<Feature>,
-    /// The rows whose feature is not in the old project.
     pub stale: Vec<Row>,
 }
 
-/// The result of `set_status`.
 pub struct Changed {
     pub rows: Vec<Row>,
-    /// The rows that the selectors named, in the order in which the selectors found them.
     pub changed: Vec<Row>,
 }
 
 const STATUSES: [Status; 3] = [Status::Ported, Status::NotNeeded, Status::NotYet];
 
-/// Reads the rows of a ledger.
 pub fn parse_ledger(text: &str) -> Result<Vec<Row>> {
     let mut rows = Vec::new();
     let mut kind = None;
@@ -115,7 +102,6 @@ pub fn parse_ledger(text: &str) -> Result<Vec<Row>> {
     Ok(rows)
 }
 
-/// The history line of the ledger and of the report.
 pub fn history_line(usage: &Usage) -> String {
     let day = |time: &str| match time.chars().take(10).collect::<String>() {
         day if day.is_empty() => "-".to_owned(),
@@ -129,7 +115,6 @@ pub fn history_line(usage: &Usage) -> String {
     )
 }
 
-/// The text of the ledger, with `history` as its history line.
 pub fn render_ledger(rows: &[Row], history: &str) -> String {
     let cell = |text: &str| text.replace('|', "\\|");
     let mut lines = vec![
@@ -166,7 +151,6 @@ pub fn render_ledger(rows: &[Row], history: &str) -> String {
     format!("{}\n", lines.join("\n"))
 }
 
-/// Adds the features that the ledger does not list yet, and gives every row a new suggestion.
 pub fn sync(rows: Vec<Row>, features: &[Feature], usage: &Usage) -> Synced {
     let key = |kind: Kind, name: &str| format!("{}:{name}", kind_id(kind));
     let known: HashMap<String, &Feature> = features
@@ -214,8 +198,6 @@ pub fn sync(rows: Vec<Row>, features: &[Feature], usage: &Usage) -> Synced {
     }
 }
 
-/// Gives every row that a selector names the same status and detail. A selector is a name, a
-/// glob such as "*_create", or either of them after a kind, such as "template:prefab".
 pub fn set_status(
     rows: &[Row],
     selectors: &[String],
@@ -230,7 +212,6 @@ pub fn set_status(
     }
     let mut chosen: Vec<usize> = Vec::new();
     for selector in selectors {
-        // Only the first two parts count: "a:b:c" is the kind "a" and the name "b".
         let (kind, pattern) = match selector.split_once(':') {
             Some((kind, rest)) => (kind, rest.split(':').next().unwrap_or_default()),
             None => ("", selector.as_str()),
@@ -305,15 +286,12 @@ pub fn set_status(
     })
 }
 
-/// The kinds of link that `link_to` makes.
 #[derive(Debug, Clone, Copy)]
 pub enum LinkKind {
     Tool,
     Skill,
 }
 
-/// Makes the ledger link for a Tool or skill of this repo. It fails when the repo does not have
-/// it.
 pub fn link_to(new_repo: &Path, kind: LinkKind, name: &str) -> Result<String> {
     match kind {
         LinkKind::Skill => {
@@ -338,7 +316,6 @@ pub fn link_to(new_repo: &Path, kind: LinkKind, name: &str) -> Result<String> {
     }
 }
 
-/// Finds the "ported" rows whose link does not lead to a Tool or skill in this repo.
 pub fn check_ported(rows: &[Row], new_repo: &Path) -> Vec<Problem> {
     let mut problems = Vec::new();
     for row in rows.iter().filter(|row| row.status == Status::Ported) {
@@ -364,7 +341,6 @@ pub fn check_ported(rows: &[Row], new_repo: &Path) -> Vec<Problem> {
     problems
 }
 
-/// The last line of a report: done, or the features that are still open.
 pub fn verdict(rows: &[Row], problems: &[Problem]) -> String {
     let open: Vec<&Row> = rows
         .iter()
@@ -389,7 +365,6 @@ pub fn verdict(rows: &[Row], problems: &[Problem]) -> String {
     lines.join("\n")
 }
 
-/// The name of a kind in a selector and in the report, for example "tool".
 pub fn kind_id(kind: Kind) -> &'static str {
     KINDS
         .iter()
@@ -407,20 +382,15 @@ impl fmt::Display for Status {
     }
 }
 
-// region:    --- Support
-
 fn kind_order(kind: Kind) -> usize {
     KINDS.iter().position(|(k, _, _)| *k == kind).unwrap_or(0)
 }
 
-/// The text of a `## ` heading line. A line with a line break inside is not a heading.
 fn heading(line: &str) -> Option<&str> {
     line.strip_prefix("## ")
         .filter(|text| !text.is_empty() && !text.contains(['\r', '\u{2028}', '\u{2029}']))
 }
 
-/// The cells of a table row: the parts between the `|` signs that have no `\` before them,
-/// without the part before the first sign and after the last sign.
 fn cells(line: &str) -> Vec<String> {
     let mut parts = vec![String::new()];
     let mut previous = None;
@@ -439,12 +409,10 @@ fn cells(line: &str) -> Vec<String> {
         .collect()
 }
 
-/// True when `name` matches `pattern`, in which `*` stands for any text.
 fn glob(pattern: &str, name: &str) -> bool {
     let pattern: Vec<char> = pattern.chars().collect();
     let name: Vec<char> = name.chars().collect();
     let (mut p, mut n) = (0, 0);
-    // The last `*` and the name position that it covers up to.
     let mut star: Option<(usize, usize)> = None;
     while n < name.len() {
         match (pattern.get(p), name.get(n)) {
@@ -471,7 +439,6 @@ fn glob(pattern: &str, name: &str) -> bool {
         .is_some_and(|rest| rest.iter().all(|&c| c == '*'))
 }
 
-/// The kind, name, and file of a link `[tool <name>](../<file>)` or `[skill <name>](../<file>)`.
 fn parse_link(detail: &str) -> Option<(&str, &str, &str)> {
     let rest = detail.strip_prefix('[')?;
     let (kind, rest) = rest.split_once(' ')?;
@@ -486,8 +453,6 @@ fn parse_link(detail: &str) -> Option<(&str, &str, &str)> {
     Some((kind, name, file))
 }
 
-/// True when `file` calls `Tool::new("<name>"`. A file that cannot be read, for example a folder,
-/// does not declare it.
 fn declares_tool(file: &Path, name: &str) -> bool {
     let Ok(text) = read_text(file) else {
         return false;
@@ -499,12 +464,6 @@ fn declares_tool(file: &Path, name: &str) -> bool {
     })
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 #[path = "ledger_tests.rs"]
 mod tests;
-
-// endregion: --- Tests

@@ -1,12 +1,9 @@
-//! Errors of the wikitext converter.
-
 use std::fmt;
 
 pub type Result<T> = core::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub enum Error {
-    /// The page uses a template that the converter does not know.
     UnknownTemplate(String),
 }
 

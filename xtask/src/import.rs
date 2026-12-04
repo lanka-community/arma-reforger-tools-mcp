@@ -1,5 +1,3 @@
-//! `cargo xtask import`: rebuilds the Knowledge base from the Workbench docs and the wiki export.
-
 use std::env;
 use std::path::{Path, PathBuf};
 
@@ -9,10 +7,8 @@ use crate::wiki_export;
 use crate::wikitext;
 use crate::{Error, Result};
 
-/// The environment variable with the docs folder of Arma Reforger Tools (ADR 0007).
 const DOCS_VAR: &str = "REFORGER_WORKBENCH_DOCS";
 
-/// Rebuilds the wiki and engine pages and the API classes.
 pub fn run() -> Result<()> {
     let repo = repo_root();
     let docs = env::var_os(DOCS_VAR)
@@ -21,7 +17,6 @@ pub fn run() -> Result<()> {
     let enfusion = ApiFolder::enfusion(&docs);
     let arma = ApiFolder::arma(&docs);
 
-    // -- Wiki and engine pages
     let mut pages = wiki_pages(&export_path(&repo))?;
     let wiki_count = pages.len();
     pages.extend(doxygen::read_engine_pages(&enfusion)?);
@@ -33,7 +28,6 @@ pub fn run() -> Result<()> {
         changes.written, changes.deleted, changes.unchanged
     );
 
-    // -- API classes
     let mut lines = String::new();
     for folder in [enfusion, arma] {
         let classes = doxygen::read_classes(&folder)?;
@@ -53,8 +47,6 @@ pub fn run() -> Result<()> {
     Ok(())
 }
 
-/// Prints the steps and the page list to save a new `export.xml` from the wiki. The wiki answers
-/// 403 to scripts, so a person saves the file in a browser.
 pub fn print_export_steps() -> Result<()> {
     let export = export_path(&repo_root());
     let titles = wiki_export::reforger_titles(&export)?;
@@ -73,9 +65,6 @@ pub fn print_export_steps() -> Result<()> {
     Ok(())
 }
 
-// region:    --- Support
-
-/// The xtask crate is one folder below the repo root.
 fn repo_root() -> PathBuf {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     manifest.parent().unwrap_or(manifest).to_owned()
@@ -85,8 +74,6 @@ fn export_path(repo: &Path) -> PathBuf {
     repo.join("src/wiki/source/export.xml")
 }
 
-/// Converts the Arma Reforger pages of the export. A page with no text left, for example a
-/// placeholder that holds only an editor note, is left out.
 fn wiki_pages(export: &Path) -> Result<Vec<PageFile>> {
     let mut pages = Vec::new();
     for page in wiki_export::reforger_pages(export)? {
@@ -103,5 +90,3 @@ fn wiki_pages(export: &Path) -> Result<Vec<PageFile>> {
     }
     Ok(pages)
 }
-
-// endregion: --- Support

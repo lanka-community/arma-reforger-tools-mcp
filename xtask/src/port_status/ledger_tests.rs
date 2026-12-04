@@ -6,7 +6,6 @@ use super::*;
 
 #[test]
 fn sync_adds_missing_features_as_not_yet_keeps_decisions_and_gives_every_row_a_suggestion() {
-    // -- Setup & Fixtures
     let features = [
         feature(Kind::Tool, "api_search"),
         feature(Kind::Tool, "mod"),
@@ -19,10 +18,8 @@ fn sync_adds_missing_features_as_not_yet_keeps_decisions_and_gives_every_row_a_s
         Kind::Tool,
     )];
 
-    // -- Exec
     let synced = sync(rows, &features, &four_sessions());
 
-    // -- Check
     let added: Vec<&str> = synced.added.iter().map(|f| f.name.as_str()).collect();
     assert_eq!(added, ["api_search", "game-mode"]);
     let rows: Vec<(&str, Status, &str, &str)> = synced
@@ -64,9 +61,7 @@ fn sync_adds_missing_features_as_not_yet_keeps_decisions_and_gives_every_row_a_s
 
 #[test]
 fn sync_sorts_names_like_the_javascript_locale_compare() {
-    // -- Setup & Fixtures
-    // The order that Node 26 gives with `localeCompare` (ICU root order).
-    let expected = [
+    let order_of_node_26_locale_compare = [
         "a",
         "a b",
         "a_b",
@@ -83,23 +78,20 @@ fn sync_sorts_names_like_the_javascript_locale_compare() {
         "z$",
         "z9",
     ];
-    let mut features: Vec<Feature> = expected
+    let mut features: Vec<Feature> = order_of_node_26_locale_compare
         .iter()
         .map(|name| feature(Kind::Knowledge, name))
         .collect();
     features.reverse();
 
-    // -- Exec
     let synced = sync(Vec::new(), &features, &four_sessions());
 
-    // -- Check
     let names: Vec<&str> = synced.rows.iter().map(|r| r.name.as_str()).collect();
-    assert_eq!(names, expected);
+    assert_eq!(names, order_of_node_26_locale_compare);
 }
 
 #[test]
 fn a_decision_for_many_rows_updates_every_named_row_and_writes_the_reason() {
-    // -- Setup & Fixtures
     let rows = [
         not_yet("config_create"),
         not_yet("layout_create"),
@@ -108,10 +100,8 @@ fn a_decision_for_many_rows_updates_every_named_row_and_writes_the_reason() {
     ];
     let reason = "Claude writes these files itself";
 
-    // -- Exec
     let changed = set_status(&rows, &["*_create".to_owned()], Status::NotNeeded, reason).unwrap();
 
-    // -- Check
     assert_eq!(changed.changed.len(), 3);
     for name in ["config_create", "layout_create", "script_create"] {
         let found = changed.rows.iter().find(|r| r.name == name).unwrap();
@@ -127,7 +117,6 @@ fn a_decision_for_many_rows_updates_every_named_row_and_writes_the_reason() {
 
 #[test]
 fn a_not_needed_row_can_go_back_to_not_yet() {
-    // -- Setup & Fixtures
     let rows = [row(
         "mod",
         Status::NotNeeded,
@@ -135,16 +124,13 @@ fn a_not_needed_row_can_go_back_to_not_yet() {
         Kind::Tool,
     )];
 
-    // -- Exec
     let changed = set_status(&rows, &["mod".to_owned()], Status::NotYet, "").unwrap();
 
-    // -- Check
     assert_eq!(changed.rows, [not_yet("mod")]);
 }
 
 #[test]
 fn set_refuses_unknown_names_names_of_two_kinds_and_a_not_needed_row_without_a_reason() {
-    // -- Setup & Fixtures
     let rows = [
         not_yet("prefab"),
         row("prefab", Status::NotYet, "", Kind::Template),
@@ -156,7 +142,6 @@ fn set_refuses_unknown_names_names_of_two_kinds_and_a_not_needed_row_without_a_r
             .to_string()
     };
 
-    // -- Exec & Check
     assert_eq!(
         error("nothing", Status::NotYet, ""),
         "No feature matches \"nothing\"."
@@ -186,21 +171,17 @@ fn set_refuses_unknown_names_names_of_two_kinds_and_a_not_needed_row_without_a_r
 
 #[test]
 fn set_keeps_the_order_in_which_the_selectors_found_the_rows_once_each() {
-    // -- Setup & Fixtures
     let rows = [not_yet("a_x"), not_yet("b_x"), not_yet("c")];
     let selectors = ["c", "*_x", "tool:b_x:more"].map(str::to_owned);
 
-    // -- Exec
     let changed = set_status(&rows, &selectors, Status::NotYet, "").unwrap();
 
-    // -- Check
     let names: Vec<&str> = changed.changed.iter().map(|r| r.name.as_str()).collect();
     assert_eq!(names, ["c", "a_x", "b_x"]);
 }
 
 #[test]
 fn a_ported_row_whose_tool_or_skill_is_missing_from_the_repo_is_reported() {
-    // -- Setup & Fixtures
     let repo = out_dir("a_ported_row_whose_tool_or_skill_is_missing_from_the_repo_is_reported");
     fs::create_dir_all(repo.join("src/wiki")).unwrap();
     fs::write(
@@ -236,12 +217,10 @@ fn a_ported_row_whose_tool_or_skill_is_missing_from_the_repo_is_reported() {
         ),
     ];
 
-    // -- Exec
     let link = link_to(&repo, LinkKind::Tool, "wiki_read").unwrap();
     let missing = link_to(&repo, LinkKind::Tool, "api_search").unwrap_err();
     let problems = check_ported(&rows, &repo);
 
-    // -- Check
     assert_eq!(link, "[tool wiki_read](../src/wiki/read.rs)");
     assert_eq!(missing.to_string(), "No Tool named api_search in src/.");
     let problems: Vec<String> = problems
@@ -261,7 +240,6 @@ fn a_ported_row_whose_tool_or_skill_is_missing_from_the_repo_is_reported() {
 
 #[test]
 fn the_verdict_says_the_port_is_done_only_when_no_row_is_open() {
-    // -- Setup & Fixtures
     let done = [
         row("wiki_read", Status::Ported, "link", Kind::Tool),
         row("mod", Status::NotNeeded, "x", Kind::Tool),
@@ -277,7 +255,6 @@ fn the_verdict_says_the_port_is_done_only_when_no_row_is_open() {
         problem: String::new(),
     }];
 
-    // -- Exec & Check
     assert_eq!(
         verdict(&done, &[]),
         "Port done: nothing left in the old repo."
@@ -290,7 +267,6 @@ fn the_verdict_says_the_port_is_done_only_when_no_row_is_open() {
 
 #[test]
 fn the_ledger_reads_back_what_it_wrote_also_with_a_pipe_in_a_reason() {
-    // -- Setup & Fixtures
     let rows = vec![
         row(
             "wiki_read",
@@ -308,10 +284,8 @@ fn the_ledger_reads_back_what_it_wrote_also_with_a_pipe_in_a_reason() {
         ..Usage::default()
     };
 
-    // -- Exec
     let text = render_ledger(&rows, &history_line(&usage));
 
-    // -- Check
     assert!(
         text.contains(
             "\nHistory: 1 sessions with the old server, from 2026-11-01 to 2026-11-15.\n"
@@ -333,12 +307,10 @@ fn the_ledger_reads_back_what_it_wrote_also_with_a_pipe_in_a_reason() {
 
 #[test]
 fn the_ledger_refuses_a_row_without_a_kind_heading_and_a_row_without_4_cells() {
-    // -- Setup & Fixtures
     let no_heading = "# Port ledger\n\n| `mod` | not yet |  |  |\n";
     let unknown_heading = "## Tools\n\n## Others\n| `mod` | not yet |  |  |\n";
     let three_cells = "## Tools\n| `mod` | not yet |  |\n";
 
-    // -- Exec & Check
     for (text, error) in [
         (
             no_heading,
@@ -353,8 +325,6 @@ fn the_ledger_refuses_a_row_without_a_kind_heading_and_a_row_without_4_cells() {
         assert_eq!(parse_ledger(text).unwrap_err().to_string(), error);
     }
 }
-
-// -- Test Support
 
 fn feature(kind: Kind, name: &str) -> Feature {
     Feature {
@@ -385,7 +355,6 @@ fn four_sessions() -> Usage {
     }
 }
 
-/// An empty folder for one test, under xtask/tests/.out/.
 fn out_dir(test: &str) -> PathBuf {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/.out")

@@ -1,5 +1,3 @@
-//! One Tool call to `target/release/reforger` over stdio, with the rmcp client.
-
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -16,10 +14,9 @@ use tokio::process::Command;
 use super::{Error, Result};
 use crate::cmd::CallToolArgs;
 
-/// How long one call can take. `workbench_launch` can wait 180 seconds, plus the Steam start.
-const CALL_WAIT: Duration = Duration::from_secs(300);
+const CALL_WAIT_LONGER_THAN_A_STEAM_START_AND_A_WORKBENCH_LAUNCH: Duration =
+    Duration::from_secs(300);
 
-/// The start of the names of the plugin's settings.
 const SETTING_PREFIX: &str = "REFORGER_";
 
 pub fn run(args: &CallToolArgs) -> Result<()> {
@@ -42,11 +39,15 @@ pub fn run(args: &CallToolArgs) -> Result<()> {
         .map_err(Error::Runtime)?;
     let answer = runtime
         .block_on(async {
-            tokio::time::timeout(CALL_WAIT, call(server, &env, &args.tool, &inputs)).await
+            tokio::time::timeout(
+                CALL_WAIT_LONGER_THAN_A_STEAM_START_AND_A_WORKBENCH_LAUNCH,
+                call(server, &env, &args.tool, &inputs),
+            )
+            .await
         })
         .map_err(|_| Error::NoAnswer {
             tool: args.tool.clone(),
-            secs: CALL_WAIT.as_secs(),
+            secs: CALL_WAIT_LONGER_THAN_A_STEAM_START_AND_A_WORKBENCH_LAUNCH.as_secs(),
         })??;
 
     let (text, is_error) = answer_text(&answer);
@@ -59,15 +60,11 @@ pub fn run(args: &CallToolArgs) -> Result<()> {
     Ok(())
 }
 
-// region:    --- Support
-
-/// The path of the settings file of Claude Code: `~/.claude/settings.json`.
 fn settings_path() -> Result<PathBuf> {
     let home = std::env::var_os("HOME").ok_or(Error::HomeNotSet)?;
     Ok(Path::new(&home).join(".claude/settings.json"))
 }
 
-/// The `env` object of the settings file. A file with no `env` object gives an empty object.
 fn read_settings_env(path: &Path) -> Result<JsonObject> {
     let text = std::fs::read_to_string(path).map_err(|source| Error::ReadSettings {
         path: path.to_owned(),
@@ -83,8 +80,6 @@ fn read_settings_env(path: &Path) -> Result<JsonObject> {
     })
 }
 
-/// The `REFORGER_*` settings: the string values of the settings file, then the variables of the
-/// shell, which win. A shell variable that is not UTF-8 is skipped.
 fn settings(
     from_file: &JsonObject,
     from_shell: impl IntoIterator<Item = (OsString, OsString)>,
@@ -100,7 +95,6 @@ fn settings(
         .collect()
 }
 
-/// Splits each `name=value` input at the first `=`. The name and the value must not be empty.
 fn parse_inputs(inputs: &[String]) -> Result<Vec<(&str, &str)>> {
     inputs
         .iter()
@@ -113,8 +107,6 @@ fn parse_inputs(inputs: &[String]) -> Result<Vec<(&str, &str)>> {
         .collect()
 }
 
-/// The arguments of the call. A property of type "string" in the input schema gets the raw text.
-/// Any other value is read as JSON, and the raw text is the fallback when it is not JSON.
 fn arguments(inputs: &[(&str, &str)], schema: Option<&JsonObject>) -> JsonObject {
     inputs
         .iter()
@@ -135,8 +127,6 @@ fn arguments(inputs: &[(&str, &str)], schema: Option<&JsonObject>) -> JsonObject
         .collect()
 }
 
-/// The text of each content block, joined with a new line, and whether the answer is an error.
-/// A block that is not text gives an empty line.
 fn answer_text(answer: &CallToolResult) -> (String, bool) {
     let text = answer
         .content
@@ -147,7 +137,6 @@ fn answer_text(answer: &CallToolResult) -> (String, bool) {
     (text, answer.is_error == Some(true))
 }
 
-/// Starts the server with the settings, calls the Tool, and closes the server.
 async fn call(
     server: &Path,
     env: &BTreeMap<String, String>,
@@ -156,7 +145,6 @@ async fn call(
 ) -> Result<CallToolResult> {
     let mut command = Command::new(server);
     command.envs(env);
-    // The server writes its log lines to stderr. Only the answer goes to the output.
     let (transport, _) = TokioChildProcess::builder(command)
         .stderr(Stdio::null())
         .spawn()
@@ -174,13 +162,10 @@ async fn call(
             tool: tool.to_owned(),
             source: Box::new(source),
         });
-    // The answer is complete here, so a failure to close the server changes nothing.
-    let _ = client.cancel().await;
+    let _closed_after_the_answer_is_complete = client.cancel().await;
     answer
 }
 
-/// Reads the input schema of the Tool, and calls it. A Tool that the server does not list has no
-/// schema: the server answers the call with its own error.
 async fn ask(
     client: &RunningService<RoleClient, ClientConfig>,
     tool: &str,
@@ -196,10 +181,6 @@ async fn ask(
     client.call_tool(request).await
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use rmcp::model::ContentBlock;
@@ -209,7 +190,6 @@ mod tests {
 
     #[test]
     fn the_settings_are_the_reforger_values_of_settings_json_and_the_shell_wins() {
-        // -- Setup & Fixtures
         let from_file = json!({
             "REFORGER_GAME_PATH": "/mnt/d/Game",
             "REFORGER_MODS_PATH": "D:\\Mods",
@@ -222,10 +202,8 @@ mod tests {
         ]
         .map(|(name, value)| (OsString::from(name), OsString::from(value)));
 
-        // -- Exec
         let settings = settings(from_file, from_shell);
 
-        // -- Check
         assert_eq!(
             settings,
             BTreeMap::from([
@@ -240,7 +218,6 @@ mod tests {
 
     #[test]
     fn a_string_property_gets_the_raw_text_and_another_property_gets_the_json_value() {
-        // -- Setup & Fixtures
         let schema = json!({
             "type": "object",
             "properties": {
@@ -252,18 +229,15 @@ mod tests {
         let inputs = ["query=S3C", "limit=123"].map(str::to_owned);
         let number_as_text = ["query=123"].map(str::to_owned);
 
-        // -- Exec
         let args = arguments(&parse_inputs(&inputs).unwrap(), Some(schema));
         let text_args = arguments(&parse_inputs(&number_as_text).unwrap(), Some(schema));
 
-        // -- Check
         assert_eq!(Value::Object(args), json!({ "query": "S3C", "limit": 123 }));
         assert_eq!(Value::Object(text_args), json!({ "query": "123" }));
     }
 
     #[test]
     fn an_input_without_a_name_a_value_or_an_equals_sign_is_an_error() {
-        // -- Exec & Check
         for input in ["query", "=S3C", "query="] {
             let err = parse_inputs(&[input.to_owned()]).unwrap_err();
             assert_eq!(
@@ -277,19 +251,13 @@ mod tests {
 
     #[test]
     fn the_answer_is_the_text_of_the_tool() {
-        // -- Setup & Fixtures
-        // The text of an answer in the check of #77.
-        let answer = CallToolResult::success(vec![ContentBlock::text(
+        let answer_in_the_check_of_issue_77 = CallToolResult::success(vec![ContentBlock::text(
             "S3C_CameraFix (6A09759015FFDA26): present",
         )]);
 
-        // -- Exec
-        let (text, is_error) = answer_text(&answer);
+        let (text, is_error) = answer_text(&answer_in_the_check_of_issue_77);
 
-        // -- Check
         assert_eq!(text, "S3C_CameraFix (6A09759015FFDA26): present");
         assert!(!is_error);
     }
 }
-
-// endregion: --- Tests

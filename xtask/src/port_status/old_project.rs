@@ -1,5 +1,3 @@
-//! Reads the features of the old project and their use in Claude Code session history.
-
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
@@ -10,8 +8,6 @@ use super::files::{files_under, names_under, read_text, relative, without_extens
 use super::ledger::{Kind, kind_id};
 use super::{Error, Result};
 
-/// One feature of the old project. `uri` is the start of a resource's URI, for example
-/// `enfusion://class/`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Feature {
     pub kind: Kind,
@@ -19,7 +15,6 @@ pub struct Feature {
     pub uri: Option<String>,
 }
 
-/// The use of one feature.
 #[derive(Debug, Default)]
 pub struct Count {
     pub calls: usize,
@@ -28,7 +23,6 @@ pub struct Count {
     pub last: String,
 }
 
-/// Use of the old server in Claude Code session history. Keys of `counts` are "<kind>:<name>".
 #[derive(Debug, Default)]
 pub struct Usage {
     pub counts: HashMap<String, Count>,
@@ -41,14 +35,12 @@ const OLD_SERVER: &str = "enfusion-mcp";
 const TOOL_PREFIX: &str = "mcp__enfusion-mcp__";
 
 const TOOL_CALL: &str = r#"registerTool\(\s*"([a-z_]+)""#;
-// `R`: a line can also end with "\r\n".
 const TOOL_NAME_LINE: &str = r#"(?mR)^\s*name: "([a-z_]+)",?$"#;
 const PROMPT_CALL: &str = r#"registerPrompt\(\s*"([a-z-]+)""#;
 const RESOURCE_CALL: &str =
     r#"registerResource\(\s*"([a-z-]+)",\s*new ResourceTemplate\("([^"{]+)"#;
 const PROMPT_COMMAND: &str = r"<command-name>/?(?:mcp__enfusion-mcp__|enfusion-mcp:)([a-z-]+)";
 
-/// Lists every feature of the old project, read from its source files.
 pub fn inventory(old_repo: &Path) -> Result<Vec<Feature>> {
     let mut features = Vec::new();
     let src = old_repo.join("src");
@@ -58,8 +50,6 @@ pub fn inventory(old_repo: &Path) -> Result<Vec<Feature>> {
         .collect::<Result<Vec<_>>>()?
         .join("\n");
 
-    // Most tools call registerTool("name"). The Workbench tools give `name: "wb_..."` alone on a
-    // line.
     let mut tools = first_groups(&source, TOOL_CALL)?;
     tools.extend(first_groups(&source, TOOL_NAME_LINE)?);
     add(&mut features, Kind::Tool, tools);
@@ -78,7 +68,6 @@ pub fn inventory(old_repo: &Path) -> Result<Vec<Feature>> {
         }
     }
 
-    // Files with "recipe" in the name are the code of the recipes, not templates.
     let templates = src.join("templates");
     let template_names = files_under(&templates, ".ts")?
         .iter()
@@ -102,8 +91,6 @@ pub fn inventory(old_repo: &Path) -> Result<Vec<Feature>> {
     Ok(features)
 }
 
-/// Reads the calls to the old server's tools, prompts, and resources from Claude Code session
-/// history.
 pub fn read_usage(history_dir: &Path, features: &[Feature]) -> Result<Usage> {
     let mut usage = Usage::default();
     let resources: Vec<(&str, &str)> = features
@@ -114,7 +101,6 @@ pub fn read_usage(history_dir: &Path, features: &[Feature]) -> Result<Usage> {
         })
         .collect();
     let prompt_command = regex(PROMPT_COMMAND)?;
-    // The key and the error mark of each call, by call ID. A missing ID is a key of its own.
     let mut calls: HashMap<Option<String>, (String, bool)> = HashMap::new();
     let mut seen: HashSet<Option<String>> = HashSet::new();
 
@@ -148,9 +134,11 @@ pub fn read_usage(history_dir: &Path, features: &[Feature]) -> Result<Usage> {
             }
             let content = record.get("message").and_then(|m| m.get("content"));
 
-            // An MCP prompt runs as a slash command.
-            let text = content.and_then(Value::as_str).unwrap_or_default();
-            if let Some(prompt) = prompt_command.captures(text).and_then(|c| c.get(1))
+            let slash_command_of_an_mcp_prompt =
+                content.and_then(Value::as_str).unwrap_or_default();
+            if let Some(prompt) = prompt_command
+                .captures(slash_command_of_an_mcp_prompt)
+                .and_then(|c| c.get(1))
                 && seen.insert(id_key(record.get("uuid")))
             {
                 count(
@@ -190,7 +178,6 @@ pub fn read_usage(history_dir: &Path, features: &[Feature]) -> Result<Usage> {
     Ok(usage)
 }
 
-/// What the usage suggests for one feature. Only a suggestion: the owner decides.
 pub fn suggest(feature: &Feature, usage: &Usage) -> String {
     let sessions = usage.sessions.len();
     let Some(tools) = consumers(feature) else {
@@ -238,10 +225,6 @@ pub fn suggest(feature: &Feature, usage: &Usage) -> String {
     )
 }
 
-// region:    --- Support
-
-/// The old tools that use a feature that Claude cannot call itself, read once from the imports
-/// of the old code. The old repo is archived, so this list does not change. `None`: not known.
 fn consumers(feature: &Feature) -> Option<&'static [&'static str]> {
     match feature.kind {
         Kind::Template => match feature.name.as_str() {
@@ -265,8 +248,6 @@ fn consumers(feature: &Feature) -> Option<&'static [&'static str]> {
     }
 }
 
-/// The count key of a `tool_use` block: a tool of the old server, or a read of one of its
-/// resources. `None` for every other call.
 fn call_key(block: &Value, resources: &[(&str, &str)]) -> Option<String> {
     let name = block
         .get("name")
@@ -285,8 +266,6 @@ fn call_key(block: &Value, resources: &[(&str, &str)]) -> Option<String> {
     Some(format!("resource:{resource}"))
 }
 
-/// A JSON value as a map key. A missing value is a key of its own, and a string and a number
-/// with the same text are two keys.
 fn id_key(value: Option<&Value>) -> Option<String> {
     value.map(Value::to_string)
 }
@@ -300,7 +279,6 @@ fn count(usage: &mut Usage, key: String, session: &str, time: &str) {
     }
 }
 
-/// Adds a feature of `kind` for each name, once each, sorted.
 fn add(features: &mut Vec<Feature>, kind: Kind, mut names: Vec<String>) {
     names.sort();
     names.dedup();
@@ -311,7 +289,6 @@ fn add(features: &mut Vec<Feature>, kind: Kind, mut names: Vec<String>) {
     }));
 }
 
-/// The first group of each match of `pattern` in `text`.
 fn first_groups(text: &str, pattern: &'static str) -> Result<Vec<String>> {
     Ok(regex(pattern)?
         .captures_iter(text)
@@ -324,12 +301,6 @@ fn regex(pattern: &'static str) -> Result<Regex> {
     Regex::new(pattern).map_err(|source| Error::BadRegex { pattern, source })
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 #[path = "old_project_tests.rs"]
 mod tests;
-
-// endregion: --- Tests

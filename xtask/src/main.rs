@@ -1,7 +1,3 @@
-//! Developer commands of this repo. Run them with `cargo xtask <command>`.
-
-// region:    --- Modules
-
 mod call_tool;
 mod ci;
 mod cmd;
@@ -15,16 +11,12 @@ mod port_status;
 mod tool_choice;
 mod wiki_export;
 mod wikitext;
-// The server's own files, so that `net-api` sends the same bytes and finds the same host as the
-// Workbench bridge.
 #[path = "../../src/workbench/wire.rs"]
 mod wire;
 #[path = "../../src/wsl.rs"]
 mod wsl;
 
 pub use error::{Error, Result};
-
-// endregion: --- Modules
 
 use std::process::ExitCode;
 

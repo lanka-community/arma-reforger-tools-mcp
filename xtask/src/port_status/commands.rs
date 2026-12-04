@@ -1,5 +1,3 @@
-//! The two commands, `report` and `set`, and all their output.
-
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -18,7 +16,6 @@ use crate::cmd::{NewStatus, PortStatusCmd, PortStatusSetArgs};
 const OLD_REPO_SETTING: &str = "PORT_STATUS_OLD_REPO";
 const HISTORY_SETTING: &str = "PORT_STATUS_HISTORY";
 
-/// The first history line of a ledger.
 const HISTORY_LINE: &str = "(?mR)^History: [^\r\n\u{2028}\u{2029}]*";
 
 pub fn run(command: &PortStatusCmd) -> Result<()> {
@@ -33,8 +30,6 @@ pub fn run(command: &PortStatusCmd) -> Result<()> {
         PortStatusCmd::Set(args) => set(new_repo, &ledger_path, args),
     }
 }
-
-// region:    --- Support
 
 fn report(new_repo: &Path, ledger_path: &Path, old_repo: &Path, history_dir: &Path) -> Result<()> {
     if !old_repo.join("src").exists() {
@@ -119,7 +114,6 @@ fn set(new_repo: &Path, ledger_path: &Path, args: &PortStatusSetArgs) -> Result<
     }
     let text = read_text(ledger_path)?;
     let changed = set_status(&parse_ledger(&text)?, &args.selectors, status, &detail)?;
-    // Keep the history line of the last report.
     let history_line = Regex::new(HISTORY_LINE).map_err(|source| Error::BadRegex {
         pattern: HISTORY_LINE,
         source,
@@ -139,7 +133,6 @@ fn set(new_repo: &Path, ledger_path: &Path, args: &PortStatusSetArgs) -> Result<
     Ok(())
 }
 
-/// The folder in the setting `name`, or the folder `default` under the home folder.
 fn setting(name: &str, default: &[&str]) -> Result<PathBuf> {
     if let Some(value) = env::var_os(name) {
         return Ok(PathBuf::from(value));
@@ -154,5 +147,3 @@ fn write(path: &Path, text: &str) -> Result<()> {
         source,
     })
 }
-
-// endregion: --- Support

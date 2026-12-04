@@ -1,6 +1,3 @@
-//! One raw call to the Workbench NET API, with the bytes of
-//! `src/workbench/wire.rs` and the host search of `src/wsl.rs`.
-
 use std::fmt;
 use std::io::{ErrorKind, Read as _, Write as _};
 use std::net::{Shutdown, TcpStream, ToSocketAddrs as _};
@@ -13,23 +10,16 @@ use crate::cmd::NetApiArgs;
 use crate::wire::{self, MAX_ANSWER_BYTES};
 use crate::wsl::{is_wsl, windows_host};
 
-/// The computer that runs Workbench. The Workbench bridge reads the same setting.
 const HOST_SETTING: &str = "REFORGER_WORKBENCH_HOST";
 
-/// The NET API port. The Workbench bridge reads the same setting.
 const PORT_SETTING: &str = "REFORGER_WORKBENCH_PORT";
 
-/// The NET API port that Workbench uses when its options do not change it.
 const DEFAULT_PORT: u16 = 5775;
 
-/// How long a call waits for Workbench to take the connection.
 const CONNECT_WAIT: Duration = Duration::from_secs(3);
 
-/// How long a call waits for the whole answer. `ReloadScripts` answers when the compile ends, and
-/// the bridge waits 120 seconds for it.
-const ANSWER_WAIT: Duration = Duration::from_secs(130);
+const ANSWER_WAIT_LONGER_THAN_THE_SCRIPT_RELOAD_OF_THE_BRIDGE: Duration = Duration::from_secs(130);
 
-/// Where the NET API of Workbench listens.
 #[derive(Debug, Clone)]
 pub struct Address {
     pub host: String,
@@ -53,7 +43,12 @@ pub fn run(args: &NetApiArgs) -> Result<()> {
 
     let read = |name| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
     let address = address(read(HOST_SETTING), read(PORT_SETTING))?;
-    let (status, payload) = call(&address, &payload, CONNECT_WAIT, ANSWER_WAIT)?;
+    let (status, payload) = call(
+        &address,
+        &payload,
+        CONNECT_WAIT,
+        ANSWER_WAIT_LONGER_THAN_THE_SCRIPT_RELOAD_OF_THE_BRIDGE,
+    )?;
     println!("status: {status}");
     if !payload.is_empty() {
         println!("{payload}");
@@ -64,10 +59,6 @@ pub fn run(args: &NetApiArgs) -> Result<()> {
     Ok(())
 }
 
-// region:    --- Support
-
-/// The address from the host and port settings, the same way as the Workbench bridge: without a
-/// host, the Windows host under WSL, and 127.0.0.1 elsewhere.
 fn address(host: Option<String>, port: Option<String>) -> Result<Address> {
     let port = match port {
         None => DEFAULT_PORT,
@@ -84,8 +75,6 @@ fn address(host: Option<String>, port: Option<String>) -> Result<Address> {
     Ok(Address { host, port })
 }
 
-/// Sends `payload` to the NET API at `address`, and returns the status and the payload of the
-/// answer.
 fn call(
     address: &Address,
     payload: &Map<String, Value>,
@@ -134,7 +123,6 @@ fn call(
     wire::answer(&bytes).map_err(Error::BadAnswer)
 }
 
-/// The connection to the first address of the host that takes it.
 fn connect(address: &Address, wait: Duration) -> Result<TcpStream> {
     let targets = (address.host.as_str(), address.port)
         .to_socket_addrs()
@@ -142,8 +130,6 @@ fn connect(address: &Address, wait: Duration) -> Result<TcpStream> {
             host: address.host.clone(),
             source,
         })?;
-    // Under WSL, the Windows firewall can drop the connection to a closed port, so a time-out
-    // here also means that nothing listens.
     targets
         .into_iter()
         .find_map(|target| TcpStream::connect_timeout(&target, wait).ok())
@@ -151,10 +137,6 @@ fn connect(address: &Address, wait: Duration) -> Result<TcpStream> {
             address: address.clone(),
         })
 }
-
-// endregion: --- Support
-
-// region:    --- Tests
 
 #[cfg(test)]
 mod tests {
@@ -165,16 +147,15 @@ mod tests {
 
     #[test]
     fn sends_the_request_bytes_and_reads_the_answer_of_workbench() {
-        // -- Setup & Fixtures
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let workbench = thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
             let mut request = Vec::new();
             stream.read_to_end(&mut request).unwrap();
-            // The bytes that Workbench 1.6 sent to GetLoadedProjects with the BridgeTest mod open.
+            let bytes_workbench_1_6_sent_to_get_loaded_projects_with_bridge_test_open = b"\x02\x00\x00\x00Ok1\x00\x00\x00{\"Loaded Projects\":[\"ArmaReforger\",\"BridgeTest\"]}";
             stream
-                .write_all(b"\x02\x00\x00\x00Ok1\x00\x00\x00{\"Loaded Projects\":[\"ArmaReforger\",\"BridgeTest\"]}")
+                .write_all(bytes_workbench_1_6_sent_to_get_loaded_projects_with_bridge_test_open)
                 .unwrap();
             request
         });
@@ -185,10 +166,14 @@ mod tests {
         let mut payload = Map::new();
         payload.insert("APIFunc".to_owned(), Value::from("GetLoadedProjects"));
 
-        // -- Exec
-        let answer = call(&address, &payload, CONNECT_WAIT, ANSWER_WAIT).unwrap();
+        let answer = call(
+            &address,
+            &payload,
+            CONNECT_WAIT,
+            ANSWER_WAIT_LONGER_THAN_THE_SCRIPT_RELOAD_OF_THE_BRIDGE,
+        )
+        .unwrap();
 
-        // -- Check
         assert_eq!(
             answer,
             (
@@ -205,7 +190,6 @@ mod tests {
 
     #[test]
     fn says_that_workbench_is_not_running_when_nothing_listens() {
-        // -- Setup & Fixtures
         let port = TcpListener::bind("127.0.0.1:0")
             .unwrap()
             .local_addr()
@@ -216,10 +200,14 @@ mod tests {
             port,
         };
 
-        // -- Exec
-        let err = call(&address, &Map::new(), CONNECT_WAIT, ANSWER_WAIT).unwrap_err();
+        let err = call(
+            &address,
+            &Map::new(),
+            CONNECT_WAIT,
+            ANSWER_WAIT_LONGER_THAN_THE_SCRIPT_RELOAD_OF_THE_BRIDGE,
+        )
+        .unwrap_err();
 
-        // -- Check
         assert_eq!(
             err.to_string(),
             format!("Nothing answers on 127.0.0.1:{port}. Workbench is not running.")
@@ -228,7 +216,6 @@ mod tests {
 
     #[test]
     fn uses_port_5775_without_a_port_setting_and_refuses_a_value_that_is_not_a_port() {
-        // -- Exec & Check
         let address = address(Some(" 10.0.0.5 ".to_owned()), None).unwrap();
         assert_eq!(address.to_string(), "10.0.0.5:5775");
         for value in ["0", "65536", "abc", "-1"] {
@@ -240,5 +227,3 @@ mod tests {
         }
     }
 }
-
-// endregion: --- Tests
