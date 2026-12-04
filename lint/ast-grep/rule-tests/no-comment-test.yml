@@ -1,0 +1,13 @@
+id: no-comment
+valid:
+  - "fn read() {}"
+  - 'fn read() { let url = "https://example.com"; }'
+  - "// ast-grep-ignore: string-error\ntype Answer = Result<String, String>;"
+  - "#[schemars(description = \"The page title.\")]\nstruct Input;"
+invalid:
+  - "//! Reads one wiki page.\nfn read() {}"
+  - "/// Reads one wiki page.\nfn read() {}"
+  - "// Reads one wiki page.\nfn read() {}"
+  - "fn read() {} // Reads one wiki page."
+  - "/* Reads one wiki page. */\nfn read() {}"
+  - "#[doc = \"Reads one wiki page.\"]\nfn read() {}"

@@ -13,6 +13,10 @@ pub struct Cmd {
 pub enum SubCmd {
     /// Run every check of CI, in the same order as CI. Stops at the first failure.
     Ci,
+    #[command(
+        about = "Count the code comments of each Rust file and compare them with lint/comment-ratchet.txt. Fails when a file has more comments than the ratchet allows, or fewer."
+    )]
+    Comments(CommentsArgs),
     /// Rebuild the Knowledge base from the Workbench docs (`REFORGER_WORKBENCH_DOCS`) and src/wiki/source/export.xml.
     Import(ImportArgs),
     /// Ask Claude every Tool-choice test in tests/tool-choice/cases.jsonl and check its first call.
@@ -30,6 +34,15 @@ pub enum SubCmd {
     /// `PORT_STATUS_HISTORY` (Claude Code session history, default ~/.claude/projects).
     #[command(subcommand)]
     PortStatus(PortStatusCmd),
+}
+
+#[derive(Args, Debug)]
+pub struct CommentsArgs {
+    #[arg(
+        long,
+        help = "Write the lower counts into lint/comment-ratchet.txt. It never raises a count."
+    )]
+    pub update: bool,
 }
 
 #[derive(Args, Debug)]

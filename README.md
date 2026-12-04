@@ -60,8 +60,9 @@ cargo xtask tool-choice  # check that Claude calls the right Tool (needs a Claud
 
 ```sh
 cargo fmt --check
-ast-grep test -c lint/ast-grep/sgconfig.yml --skip-snapshot-tests
+ast-grep test -c lint/ast-grep/sgconfig.yml --skip-snapshot-tests --include-off
 ast-grep scan -c lint/ast-grep/sgconfig.yml src
+cargo xtask comments
 cargo clippy --workspace --all-targets -- -D warnings
 cargo nextest run --workspace --profile ci
 cargo deny --workspace check

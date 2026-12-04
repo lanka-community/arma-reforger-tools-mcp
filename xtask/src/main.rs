@@ -5,6 +5,7 @@
 mod call_tool;
 mod ci;
 mod cmd;
+mod comments;
 mod doxygen;
 mod error;
 mod import;
@@ -29,11 +30,12 @@ use std::process::ExitCode;
 
 use clap::Parser as _;
 
-use cmd::{Cmd, ImportArgs, SubCmd};
+use cmd::{Cmd, CommentsArgs, ImportArgs, SubCmd};
 
 fn main() -> ExitCode {
     let result = match Cmd::parse().command {
         SubCmd::Ci => ci::run(),
+        SubCmd::Comments(CommentsArgs { update }) => comments::run(update),
         SubCmd::Import(ImportArgs { export_list: true }) => import::print_export_steps(),
         SubCmd::Import(ImportArgs { export_list: false }) => import::run(),
         SubCmd::ToolChoice(args) => tool_choice::run(&args),

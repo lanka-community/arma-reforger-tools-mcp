@@ -1,0 +1,21 @@
+id: no-comment
+language: rust
+severity: off
+message: A code comment
+note: |
+  This repo has no code comments (docs/agents/rust.md, Comments). Say it in the code: a name, a
+  type, an error text, or a test name. Write a decision and its reason in an ADR in docs/adr/. A
+  text that a derive macro reads goes in an attribute, for example
+  `#[schemars(description = "...")]` or `#[arg(help = "...")]`.
+  `cargo xtask comments` runs this rule with the ratchet in lint/comment-ratchet.txt. The
+  `/delete-comment` skill deletes the comments that are left.
+rule:
+  any:
+    - all:
+        - any:
+            - kind: line_comment
+            - kind: block_comment
+        - not:
+            regex: "^// ast-grep-ignore:"
+    - pattern: "#[doc = $$$TEXT]"
+    - pattern: "#![doc = $$$TEXT]"
