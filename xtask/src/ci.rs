@@ -6,7 +6,7 @@ use crate::{Error, Result};
 const STEPS: &[&str] = &[
     "cargo fmt --check",
     "ast-grep test -c lint/ast-grep/sgconfig.yml --skip-snapshot-tests --include-off",
-    "ast-grep scan -c lint/ast-grep/sgconfig.yml src",
+    "ast-grep scan -c lint/ast-grep/sgconfig.yml src tests",
     "cargo xtask comments",
     "cargo clippy --workspace --all-targets -- -D warnings",
     "cargo nextest run --workspace --profile ci",

@@ -1,0 +1,19 @@
+id: answer-check
+language: rust
+severity: error
+message: A test checks the text of a Tool answer with assert! instead of a check of the answer
+note: |
+  Use the chained checks of `crate::mcp::test_support::Answer`: `assert_ok()`, `assert_error()`,
+  `assert_text(expected)`, `assert_text_contains(part)`, `assert_text_missing(part)`,
+  `assert_text_starts_with(part)`, and `assert_text_ends_with(part)`. Each check returns the
+  answer, so checks chain, and a failed check names the line of the test and shows the answer.
+  Example: `answer.assert_error().assert_text_starts_with("The path is empty.");`
+rule:
+  kind: macro_invocation
+  all:
+    - has:
+        field: macro
+        regex: ^assert(_eq)?$
+    - any:
+        - regex: \.\s*text\s*\(\s*\)\s*\.\s*(contains|starts_with|ends_with)\s*\(
+        - regex: ^assert_eq!\s*\(\s*\w+\s*\.\s*text\s*\(\s*\)\s*,

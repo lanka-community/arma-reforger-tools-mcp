@@ -48,15 +48,15 @@ mod tests {
 
         let answer = test_support::call(&client, "guid_generate", json!({})).await;
 
-        assert!(!answer.is_error, "{}", answer.text);
-        assert_eq!(answer.text.len(), 16, "{}", answer.text);
+        answer.assert_ok();
+        assert_eq!(answer.text().len(), 16, "{}", answer.text());
         assert!(
             answer
-                .text
+                .text()
                 .chars()
                 .all(|c| matches!(c, '0'..='9' | 'A'..='F')),
             "{}",
-            answer.text
+            answer.text()
         );
     }
 
@@ -67,8 +67,8 @@ mod tests {
         let first = test_support::call(&client, "guid_generate", json!({})).await;
         let second = test_support::call(&client, "guid_generate", json!({})).await;
 
-        assert!(!first.is_error, "{}", first.text);
-        assert!(!second.is_error, "{}", second.text);
-        assert_ne!(first.text, second.text);
+        first.assert_ok();
+        second.assert_ok();
+        assert_ne!(first.text(), second.text());
     }
 }

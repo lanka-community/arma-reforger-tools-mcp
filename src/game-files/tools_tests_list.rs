@@ -26,13 +26,11 @@ async fn lists_the_game_and_each_downloaded_mod_with_its_id_file_count_and_size(
 
     let answer = list_in(settings(&game, Some(&profile)), json!({})).await;
 
-    assert!(!answer.is_error, "{}", answer.text);
-    assert_eq!(
-        answer.text,
+    answer.assert_ok().assert_text(
         "The game and 1 downloaded mod:\n\
          - game: 4 files, 52 bytes\n\
          - tvtLobby (ID 5F2A6A1D2A3B4C5D): 2 files, 1009 bytes\n\
-         To list the files of one of them with the size of each, give its name as source."
+         To list the files of one of them with the size of each, give its name as source.",
     );
 }
 
@@ -46,12 +44,10 @@ async fn lists_the_files_of_one_mod_with_their_full_size() {
     )
     .await;
 
-    assert!(!answer.is_error, "{}", answer.text);
-    assert_eq!(
-        answer.text,
+    answer.assert_ok().assert_text(
         "mod tvtLobby has 2 files, 1009 bytes in all:\n\
          - Scripts/Big.c (1000 bytes)\n\
-         - Scripts/Small.c (9 bytes)"
+         - Scripts/Small.c (9 bytes)",
     );
 }
 
@@ -65,13 +61,7 @@ async fn finds_a_mod_by_its_id_in_any_capital_letters() {
     )
     .await;
 
-    assert!(
-        answer
-            .text
-            .starts_with("mod tvtLobby has 2 files, 1009 bytes in all:"),
-        "{}",
-        answer.text
-    );
+    answer.assert_text_starts_with("mod tvtLobby has 2 files, 1009 bytes in all:");
 }
 
 #[tokio::test]
@@ -84,12 +74,11 @@ async fn counts_only_the_files_with_the_path_part_in_each_source() {
     )
     .await;
 
-    assert_eq!(
-        answer.text,
+    answer.assert_text(
         "The files with \"scripts/\" in their path, in the game and 1 downloaded mod:\n\
          - game: 3 files, 39 bytes\n\
          - tvtLobby (ID 5F2A6A1D2A3B4C5D): 2 files, 1009 bytes\n\
-         To list the files of one of them with the size of each, give its name as source."
+         To list the files of one of them with the size of each, give its name as source.",
     );
 }
 
@@ -103,12 +92,11 @@ async fn lists_the_files_of_the_game_with_the_path_part() {
     )
     .await;
 
-    assert_eq!(
-        answer.text,
+    answer.assert_text(
         "game has 2 files with \"character/\" in their path, 26 bytes in all:\n\
          - scripts/Game/Character/CharacterCameraHandlerComponent.c (13 bytes)\n\
          - scripts/Game/Plugins/Persistence/System/Serializers/Components/Character/\
-         SCR_CharacterCameraHandlerComponentSerializer.c (13 bytes)"
+         SCR_CharacterCameraHandlerComponentSerializer.c (13 bytes)",
     );
 }
 
@@ -123,11 +111,10 @@ async fn lists_only_the_limit_and_says_how_many_files_the_source_has() {
     )
     .await;
 
-    assert_eq!(
-        answer.text,
+    answer.assert_text(
         "game has 4 files, 52 bytes in all. The first 1 come below, in path order. Give a \
          part of the path to narrow the list, or a larger limit (at most 100).\n\
-         - Prefabs/Characters/Core/Character_Base.et (13 bytes)"
+         - Prefabs/Characters/Core/Character_Base.et (13 bytes)",
     );
 }
 
@@ -141,10 +128,8 @@ async fn names_the_real_sources_when_the_source_is_unknown() {
     )
     .await;
 
-    assert!(answer.is_error);
-    assert_eq!(
-        answer.text,
+    answer.assert_error().assert_text(
         "No source is named \"tvtLobbyy\". Give game, or the name or ID of a downloaded mod: \
-         tvtLobby (5F2A6A1D2A3B4C5D). Leave source out to list them with their sizes."
+         tvtLobby (5F2A6A1D2A3B4C5D). Leave source out to list them with their sizes.",
     );
 }

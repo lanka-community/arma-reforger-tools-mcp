@@ -25,15 +25,12 @@ async fn opens_the_full_text_of_a_stored_and_of_a_compressed_file() {
     )
     .await;
 
-    assert!(!player.is_error, "{}", player.text);
-    assert_eq!(
-        player.text,
-        format!("Scripts/Player.c (game, 480 bytes)\n\n{stored}")
-    );
-    assert_eq!(
-        vehicle.text,
-        format!("Scripts/Vehicle.c (game, 5100 bytes)\n\n{compressed}")
-    );
+    player
+        .assert_ok()
+        .assert_text(format!("Scripts/Player.c (game, 480 bytes)\n\n{stored}"));
+    vehicle.assert_text(format!(
+        "Scripts/Vehicle.c (game, 5100 bytes)\n\n{compressed}"
+    ));
 }
 
 #[tokio::test]
@@ -43,10 +40,7 @@ async fn opens_the_pre_game_game_mode_state_script() {
     let path = "scripts/Game/GameMode/SCR_PreGameGameModeStateComponent.c";
     let answer = read_in(settings(&game, None), json!({ "path": path })).await;
 
-    assert_eq!(
-        answer.text,
-        format!("{path} (game, 13 bytes)\n\n// test file\n")
-    );
+    answer.assert_text(format!("{path} (game, 13 bytes)\n\n// test file\n"));
 }
 
 #[tokio::test]
@@ -64,13 +58,8 @@ async fn opens_a_path_with_other_capital_letters_and_gives_the_real_path() {
     )
     .await;
 
-    assert!(!answer.is_error, "{}", answer.text);
-    assert!(
-        answer
-            .text
-            .starts_with("scripts/Game/Character/CharacterCameraHandlerComponent.c (game, "),
-        "{}",
-        answer.text
+    answer.assert_ok().assert_text_starts_with(
+        "scripts/Game/Character/CharacterCameraHandlerComponent.c (game, ",
     );
 }
 
@@ -89,16 +78,11 @@ async fn suggests_the_closest_real_paths_for_a_wrong_path() {
     )
     .await;
 
-    assert!(answer.is_error);
-    assert!(
-        answer.text.starts_with(&format!(
-            "No Game file has the path \"{wrong_folder_and_scr_prefix}\". Searched 4 files in the game. The closest \
-             real paths:\n\
-             - scripts/Game/Character/CharacterCameraHandlerComponent.c (game)\n"
-        )),
-        "{}",
-        answer.text
-    );
+    answer.assert_error().assert_text_starts_with(format!(
+        "No Game file has the path \"{wrong_folder_and_scr_prefix}\". Searched 4 files in the game. \
+         The closest real paths:\n\
+         - scripts/Game/Character/CharacterCameraHandlerComponent.c (game)\n"
+    ));
 }
 
 #[tokio::test]
@@ -131,22 +115,16 @@ async fn opens_the_game_file_first_and_the_mod_file_when_the_source_names_the_mo
     .await;
     let wrong_source = read_in(settings(), json!({ "path": path, "source": "Other" })).await;
 
-    assert_eq!(
-        first.text,
+    first.assert_text(
         "Configs/Shared.conf (game, 4 bytes)\n\
-         The same path is also in: mod tvtLobby. To open another one, give it as source.\n\ngame"
+         The same path is also in: mod tvtLobby. To open another one, give it as source.\n\ngame",
     );
     let from_mod = "Configs/Shared.conf (mod tvtLobby, 3 bytes)\n\
                     The same path is also in: game. To open another one, give it as source.\n\nmod";
-    assert_eq!(by_input.text, from_mod);
-    assert_eq!(by_copied_line.text, from_mod);
-    assert!(wrong_source.is_error);
-    assert!(
-        wrong_source.text.starts_with(
-            "\"Configs/Shared.conf\" is not in \"Other\". It is in: game, mod tvtLobby."
-        ),
-        "{}",
-        wrong_source.text
+    by_input.assert_text(from_mod);
+    by_copied_line.assert_text(from_mod);
+    wrong_source.assert_error().assert_text_starts_with(
+        "\"Configs/Shared.conf\" is not in \"Other\". It is in: game, mod tvtLobby.",
     );
 }
 
@@ -157,12 +135,8 @@ async fn opens_a_path_with_back_slashes() {
     let path = "scripts\\Game\\GameMode\\SCR_PreGameGameModeStateComponent.c";
     let answer = read_in(settings(&game, None), json!({ "path": path })).await;
 
-    assert!(
-        answer
-            .text
-            .starts_with("scripts/Game/GameMode/SCR_PreGameGameModeStateComponent.c (game, "),
-        "{}",
-        answer.text
+    answer.assert_text_starts_with(
+        "scripts/Game/GameMode/SCR_PreGameGameModeStateComponent.c (game, ",
     );
 }
 
@@ -177,15 +151,12 @@ async fn names_the_other_pak_file_when_the_game_has_a_path_twice() {
 
     let answer = read_in(settings(&game, None), json!({ "path": "World.et" })).await;
 
-    assert_eq!(
-        answer.text,
-        format!(
-            "World.et (game, 4 bytes)\n\
+    answer.assert_text(format!(
+        "World.et (game, 4 bytes)\n\
              This text comes from {}. The game has the same path also in: {}.\n\ndata",
-            first.display(),
-            second.display()
-        )
-    );
+        first.display(),
+        second.display()
+    ));
 }
 
 #[tokio::test]
@@ -195,13 +166,7 @@ async fn opens_a_prefab_path_with_its_guid_in_front() {
     let path = "{37578B1666981FCE}Prefabs/Characters/Core/Character_Base.et";
     let answer = read_in(settings(&game, None), json!({ "path": path })).await;
 
-    assert!(
-        answer
-            .text
-            .starts_with("Prefabs/Characters/Core/Character_Base.et (game, 13 bytes)"),
-        "{}",
-        answer.text
-    );
+    answer.assert_text_starts_with("Prefabs/Characters/Core/Character_Base.et (game, 13 bytes)");
 }
 
 #[tokio::test]
@@ -215,21 +180,9 @@ async fn cuts_a_long_file_with_a_note_that_gives_its_full_length() {
 
     let answer = read_in(settings(&game, None), json!({ "path": "Long.layout" })).await;
 
-    let end: String = answer.text.chars().rev().take(60).collect();
-    assert!(
-        answer
-            .text
-            .starts_with("Long.layout (game, 150000 bytes)\n\naaa"),
-        "{}",
-        answer.text.chars().take(40).collect::<String>()
-    );
-    assert!(
-        answer
-            .text
-            .ends_with("a\n\n(Cut at 100,000 of 150,034 characters.)"),
-        "{}",
-        end.chars().rev().collect::<String>()
-    );
+    answer
+        .assert_text_starts_with("Long.layout (game, 150000 bytes)\n\naaa")
+        .assert_text_ends_with("a\n\n(Cut at 100,000 of 150,034 characters.)");
 }
 
 #[tokio::test]
@@ -242,14 +195,9 @@ async fn says_that_a_binary_file_is_not_text() {
 
     let answer = read_in(settings(&game, None), json!({ "path": "icon.edds" })).await;
 
-    assert!(answer.is_error);
-    assert!(
-        answer
-            .text
-            .starts_with("icon.edds (game) is a binary file of 8 bytes, not text."),
-        "{}",
-        answer.text
-    );
+    answer
+        .assert_error()
+        .assert_text_starts_with("icon.edds (game) is a binary file of 8 bytes, not text.");
 }
 
 #[tokio::test]
@@ -263,15 +211,10 @@ async fn names_the_pak_file_when_a_file_does_not_unpack() {
 
     let answer = read_in(settings(&game, None), json!({ "path": "Broken.c" })).await;
 
-    assert!(answer.is_error);
-    assert!(
-        answer.text.starts_with(&format!(
-            "Could not open Broken.c (game) from {}: its compressed content does not unpack",
-            pak_path.display()
-        )),
-        "{}",
-        answer.text
-    );
+    answer.assert_error().assert_text_starts_with(format!(
+        "Could not open Broken.c (game) from {}: its compressed content does not unpack",
+        pak_path.display()
+    ));
 }
 
 #[tokio::test]
@@ -280,12 +223,9 @@ async fn asks_for_a_path_when_the_path_is_empty() {
 
     let answer = read_in(settings(&game, None), json!({ "path": " / " })).await;
 
-    assert!(answer.is_error);
-    assert!(
-        answer.text.starts_with("The path is empty."),
-        "{}",
-        answer.text
-    );
+    answer
+        .assert_error()
+        .assert_text_starts_with("The path is empty.");
 }
 
 #[tokio::test]
@@ -302,22 +242,12 @@ async fn opens_a_game_script_and_a_mod_config_in_the_installed_game() {
     )
     .await;
 
-    assert!(!script.is_error, "{}", script.text);
-    assert!(
-        script
-            .text
-            .contains("class SCR_PreGameGameModeStateComponent"),
-        "{}",
-        script.text
-    );
-    assert!(!config.is_error, "{}", config.text);
-    assert!(
-        config
-            .text
-            .starts_with("Configs/tvtLobby/tvtLobby_DefaultMission.conf (mod tvtLobby, "),
-        "{}",
-        config.text
-    );
+    script
+        .assert_ok()
+        .assert_text_contains("class SCR_PreGameGameModeStateComponent");
+    config
+        .assert_ok()
+        .assert_text_starts_with("Configs/tvtLobby/tvtLobby_DefaultMission.conf (mod tvtLobby, ");
 }
 
 #[test]
