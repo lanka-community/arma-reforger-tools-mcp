@@ -1,13 +1,10 @@
 use std::fs;
-use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::json;
 
 use super::*;
-use crate::mcp::test_support::fake_workbench::{
-    Reload, Reply, Workshop, fake_workbench, free_port,
-};
+use crate::mcp::test_support::fake_workbench::{Workshop, free_port};
 use crate::mcp::test_support::{self};
 
 #[tokio::test]
@@ -19,11 +16,7 @@ async fn reports_a_running_download_then_records_it_on_the_next_call_without_a_s
     );
     let workshop = Workshop::new(setup.addons());
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 40);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
-            .with_workshop(Arc::clone(&workshop)),
-    )
-    .await;
+    let port = workshop.start_workbench().await;
     let client = setup.client(port).await;
 
     let first = test_support::call(&client, "reference_sync", json!({})).await;
@@ -58,11 +51,7 @@ async fn gives_an_id_that_the_workshop_does_not_know_a_failed_line_and_downloads
     );
     let workshop = Workshop::new(setup.addons());
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 100);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
-            .with_workshop(Arc::clone(&workshop)),
-    )
-    .await;
+    let port = workshop.start_workbench().await;
     let client = setup.client(port).await;
 
     let answer = test_support::call(&client, "reference_sync", json!({})).await;
@@ -80,11 +69,7 @@ async fn records_a_download_that_outlives_the_server_and_deletes_it_when_its_lin
     setup.list("TvtMission", &list_line);
     let workshop = Workshop::new(setup.addons());
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 40);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
-            .with_workshop(Arc::clone(&workshop)),
-    )
-    .await;
+    let port = workshop.start_workbench().await;
 
     let first = setup.call_on_new_server(port).await;
     workshop.finish(MISSING);
@@ -120,11 +105,7 @@ async fn records_a_started_download_that_workbench_forgot_when_its_folder_is_on_
     );
     let workshop = Workshop::new(setup.addons());
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 40);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
-            .with_workshop(Arc::clone(&workshop)),
-    )
-    .await;
+    let port = workshop.start_workbench().await;
     setup.call_on_new_server(port).await;
     workshop.finish(MISSING);
     workshop.forget();
@@ -152,11 +133,7 @@ async fn starts_a_started_download_again_when_workbench_forgot_it_and_no_folder_
     );
     let workshop = Workshop::new(setup.addons());
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 40);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
-            .with_workshop(Arc::clone(&workshop)),
-    )
-    .await;
+    let port = workshop.start_workbench().await;
     setup.call_on_new_server(port).await;
     workshop.forget();
 
@@ -178,11 +155,7 @@ async fn fails_a_complete_download_with_no_folder_and_does_not_record_it() {
     );
     let workshop = Workshop::new(setup.addons());
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 40);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
-            .with_workshop(Arc::clone(&workshop)),
-    )
-    .await;
+    let port = workshop.start_workbench().await;
     setup.call_on_new_server(port).await;
     workshop.finish(MISSING);
     fs::remove_dir_all(setup.addons().join(format!("S3C_CameraFix_{MISSING}"))).unwrap();
@@ -226,11 +199,7 @@ async fn stops_a_progress_question_at_the_end_of_the_wait() {
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 40);
     let after_the_100_ms_wait_and_inside_the_300_ms_bridge_limit = Duration::from_millis(250);
     workshop.answer_progress_after(after_the_100_ms_wait_and_inside_the_300_ms_bridge_limit);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
-            .with_workshop(Arc::clone(&workshop)),
-    )
-    .await;
+    let port = workshop.start_workbench().await;
     let client = setup.client(port).await;
 
     let begin = std::time::Instant::now();

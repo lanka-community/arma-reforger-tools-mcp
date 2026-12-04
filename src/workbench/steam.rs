@@ -109,7 +109,31 @@ fn steam_process(output: &str) -> bool {
 }
 
 #[cfg(test)]
-pub(super) fn write_steam(steam: &std::path::Path, apps: &[App]) -> std::path::PathBuf {
+pub(super) struct FakeSteam(tempfile::TempDir);
+
+#[cfg(test)]
+impl FakeSteam {
+    pub(super) fn with_game_and_tools() -> Self {
+        Self::with(&[App::Game, App::Tools])
+    }
+
+    pub(super) fn with(apps: &[App]) -> Self {
+        let folder = tempfile::tempdir().unwrap();
+        write_steam(folder.path(), apps);
+        Self(folder)
+    }
+
+    pub(super) fn without_library() -> Self {
+        Self(tempfile::tempdir().unwrap())
+    }
+
+    pub(super) fn path(&self) -> &std::path::Path {
+        self.0.path()
+    }
+}
+
+#[cfg(test)]
+fn write_steam(steam: &std::path::Path, apps: &[App]) {
     use std::fmt::Write as _;
     use std::fs;
 
@@ -142,7 +166,6 @@ pub(super) fn write_steam(steam: &std::path::Path, apps: &[App]) -> std::path::P
     library.push_str("\t\t}\n\t}\n}\n");
     fs::write(steam.join(STEAM_EXE), "").unwrap();
     fs::write(steam.join("steamapps/libraryfolders.vdf"), library).unwrap();
-    steam.to_owned()
 }
 
 #[cfg(test)]

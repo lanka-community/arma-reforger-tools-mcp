@@ -33,6 +33,10 @@ pub enum Reload {
 }
 
 impl Reply {
+    pub fn ready() -> Self {
+        Self::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
+    }
+
     pub fn workbench(handler: Option<&str>, reload: Reload) -> Self {
         Self::Workbench {
             loaded: vec!["ArmaReforger".to_owned(), "BridgeTest".to_owned()],
@@ -120,6 +124,10 @@ impl Workshop {
                 complete: false,
             },
         );
+    }
+
+    pub async fn start_workbench(self: &Arc<Self>) -> u16 {
+        fake_workbench(Reply::ready().with_workshop(Arc::clone(self))).await
     }
 
     pub fn finish(&self, id: &str) {
