@@ -18,7 +18,7 @@ The `rmcp` API changes between versions. Copy from the working code here before 
 
 ## Comments
 
-This repo has no code comments: no `//`, `///`, `//!`, `/* */`, and no `#[doc = "..."]`. This rule wins over the comments, regions, and test markers that the shared `layout.md`, `docs.md`, `tests.md`, and `errors.md` ask for. Say it in the code instead:
+This repo has no code comments: no `//`, `///`, `//!`, `/* */`, and no `#[doc = "..."]` (ADR 0012). This rule wins over the comments, regions, and test markers that the shared `layout.md`, `docs.md`, `tests.md`, and `errors.md` ask for. Say it in the code instead:
 
 - **What the code does:** a name of a function, a type, a variable, or a test.
 - **Why the code is so:** an ADR in `docs/adr/`, or the Capability `README.md` for how a Tool behaves.
