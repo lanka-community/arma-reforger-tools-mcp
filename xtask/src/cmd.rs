@@ -43,6 +43,12 @@ pub struct CommentsArgs {
         help = "Write the lower counts into lint/comment-ratchet.txt. It never raises a count."
     )]
     pub update: bool,
+    #[arg(
+        long,
+        num_args = 1..,
+        help = "Delete every code comment in these files or folders, except `// ast-grep-ignore:` lines."
+    )]
+    pub delete: Vec<String>,
 }
 
 #[derive(Args, Debug)]

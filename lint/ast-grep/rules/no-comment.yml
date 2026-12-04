@@ -17,5 +17,10 @@ rule:
             - kind: block_comment
         - not:
             regex: "^// ast-grep-ignore:"
-    - pattern: "#[doc = $$$TEXT]"
-    - pattern: "#![doc = $$$TEXT]"
+    - pattern: "#[doc = $TEXT]"
+    - pattern: "#![doc = $TEXT]"
+constraints:
+  TEXT:
+    any:
+      - kind: string_literal
+      - kind: raw_string_literal
