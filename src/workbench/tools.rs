@@ -16,7 +16,8 @@ use super::mod_lookup::find_mod;
 #[cfg(test)]
 use super::settings::Settings;
 use super::{Error, Result};
-use crate::server::{Answer, answer, no_inputs};
+use crate::mcp::{Answer, answer};
+use crate::server::no_inputs;
 
 #[derive(Deserialize, JsonSchema)]
 pub(super) struct LaunchInput {

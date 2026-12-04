@@ -10,9 +10,9 @@ use serde_json::{Value, json};
 use tokio::net::TcpListener;
 
 use super::*;
+use crate::mcp::test_support::fake_workbench::{Reply, free_port, serve};
+use crate::mcp::test_support::{self, Answer};
 use crate::server::Server;
-use crate::test_support::fake_workbench::{Reply, free_port, serve};
-use crate::test_support::{self, Answer};
 use crate::workbench::launch::{FakeWindows, StartCommand};
 use crate::workbench::settings::{Port, Starter};
 

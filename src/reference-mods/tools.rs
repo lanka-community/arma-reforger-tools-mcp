@@ -5,7 +5,8 @@ use rmcp::model::{Tool, ToolAnnotations};
 use tokio_util::sync::CancellationToken;
 
 use super::sync::{Settings, Wait, sync};
-use crate::server::{answer, no_inputs};
+use crate::mcp::answer;
+use crate::server::no_inputs;
 use crate::workbench::Bridge;
 
 pub fn tools<S: Send + Sync + 'static>() -> ToolRouter<S> {

@@ -2,7 +2,8 @@ use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::model::{Tool, ToolAnnotations};
 
 use super::{Error, Result};
-use crate::server::{answer, no_inputs};
+use crate::mcp::answer;
+use crate::server::no_inputs;
 
 pub fn tools<S: Send + Sync + 'static>() -> ToolRouter<S> {
     let guid_generate = Tool::new(
@@ -39,7 +40,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::test_support;
+    use crate::mcp::test_support;
 
     #[tokio::test]
     async fn returns_16_hex_characters_in_upper_case() {

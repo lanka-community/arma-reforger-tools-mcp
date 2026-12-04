@@ -9,7 +9,8 @@ use super::Result;
 use super::pages::Pages;
 use super::read::{ReadInput, read};
 use super::search::{Index, SearchInput, search};
-use crate::server::{answer, read_only_labels};
+use crate::mcp::answer;
+use crate::server::read_only_labels;
 
 pub fn tools<S: Send + Sync + 'static>() -> Result<ToolRouter<S>> {
     let pages = Arc::new(Pages::load()?);

@@ -8,7 +8,8 @@ use rmcp::model::Tool;
 use super::Result;
 use super::classes::Classes;
 use super::search::{Index, SearchInput, search};
-use crate::server::{answer, read_only_labels};
+use crate::mcp::answer;
+use crate::server::read_only_labels;
 
 pub fn tools<S: Send + Sync + 'static>() -> Result<ToolRouter<S>> {
     let classes = Arc::new(Classes::load()?);

@@ -1,12 +1,12 @@
 id: tool-answer
 language: rust
 severity: error
-message: An error answer of a Tool is built without crate::server::answer
+message: An error answer of a Tool is built without crate::mcp::answer
 note: |
-  Use `crate::server::answer(result)`. It turns the result of a Tool into the answer: `Ok` gives a
+  Use `crate::mcp::answer(result)`. It turns the result of a Tool into the answer: `Ok` gives a
   normal answer, and `Err` gives an error answer with the Display text of the error. Return a case
-  of the Capability's Error enum, or a `crate::server::Answer` when the error is a hint for a wrong
-  input. Only src/server.rs builds an error answer or sets the error flag of an answer.
+  of the Capability's Error enum, or a `crate::mcp::Answer` when the error is a hint for a wrong
+  input. Only src/mcp/answer.rs builds an error answer or sets the error flag of an answer.
 rule:
   any:
     - kind: call_expression
@@ -19,4 +19,4 @@ rule:
         kind: field_expression
         regex: \.\s*is_error$
 ignores:
-  - src/server.rs
+  - src/mcp/answer.rs

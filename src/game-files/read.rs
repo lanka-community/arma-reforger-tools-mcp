@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 use super::Error;
 use super::index::{GameFile, Index};
-use crate::server::Answer;
+use crate::mcp::Answer;
 
 const SUGGESTIONS: usize = 5;
 

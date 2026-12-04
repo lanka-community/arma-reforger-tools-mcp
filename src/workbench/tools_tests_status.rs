@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use tokio::net::TcpListener;
 
 use super::*;
-use crate::test_support::fake_workbench::{Reload, Reply, fake_workbench};
+use crate::mcp::test_support::fake_workbench::{Reload, Reply, fake_workbench};
 use crate::workbench::install::HANDLER_SCRIPT;
 use crate::workbench::settings::Port;
 use crate::workbench::wire::push_string;

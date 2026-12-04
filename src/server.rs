@@ -1,19 +1,19 @@
-use std::fmt::Display;
 use std::sync::Arc;
 
 use rmcp::{
     ErrorData, RoleServer, ServerHandler, ServiceExt,
     handler::server::{router::tool::ToolRouter, tool::ToolCallContext},
     model::{
-        CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
-        JsonObject, ServerCapabilities, ServerConfig, ToolAnnotations,
+        CallToolRequestParams, CallToolResponse, Implementation, JsonObject, ServerCapabilities,
+        ServerConfig, ToolAnnotations,
     },
     service::RequestContext,
     tool_handler,
     transport::stdio,
 };
 
-use crate::{answer_size, api_docs, game_files, guid, reference_mods, wiki, workbench};
+use crate::mcp::answer_size;
+use crate::{api_docs, game_files, guid, reference_mods, wiki, workbench};
 
 const SERVER_GUIDE: &str =
     "Arma Reforger modding help. The script API, the wiki, and the game's own \
@@ -111,16 +111,6 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-// ast-grep-ignore: string-error
-pub type Answer = Result<String, String>;
-
-pub fn answer<T: Into<String>, E: Display>(result: Result<T, E>) -> CallToolResult {
-    match result {
-        Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
-        Err(error) => CallToolResult::error(vec![ContentBlock::text(error.to_string())]),
-    }
-}
-
 pub fn no_inputs() -> Arc<JsonObject> {
     let mut schema = JsonObject::new();
     schema.insert("type".to_owned(), "object".into());
@@ -146,13 +136,13 @@ fn cut_answer(response: CallToolResponse) -> CallToolResponse {
 mod tests {
     use std::time::Duration;
 
-    use rmcp::model::{CallToolRequest, ClientRequest, Tool};
+    use rmcp::model::{CallToolRequest, CallToolResult, ClientRequest, Tool};
     use rmcp::service::PeerRequestOptions;
     use serde_json::Map;
     use tokio::sync::Notify;
 
     use super::*;
-    use crate::test_support;
+    use crate::mcp::test_support;
 
     #[tokio::test]
     async fn stops_a_tool_when_claude_cancels_the_call() {
