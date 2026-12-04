@@ -25,14 +25,18 @@ const BINARY_CHECK_BYTES: usize = 8000;
 
 #[derive(Deserialize, JsonSchema)]
 pub(super) struct ReadInput {
-    /// The path of the Game file, as `game_find` gives it, for example
-    /// `scripts/Game/Weapon/SCR_WeaponInfo.c`. Capital letters do not matter.
+    #[schemars(
+        description = "The path of the Game file, as `game_find` gives it, for example \
+                       `scripts/Game/Weapon/SCR_WeaponInfo.c`. Capital letters do not matter."
+    )]
     #[schemars(length(min = 1))]
     path: String,
 
-    /// Where to open the file when the same path is in the game and in a mod: `game`, or the
-    /// name of a downloaded mod, for example `tvtLobby`. The default is the game first, then the
-    /// mods.
+    #[schemars(
+        description = "Where to open the file when the same path is in the game and in a mod: `game`, or the \
+                       name of a downloaded mod, for example `tvtLobby`. The default is the game first, then \
+                       the mods."
+    )]
     source: Option<String>,
 }
 

@@ -9,8 +9,9 @@ use crate::{Error, Result};
 /// fails when the two lists differ.
 const STEPS: &[&str] = &[
     "cargo fmt --check",
-    "ast-grep test -c lint/ast-grep/sgconfig.yml --skip-snapshot-tests",
+    "ast-grep test -c lint/ast-grep/sgconfig.yml --skip-snapshot-tests --include-off",
     "ast-grep scan -c lint/ast-grep/sgconfig.yml src",
+    "cargo xtask comments",
     "cargo clippy --workspace --all-targets -- -D warnings",
     "cargo nextest run --workspace --profile ci",
     "cargo deny --workspace check",

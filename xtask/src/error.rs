@@ -65,6 +65,22 @@ pub enum Error {
         total: usize,
     },
 
+    AstGrepNotStarted {
+        source: std::io::Error,
+    },
+    AstGrepFailed {
+        stderr: String,
+    },
+    MoreComments {
+        raised: Vec<String>,
+    },
+    CommentRatchetNotLowered {
+        lowered: Vec<String>,
+    },
+    BadRatchetLine {
+        line: usize,
+    },
+
     Read {
         path: PathBuf,
         source: std::io::Error,
@@ -155,6 +171,30 @@ impl fmt::Display for Error {
                 "Only {passed} of {total} Tool-choice tests passed; at least 90 % must pass. Read \
                  the FAIL lines, then fix the Tool description, the input text, or the Server guide."
             ),
+            Self::AstGrepNotStarted { source } => write!(
+                f,
+                "Cannot start `ast-grep`: {source}. Install it with `cargo install --locked ast-grep`."
+            ),
+            Self::AstGrepFailed { stderr } => write!(f, "ast-grep failed: {stderr}"),
+            Self::MoreComments { raised } => write!(
+                f,
+                "New code comments:\n  {}\nThis repo has no code comments (docs/agents/rust.md, \
+                 Comments). Say it in a name, a type, an error text, or a test name. Write a \
+                 decision in an ADR in docs/adr/. Put text that a derive macro reads in an \
+                 attribute, for example `#[schemars(description = \"...\")]`.",
+                raised.join("\n  ")
+            ),
+            Self::CommentRatchetNotLowered { lowered } => write!(
+                f,
+                "Fewer code comments than lint/comment-ratchet.txt allows:\n  {}\nRun `cargo \
+                 xtask comments --update` and commit lint/comment-ratchet.txt.",
+                lowered.join("\n  ")
+            ),
+            Self::BadRatchetLine { line } => write!(
+                f,
+                "lint/comment-ratchet.txt line {line} is not `<file> <count>`. Run `cargo xtask \
+                 comments --update` to write it again."
+            ),
             Self::Read { path, source } => write!(f, "Cannot read {}: {source}", path.display()),
             Self::Write { path, source } => write!(f, "Cannot write {}: {source}", path.display()),
             Self::CallTool(err) => write!(f, "{err}"),
@@ -178,7 +218,8 @@ impl std::error::Error for Error {
             Self::Read { source, .. }
             | Self::Write { source, .. }
             | Self::CiStepNotStarted { source, .. }
-            | Self::ClaudeNotStarted { source } => Some(source),
+            | Self::ClaudeNotStarted { source }
+            | Self::AstGrepNotStarted { source } => Some(source),
             Self::BadCase { source, .. } => Some(source),
             Self::CallTool(err) => Some(err),
             Self::NetApi(err) => Some(err),
@@ -195,7 +236,11 @@ impl std::error::Error for Error {
             | Self::CiStepFailed { .. }
             | Self::ClaudeRunStopped
             | Self::NoToolChoiceCase { .. }
-            | Self::ToolChoiceBelowFloor { .. } => None,
+            | Self::ToolChoiceBelowFloor { .. }
+            | Self::AstGrepFailed { .. }
+            | Self::MoreComments { .. }
+            | Self::CommentRatchetNotLowered { .. }
+            | Self::BadRatchetLine { .. } => None,
         }
     }
 }

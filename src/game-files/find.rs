@@ -13,12 +13,16 @@ const MAX_LIMIT: usize = 100;
 
 #[derive(Deserialize, JsonSchema)]
 pub(super) struct FindInput {
-    /// A part of a file name or a path, or a class name, for example `CharacterCameraHandler`,
-    /// `SCR_PreGameGameModeStateComponent`, or `GameMode/SCR_`. Capital letters do not matter.
+    #[schemars(
+        description = "A part of a file name or a path, or a class name, for example `CharacterCameraHandler`, \
+                       `SCR_PreGameGameModeStateComponent`, or `GameMode/SCR_`. Capital letters do not matter."
+    )]
     #[schemars(length(min = 1))]
     query: String,
 
-    /// How many paths to list, from 1 to 100, for example 50. The default is 20.
+    #[schemars(
+        description = "How many paths to list, from 1 to 100, for example 50. The default is 20."
+    )]
     #[schemars(range(min = 1, max = 100))]
     limit: Option<usize>,
 }

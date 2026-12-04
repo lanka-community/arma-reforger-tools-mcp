@@ -1,11 +1,3 @@
-//! Finds the mod that Claude named in the `mod` input of `workbench_launch` and
-//! `workbench_cleanup`, in the project list of Workbench.
-//!
-//! A lookup has two kinds of failure. A failure to read the project list is a case of `Error`.
-//! A `mod` input that names no mod, or that is empty when the Tool needs a mod, is a wrong input
-//! from Claude: it is a `WrongMod`, and the Tool answers its text as a hint (`docs/agents/rust.md`,
-//! Errors).
-
 use std::fmt;
 
 use super::bridge::Bridge;
@@ -13,39 +5,31 @@ use super::error::NoProject;
 use super::project::{Project, listed_mods};
 use super::{Error, Result};
 
-/// The result of a lookup when the project list was read: the mod, or the hint for a wrong
-/// `mod` input.
 pub(super) type Lookup<T> = core::result::Result<T, WrongMod>;
 
-/// A `mod` input from Claude that names no mod of the project list. Each case gives the hint
-/// text that the Tool answers.
 #[derive(Debug)]
 pub(super) enum WrongMod {
-    /// The project list has no mod with the name that Claude gave to `tool`.
     Unknown {
         tool: ModTool,
         wanted: String,
         names: Vec<String>,
     },
 
-    /// Claude gave no mod to `workbench_launch`, and the project list has more than one.
-    Choose { names: Vec<String> },
+    Choose {
+        names: Vec<String>,
+    },
 
-    /// Claude gave an empty `mod` to `workbench_cleanup`. `names`: the mods of the project list.
-    Required { names: Vec<String> },
+    Required {
+        names: Vec<String>,
+    },
 }
 
-/// A Tool that finds a mod in the project list by the name that Claude gave.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum ModTool {
     Launch,
     Cleanup,
 }
 
-/// The mod for `workbench_cleanup`, named `wanted` in the project list: its ID or its folder
-/// name, in any case. An unknown name gives the hint of `workbench_launch`, with
-/// `workbench_cleanup` as the Tool to call again. The Tool deletes files, so it never picks a mod
-/// itself: an empty name is a wrong input, also when the project list has one mod.
 pub(super) fn find_mod(bridge: &Bridge, wanted: &str) -> Result<Lookup<Project>> {
     let mods = mods(bridge)?;
     let wanted = wanted.trim();
@@ -57,9 +41,6 @@ pub(super) fn find_mod(bridge: &Bridge, wanted: &str) -> Result<Lookup<Project>>
     Ok(named(mods, wanted, ModTool::Cleanup))
 }
 
-/// The mod for `workbench_launch`: the mod named `wanted` (its ID or its folder name, in any
-/// case), or the one mod when Claude named none. `None`: no mod, so Workbench starts on its
-/// launcher.
 pub(super) fn choose_mod(bridge: &Bridge, wanted: Option<&str>) -> Result<Lookup<Option<Project>>> {
     let mods = mods(bridge)?;
     let Some(wanted) = wanted.map(str::trim).filter(|wanted| !wanted.is_empty()) else {
@@ -127,10 +108,6 @@ impl fmt::Display for ModTool {
     }
 }
 
-// region:    --- Support
-
-/// The mods of the project list. A Workbench that never ran has no Documents folder and no
-/// project list, so it has no mods.
 fn mods(bridge: &Bridge) -> Result<Vec<Project>> {
     let documents = match bridge.settings().documents() {
         Ok(documents) => documents,
@@ -145,8 +122,6 @@ fn mods(bridge: &Bridge) -> Result<Vec<Project>> {
     }
 }
 
-/// The mod named `wanted`: its ID or its folder name, in any case. An unknown name gives a hint
-/// that names the mods and tells Claude to call `tool` again.
 fn named(mods: Vec<Project>, wanted: &str, tool: ModTool) -> Lookup<Project> {
     let names = names(&mods);
     let is_wanted = |project: &Project| {
@@ -166,9 +141,6 @@ fn named(mods: Vec<Project>, wanted: &str, tool: ModTool) -> Lookup<Project> {
         })
 }
 
-/// The IDs of `mods`, for an answer that names them.
 fn names(mods: &[Project]) -> Vec<String> {
     mods.iter().map(|project| project.id.clone()).collect()
 }
-
-// endregion: --- Support

@@ -16,6 +16,19 @@ The `rmcp` API changes between versions. Copy from the working code here before 
 - A test that starts the real program over stdio: `tests/server.rs`.
 - An in-memory server and client for the tests of every Capability: `src/test_support.rs`.
 
+## Comments
+
+This repo has no code comments: no `//`, `///`, `//!`, `/* */`, and no `#[doc = "..."]` (ADR 0012). This rule wins over the comments, regions, and test markers that the shared `layout.md`, `docs.md`, `tests.md`, and `errors.md` ask for. Say it in the code instead:
+
+- **What the code does:** a name of a function, a type, a variable, or a test.
+- **Why the code is so:** an ADR in `docs/adr/`, or the Capability `README.md` for how a Tool behaves.
+- **A text that a derive macro reads:** an attribute, for example `#[schemars(description = "...")]` for a Tool input, or `#[command(about = "...")]` and `#[arg(help = "...")]` for an `xtask` command.
+- **A known shortcut in the code:** a GitHub issue, not a comment that says why the shortcut is fine.
+
+Two lines stay: `// ast-grep-ignore: <rule>` switches off a check for the next line, and `#![doc = include_str!("README.md")]` makes a Capability README the module doc.
+
+`cargo xtask comments` checks the rule with a ratchet: `lint/comment-ratchet.txt` holds the number of comment lines that each file still has. A file may not get more. When you delete comments, run `cargo xtask comments --update` and commit the file. The `/delete-comment` skill deletes the comments of one area.
+
 ## Public items
 
 - A function for a later ticket becomes `pub` in the PR that adds its first caller. This crate is a program with no library part, so `cargo clippy` fails on a `pub` function that nothing calls (`dead_code`).
@@ -23,7 +36,7 @@ The `rmcp` API changes between versions. Copy from the working code here before 
 ## Errors
 
 - A Tool turns its result into the answer with `server::answer`: `Ok` gives a normal answer, and `Err` gives an error answer with the `Display` text of the error. The `tool-answer` check of ast-grep stops an error answer that is built in another way.
-- A wrong input from Claude is not a Rust error. Answer it as a Tool error with a hint (see `mcp.md`): the Tool returns `server::Answer`, and its `Err` is the hint text. When the logic below the Tool finds the wrong input, it returns its own type with a `Display` hint, not a case of `Error`. Example: `WrongMod` in `src/workbench/mod_lookup.rs`. The `input-error-case` check of ast-grep stops an error enum case with a field `wanted` or a doc comment that says Claude gave the value.
+- A wrong input from Claude is not a Rust error. Answer it as a Tool error with a hint (see `mcp.md`): the Tool returns `server::Answer`, and its `Err` is the hint text. When the logic below the Tool finds the wrong input, it returns its own type with a `Display` hint, not a case of `Error`. Example: `WrongMod` in `src/workbench/mod_lookup.rs`. The `input-error-case` check of ast-grep stops an error enum case with a field `wanted`.
 - A failure inside a Tool, for example a missing file or a setting that is not set, is a case of the Capability's `Error` enum (shared `errors.md`). `server::answer` gives it as an error answer, and the error's `Display` text is the hint for Claude.
 - A Tool whose job is to report a state answers each state as a normal answer, also when another Tool gives that state as an error. Example: `workbench_status` answers "Workbench is not running" with `Ok`.
 - A Capability's `mod.rs` brings in `Error` and `Result` with `use error::{Error, Result};`, not `pub use`: ADR 0004 lets a Capability make only its `tools()` function public (and `Bridge` in `workbench`). This rule wins over "Its parent re-exports both" in the shared `errors.md`.

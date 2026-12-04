@@ -1,6 +1,3 @@
-//! The settings of the Workbench bridge, read from environment variables (ADR 0007). A folder
-//! path works in Windows form and in WSL form (ADR 0006).
-
 use std::fmt;
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
@@ -10,79 +7,53 @@ use super::{Error, Result};
 use crate::workbench_documents::{DOCUMENTS_SETTING, workbench_documents};
 use crate::wsl::{is_wsl, windows_host};
 
-/// The computer that runs Workbench.
 pub(super) const HOST_SETTING: &str = "REFORGER_WORKBENCH_HOST";
 
-/// The NET API port of Workbench.
 pub(super) const PORT_SETTING: &str = "REFORGER_WORKBENCH_PORT";
 
-/// The folder whose `addons` folder holds the Workshop mods that Workbench downloaded. game-files
-/// reads the same setting.
 pub(super) const DOWNLOADS_SETTING: &str = "REFORGER_WORKBENCH_PROFILE_PATH";
 
-/// The NET API port that Workbench uses when its options do not change it.
 const DEFAULT_PORT: u16 = 5775;
 
-/// The settings and the time limits. An empty value counts as not set.
 pub(super) struct Settings {
-    /// The host as the user wrote it.
     pub(super) host: Option<String>,
 
-    /// The port, checked when the server starts.
     pub(super) port: Port,
 
-    /// The Workbench folder in Documents as the user wrote it.
     pub(super) documents: Option<String>,
 
-    /// The folder of the downloaded mods as the user wrote it.
     pub(super) downloads: Option<String>,
 
-    /// How long the bridge waits for Workbench to take the connection.
     pub(super) connect_timeout: Duration,
 
-    /// How long the bridge waits for the whole answer after it connected.
     pub(super) answer_timeout: Duration,
 
-    /// How long the bridge waits for Workbench to compile the scripts again.
     pub(super) reload_timeout: Duration,
 
-    /// The Steam folder in Windows form. `None`: the folder that the Windows registry names.
     pub(super) steam: Option<String>,
 
-    /// How `workbench_launch` starts Workbench and Steam, and reads the Steam login.
     pub(super) starter: Starter,
 
-    /// How long `workbench_launch` waits for a user to log in to a Steam that it started.
     pub(super) steam_timeout: Duration,
 
-    /// How long `workbench_launch` waits for the scripts of a started Workbench.
     pub(super) start_timeout: Duration,
 
-    /// How long `workbench_launch` waits between two checks of a starting Workbench.
     pub(super) poll_interval: Duration,
 }
 
-/// How `workbench_launch` starts Workbench and Steam, and reads the Steam login.
 pub(super) enum Starter {
-    /// With `Start-Process` of the PowerShell of Windows, apart from the server, and the Windows
-    /// registry.
     PowerShell,
 
-    /// A test fakes the starts and the Steam login.
     #[cfg(test)]
     Test(std::sync::Arc<super::launch::FakeWindows>),
 }
 
-/// The value of the port setting.
 pub(super) enum Port {
-    /// The port from the setting, or the default port when the setting is not set.
     Valid(u16),
 
-    /// The setting has a value that is not a port.
     Invalid(String),
 }
 
-/// Where the NET API of Workbench listens.
 #[derive(Debug)]
 pub(crate) struct Address {
     pub(super) host: String,
@@ -90,7 +61,6 @@ pub(crate) struct Address {
 }
 
 impl Settings {
-    /// Reads the settings from the environment of the server.
     pub(super) fn from_env() -> Self {
         let read = |name| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
         Self {
@@ -109,8 +79,6 @@ impl Settings {
         }
     }
 
-    /// The address of the NET API. Under WSL, when the host is not set, it is the address of the
-    /// Windows host, because Workbench listens on all addresses of Windows.
     pub(super) fn address(&self) -> Result<Address> {
         let port = match &self.port {
             Port::Valid(port) => *port,
@@ -128,15 +96,12 @@ impl Settings {
         Ok(Address { host, port })
     }
 
-    /// The Workbench folder in Documents, found the same way as in every Capability (see
-    /// `crate::workbench_documents`).
     pub(super) fn documents(&self) -> Result<PathBuf> {
         workbench_documents(self.documents.as_deref()).ok_or(Error::DocumentsNotFound)
     }
 }
 
 impl Port {
-    /// Checks the raw value of the port setting. Without a value, the port is 5775.
     pub(super) fn parse(raw: Option<&str>) -> Self {
         let Some(raw) = raw else {
             return Self::Valid(DEFAULT_PORT);
