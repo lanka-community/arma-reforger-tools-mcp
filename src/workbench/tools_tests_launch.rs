@@ -1,5 +1,3 @@
-//! The tests of `workbench_launch`.
-
 use std::fs;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
@@ -14,7 +12,6 @@ use crate::workbench::steam::{App, write_steam};
 
 #[tokio::test]
 async fn starts_workbench_with_the_one_mod_and_waits_for_the_scripts() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     let steam = tempfile::tempdir().unwrap();
     write_steam(steam.path(), &[App::Game, App::Tools]);
@@ -22,7 +19,6 @@ async fn starts_workbench_with_the_one_mod_and_waits_for_the_scripts() {
     let started = Arc::new(Mutex::new(Vec::new()));
     let reply = Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads);
 
-    // -- Exec
     let answer = setup
         .launch(
             port,
@@ -32,7 +28,6 @@ async fn starts_workbench_with_the_one_mod_and_waits_for_the_scripts() {
         )
         .await;
 
-    // -- Check
     assert!(!answer.is_error, "{}", answer.text);
     assert_eq!(
         answer.text,
@@ -76,7 +71,6 @@ async fn starts_workbench_with_the_one_mod_and_waits_for_the_scripts() {
 
 #[tokio::test]
 async fn starts_nothing_when_workbench_runs_already() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     let steam = tempfile::tempdir().unwrap();
     let port = fake_workbench(Reply::workbench(
@@ -87,7 +81,6 @@ async fn starts_nothing_when_workbench_runs_already() {
     let started = Arc::new(Mutex::new(Vec::new()));
     let record = Arc::clone(&started);
 
-    // -- Exec
     let answer = setup
         .launch(
             port,
@@ -97,7 +90,6 @@ async fn starts_nothing_when_workbench_runs_already() {
         )
         .await;
 
-    // -- Check
     assert!(!answer.is_error, "{}", answer.text);
     assert!(
         answer.text.starts_with(
@@ -112,7 +104,6 @@ async fn starts_nothing_when_workbench_runs_already() {
 
 #[tokio::test]
 async fn starts_steam_first_when_no_user_is_logged_in() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     let steam = tempfile::tempdir().unwrap();
     write_steam(steam.path(), &[App::Game, App::Tools]);
@@ -123,7 +114,6 @@ async fn starts_steam_first_when_no_user_is_logged_in() {
         Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads),
         &started,
     );
-    // Workbench closes when it starts without Steam, so the fake checks the login at the start.
     let windows = Arc::new_cyclic(|windows: &std::sync::Weak<FakeWindows>| {
         let windows = windows.clone();
         fake_windows(
@@ -137,12 +127,10 @@ async fn starts_steam_first_when_no_user_is_logged_in() {
         )
     });
 
-    // -- Exec
     let answer = setup
         .launch_on(port, steam.path(), Arc::clone(&windows), json!({}))
         .await;
 
-    // -- Check
     assert!(!answer.is_error, "{}", answer.text);
     assert!(
         answer.text.starts_with(
@@ -161,7 +149,6 @@ async fn starts_steam_first_when_no_user_is_logged_in() {
 
 #[tokio::test]
 async fn starts_no_steam_when_a_user_is_logged_in() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     let steam = tempfile::tempdir().unwrap();
     write_steam(steam.path(), &[App::Game, App::Tools]);
@@ -174,12 +161,10 @@ async fn starts_no_steam_when_a_user_is_logged_in() {
     );
     let windows = Arc::new(fake_windows(start, true, true));
 
-    // -- Exec
     let answer = setup
         .launch_on(port, steam.path(), Arc::clone(&windows), json!({}))
         .await;
 
-    // -- Check
     assert!(!answer.is_error, "{}", answer.text);
     assert!(
         answer
@@ -193,7 +178,6 @@ async fn starts_no_steam_when_a_user_is_logged_in() {
 
 #[tokio::test]
 async fn says_to_log_in_to_steam_when_no_user_logs_in() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     let steam = tempfile::tempdir().unwrap();
     write_steam(steam.path(), &[App::Game, App::Tools]);
@@ -205,7 +189,6 @@ async fn says_to_log_in_to_steam_when_no_user_logs_in() {
         false,
     ));
 
-    // -- Exec
     let answer = setup
         .launch_on(
             free_port().await,
@@ -215,7 +198,6 @@ async fn says_to_log_in_to_steam_when_no_user_logs_in() {
         )
         .await;
 
-    // -- Check
     assert!(answer.is_error, "{}", answer.text);
     assert_eq!(
         answer.text,
@@ -233,12 +215,10 @@ async fn says_to_log_in_to_steam_when_no_user_logs_in() {
 
 #[tokio::test]
 async fn says_how_to_install_arma_reforger_tools_when_steam_does_not_have_them() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     let steam = tempfile::tempdir().unwrap();
     write_steam(steam.path(), &[App::Game]);
 
-    // -- Exec
     let answer = setup
         .launch(
             free_port().await,
@@ -248,7 +228,6 @@ async fn says_how_to_install_arma_reforger_tools_when_steam_does_not_have_them()
         )
         .await;
 
-    // -- Check
     assert!(answer.is_error, "{}", answer.text);
     assert_eq!(
         answer.text,
@@ -260,12 +239,10 @@ async fn says_how_to_install_arma_reforger_tools_when_steam_does_not_have_them()
 
 #[tokio::test]
 async fn says_how_to_install_the_game_when_steam_does_not_have_it() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     let steam = tempfile::tempdir().unwrap();
     write_steam(steam.path(), &[App::Tools]);
 
-    // -- Exec
     let answer = setup
         .launch(
             free_port().await,
@@ -275,7 +252,6 @@ async fn says_how_to_install_the_game_when_steam_does_not_have_it() {
         )
         .await;
 
-    // -- Check
     assert!(answer.is_error, "{}", answer.text);
     assert!(
         answer
@@ -289,11 +265,9 @@ async fn says_how_to_install_the_game_when_steam_does_not_have_it() {
 
 #[tokio::test]
 async fn says_how_to_install_steam_when_the_steam_folder_has_no_library() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     let steam = tempfile::tempdir().unwrap();
 
-    // -- Exec
     let answer = setup
         .launch(
             free_port().await,
@@ -303,7 +277,6 @@ async fn says_how_to_install_steam_when_the_steam_folder_has_no_library() {
         )
         .await;
 
-    // -- Check
     assert!(answer.is_error, "{}", answer.text);
     assert!(
         answer.text.starts_with("The bridge did not find Steam"),
@@ -314,7 +287,6 @@ async fn says_how_to_install_steam_when_the_steam_folder_has_no_library() {
 
 #[tokio::test]
 async fn names_the_mods_when_there_are_many_and_claude_named_none() {
-    // -- Setup & Fixtures
     let setup = Setup::with_projects(&[
         ("Alpha", "4444444444444444", &[]),
         ("Bravo", "5555555555555555", &[]),
@@ -322,7 +294,6 @@ async fn names_the_mods_when_there_are_many_and_claude_named_none() {
     let steam = tempfile::tempdir().unwrap();
     write_steam(steam.path(), &[App::Game, App::Tools]);
 
-    // -- Exec
     let answer = setup
         .launch(
             free_port().await,
@@ -332,7 +303,6 @@ async fn names_the_mods_when_there_are_many_and_claude_named_none() {
         )
         .await;
 
-    // -- Check
     assert!(answer.is_error, "{}", answer.text);
     assert_eq!(
         answer.text,
@@ -343,7 +313,6 @@ async fn names_the_mods_when_there_are_many_and_claude_named_none() {
 
 #[tokio::test]
 async fn names_the_real_mods_when_the_mod_is_unknown() {
-    // -- Setup & Fixtures
     let setup = Setup::with_projects(&[
         ("Alpha", "4444444444444444", &[]),
         ("Bravo", "5555555555555555", &[]),
@@ -351,7 +320,6 @@ async fn names_the_real_mods_when_the_mod_is_unknown() {
     let steam = tempfile::tempdir().unwrap();
     write_steam(steam.path(), &[App::Game, App::Tools]);
 
-    // -- Exec
     let answer = setup
         .launch(
             free_port().await,
@@ -361,7 +329,6 @@ async fn names_the_real_mods_when_the_mod_is_unknown() {
         )
         .await;
 
-    // -- Check
     assert!(answer.is_error, "{}", answer.text);
     assert_eq!(
         answer.text,
@@ -372,7 +339,6 @@ async fn names_the_real_mods_when_the_mod_is_unknown() {
 
 #[tokio::test]
 async fn opens_the_mod_that_claude_named_in_any_case() {
-    // -- Setup & Fixtures
     let setup = Setup::with_projects(&[
         ("Alpha", "4444444444444444", &[]),
         ("Bravo", "5555555555555555", &[]),
@@ -384,7 +350,6 @@ async fn opens_the_mod_that_claude_named_in_any_case() {
     let reply = Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
         .loading(&["ArmaReforger", "Bravo"]);
 
-    // -- Exec
     let answer = setup
         .launch(
             port,
@@ -394,7 +359,6 @@ async fn opens_the_mod_that_claude_named_in_any_case() {
         )
         .await;
 
-    // -- Check
     assert!(!answer.is_error, "{}", answer.text);
     assert!(
         answer
@@ -408,14 +372,12 @@ async fn opens_the_mod_that_claude_named_in_any_case() {
 
 #[tokio::test]
 async fn opens_the_launcher_when_the_user_has_no_mod() {
-    // -- Setup & Fixtures
     let setup = Setup::with_projects(&[]);
     let steam = tempfile::tempdir().unwrap();
     write_steam(steam.path(), &[App::Game, App::Tools]);
     let started = Arc::new(Mutex::new(Vec::new()));
     let record = Arc::clone(&started);
 
-    // -- Exec
     let answer = setup
         .launch(
             free_port().await,
@@ -425,7 +387,6 @@ async fn opens_the_launcher_when_the_user_has_no_mod() {
         )
         .await;
 
-    // -- Check
     assert!(!answer.is_error, "{}", answer.text);
     assert!(
         answer
@@ -443,7 +404,6 @@ async fn opens_the_launcher_when_the_user_has_no_mod() {
 
 #[tokio::test]
 async fn says_to_fix_the_scripts_when_a_started_workbench_does_not_compile_them() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     let steam = tempfile::tempdir().unwrap();
     write_steam(steam.path(), &[App::Game, App::Tools]);
@@ -451,7 +411,6 @@ async fn says_to_fix_the_scripts_when_a_started_workbench_does_not_compile_them(
     let started = Arc::new(Mutex::new(Vec::new()));
     let reply = Reply::workbench(None, Reload::CompilationFailed);
 
-    // -- Exec
     let answer = setup
         .launch(
             port,
@@ -461,7 +420,6 @@ async fn says_to_fix_the_scripts_when_a_started_workbench_does_not_compile_them(
         )
         .await;
 
-    // -- Check
     assert!(answer.is_error, "{}", answer.text);
     assert!(
         answer.text.starts_with(
@@ -475,12 +433,10 @@ async fn says_to_fix_the_scripts_when_a_started_workbench_does_not_compile_them(
 
 #[tokio::test]
 async fn says_to_turn_on_the_net_api_when_a_started_workbench_never_answers() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
     let steam = tempfile::tempdir().unwrap();
     write_steam(steam.path(), &[App::Game, App::Tools]);
 
-    // -- Exec
     let answer = setup
         .launch(
             free_port().await,
@@ -490,7 +446,6 @@ async fn says_to_turn_on_the_net_api_when_a_started_workbench_never_answers() {
         )
         .await;
 
-    // -- Check
     assert!(answer.is_error, "{}", answer.text);
     assert!(
         answer.text.starts_with(
@@ -504,7 +459,6 @@ async fn says_to_turn_on_the_net_api_when_a_started_workbench_never_answers() {
 
 #[tokio::test]
 async fn names_the_folder_of_the_downloaded_mods_in_the_start() {
-    // -- Setup & Fixtures
     let mut setup = Setup::new();
     setup.downloads = Some("/mnt/d/DownloadedMods".to_owned());
     let steam = tempfile::tempdir().unwrap();
@@ -513,7 +467,6 @@ async fn names_the_folder_of_the_downloaded_mods_in_the_start() {
     let started = Arc::new(Mutex::new(Vec::new()));
     let reply = Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads);
 
-    // -- Exec
     let answer = setup
         .launch(
             port,
@@ -523,7 +476,6 @@ async fn names_the_folder_of_the_downloaded_mods_in_the_start() {
         )
         .await;
 
-    // -- Check
     assert!(!answer.is_error, "{}", answer.text);
     let started = started.lock().unwrap();
     assert!(
@@ -535,11 +487,8 @@ async fn names_the_folder_of_the_downloaded_mods_in_the_start() {
 
 #[tokio::test]
 async fn gives_the_log_errors_when_a_started_workbench_does_not_load_the_mod() {
-    // -- Setup & Fixtures
     let setup = Setup::new();
-    // The error.log of Workbench 1.6 when a dependency of BridgeTest was not found. An older
-    // log folder has another error.
-    for (folder, line) in [
+    let workbench_1_6_logs_older_then_newest_with_bridgetest_missing_a_dependency = [
         (
             "logs_2026-11-16_22-56-50",
             "Addon 'Old' dependency 'AAAAAAAAAAAAAAAA' can't be added",
@@ -548,7 +497,9 @@ async fn gives_the_log_errors_when_a_started_workbench_does_not_load_the_mod() {
             "logs_2026-11-17_02-19-25",
             "Addon 'BridgeTest' dependency '672B195EAD3036D4' can't be added",
         ),
-    ] {
+    ];
+    for (folder, line) in workbench_1_6_logs_older_then_newest_with_bridgetest_missing_a_dependency
+    {
         let logs = setup.documents.path().join("logs").join(folder);
         fs::create_dir_all(&logs).unwrap();
         fs::write(
@@ -566,7 +517,6 @@ async fn gives_the_log_errors_when_a_started_workbench_does_not_load_the_mod() {
     let started = Arc::new(Mutex::new(Vec::new()));
     let reply = Reply::workbench(None, Reload::Loads).loading(&["ArmaReforger"]);
 
-    // -- Exec
     let answer = setup
         .launch(
             port,
@@ -576,7 +526,6 @@ async fn gives_the_log_errors_when_a_started_workbench_does_not_load_the_mod() {
         )
         .await;
 
-    // -- Check
     assert!(answer.is_error, "{}", answer.text);
     assert!(
         answer.text.starts_with(
@@ -596,7 +545,6 @@ async fn gives_the_log_errors_when_a_started_workbench_does_not_load_the_mod() {
 
 #[tokio::test]
 async fn never_offers_a_downloaded_mod_to_open() {
-    // -- Setup & Fixtures
     let setup = Setup::new().with_packed("CoopSlotLobby", "672B195EAD3036D4");
     let steam = tempfile::tempdir().unwrap();
     write_steam(steam.path(), &[App::Game, App::Tools]);
@@ -604,7 +552,6 @@ async fn never_offers_a_downloaded_mod_to_open() {
     let started = Arc::new(Mutex::new(Vec::new()));
     let reply = Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads);
 
-    // -- Exec
     let named = setup
         .launch(
             free_port().await,
@@ -622,7 +569,6 @@ async fn never_offers_a_downloaded_mod_to_open() {
         )
         .await;
 
-    // -- Check
     assert!(named.is_error, "{}", named.text);
     assert!(
         named.text.starts_with(

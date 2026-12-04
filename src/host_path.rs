@@ -1,10 +1,5 @@
-//! Paths in Windows form and in WSL form (ADR 0006). A setting can hold either form, and the
-//! server turns it into the form of the computer it runs on.
-
 use std::path::PathBuf;
 
-/// The path of the folder `raw` on this computer. In WSL, `D:\Games` becomes `/mnt/d/Games`. On
-/// Windows, `/mnt/d/Games` becomes `D:\Games`. Spaces and quotes around the value are removed.
 pub fn host_path(raw: &str) -> PathBuf {
     let raw = raw.trim().trim_matches(['"', '\'']);
     let converted = if cfg!(windows) {
@@ -15,16 +10,11 @@ pub fn host_path(raw: &str) -> PathBuf {
     PathBuf::from(converted.unwrap_or_else(|| raw.to_owned()))
 }
 
-/// The path `raw` in Windows form, for a program of Windows. `/mnt/d/Games` becomes `D:\Games`.
-/// A path in Windows form stays as it is. Spaces and quotes around the value are removed.
 pub fn windows_path(raw: &str) -> String {
     let raw = raw.trim().trim_matches(['"', '\'']);
     windows_from_wsl(raw).unwrap_or_else(|| raw.to_owned())
 }
 
-// region:    --- Support
-
-/// `D:\Games` or `D:/Games` as `/mnt/d/Games`, or `None` when `path` does not start with a drive.
 fn wsl_from_windows(path: &str) -> Option<String> {
     let mut chars = path.chars();
     let drive = chars.next().filter(char::is_ascii_alphabetic)?;
@@ -39,7 +29,6 @@ fn wsl_from_windows(path: &str) -> Option<String> {
     ))
 }
 
-/// `/mnt/d/Games` as `D:\Games`, or `None` when `path` is not under `/mnt/<drive>`.
 fn windows_from_wsl(path: &str) -> Option<String> {
     let mut chars = path.strip_prefix("/mnt/")?.chars();
     let drive = chars.next().filter(char::is_ascii_alphabetic)?;
@@ -55,10 +44,6 @@ fn windows_from_wsl(path: &str) -> Option<String> {
     ))
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,7 +56,6 @@ mod tests {
 
     #[test]
     fn turns_a_windows_path_into_a_wsl_path() {
-        // -- Exec & Check
         for (windows, wsl) in [
             (
                 r"D:\Games\steamapps\common\Arma Reforger",
@@ -89,7 +73,6 @@ mod tests {
 
     #[test]
     fn turns_a_wsl_path_into_a_windows_path() {
-        // -- Exec & Check
         for (wsl, windows) in [
             (
                 "/mnt/d/Games/steamapps/common/Arma Reforger",
@@ -103,7 +86,6 @@ mod tests {
 
     #[test]
     fn keeps_a_path_that_has_no_drive() {
-        // -- Exec & Check
         for path in ["/home/me/game", "relative/game", "/mnt/data/game", "DD:\\x"] {
             assert_eq!(wsl_from_windows(path), None, "{path}");
             assert_eq!(windows_from_wsl(path), None, "{path}");
@@ -112,12 +94,9 @@ mod tests {
 
     #[test]
     fn removes_quotes_and_spaces_around_the_value() {
-        // -- Exec & Check
         assert_eq!(
             host_path("  \"/home/me/game\" "),
             PathBuf::from("/home/me/game")
         );
     }
 }
-
-// endregion: --- Tests

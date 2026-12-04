@@ -1,13 +1,9 @@
-//! Errors of the guid Capability.
-
 use std::fmt;
 
 pub type Result<T> = core::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub enum Error {
-    // -- Externals
-    /// The operating system gave no random bytes.
     NoRandomBytes(getrandom::Error),
 }
 

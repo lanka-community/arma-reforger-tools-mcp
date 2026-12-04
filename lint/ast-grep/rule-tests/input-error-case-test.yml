@@ -1,0 +1,6 @@
+id: input-error-case
+valid:
+  - "enum Error { NoGamePaks { value: String, folder: PathBuf } }"
+  - "struct Input { wanted: String }"
+invalid:
+  - "enum NoStart { UnknownMod { tool: ModTool, wanted: String, names: Vec<String> } }"

@@ -22,9 +22,6 @@ mod lists;
 #[path = "tools_tests_downloads.rs"]
 mod downloads;
 
-// -- Test Support
-
-/// A temp folder of mod repos and a temp Workbench folder in Documents.
 struct Setup {
     mods: TempDir,
     documents: TempDir,
@@ -44,7 +41,6 @@ impl Setup {
         self.documents.path().join("addons")
     }
 
-    /// Writes `text` as the list of the mod repo `repo` and returns the path of the list.
     fn list(&self, repo: &str, text: &str) -> PathBuf {
         let folder = self.mods.path().join(repo);
         fs::create_dir_all(&folder).unwrap();
@@ -53,7 +49,6 @@ impl Setup {
         file
     }
 
-    /// Makes a folder `name` in `addons` with one file in it.
     fn mod_folder(&self, name: &str) {
         let folder = self.addons().join(name);
         fs::create_dir(&folder).unwrap();
@@ -92,14 +87,11 @@ impl Setup {
         test_support::call(&client, "reference_sync", json!({})).await
     }
 
-    /// Calls `reference_sync` once on a new server, as after a restart, which calls the fake
-    /// Workbench on `port`.
     async fn call_on_new_server(&self, port: u16) -> Answer {
         let client = self.client(port).await;
         test_support::call(&client, "reference_sync", json!({})).await
     }
 
-    /// A client of one server, which calls the fake Workbench on `port`.
     async fn client(&self, port: u16) -> test_support::TestClient {
         let settings = Settings {
             mods: Some(self.mods.path().to_string_lossy().into_owned()),
@@ -110,7 +102,6 @@ impl Setup {
     }
 }
 
-/// The wait for the downloads, short for the tests.
 fn short_wait() -> Wait {
     Wait {
         poll: Duration::from_millis(10),
