@@ -31,6 +31,8 @@ print_stdout = "warn"
 print_stderr = "warn"
 allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
+redundant_clone = "warn"
+format_push_string = "warn"
 
 [profile.dev]
 debug = "line-tables-only"
