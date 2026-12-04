@@ -27,7 +27,7 @@ This repo has no code comments: no `//`, `///`, `//!`, `/* */`, and no `#[doc = 
 
 Two lines stay: `// ast-grep-ignore: <rule>` switches off a check for the next line, and `#![doc = include_str!("README.md")]` makes a Capability README the module doc.
 
-`cargo xtask comments` checks the rule with a ratchet: `lint/comment-ratchet.txt` holds the number of comment lines that each file still has. A file may not get more. When you delete comments, run `cargo xtask comments --update` and commit the file. The `/delete-comment` skill deletes the comments of one area.
+The `no-comment` rule in `lint/ast-grep/` checks it in `cargo xtask ci`.
 
 ## Public items
 
