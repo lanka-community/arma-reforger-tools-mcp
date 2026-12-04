@@ -1,5 +1,3 @@
-//! The `api_search` Tool: finds classes and methods by their name.
-
 use std::fmt::Write as _;
 
 use schemars::JsonSchema;
@@ -43,12 +41,10 @@ pub(super) enum Kind {
     Method,
 }
 
-/// The name of every class and every method, in lowercase, ready for search.
 pub(super) struct Index {
     entries: Vec<Entry>,
 }
 
-/// Answers one `api_search` call.
 pub(super) fn search(classes: &Classes, index: &Index, input: &SearchInput) -> Answer {
     let names: Vec<String> = input
         .query
@@ -166,9 +162,6 @@ impl Index {
     }
 }
 
-// region:    --- Support
-
-/// The first lines of a list: `intro`, then how to narrow the search when the list is cut.
 fn list_header(intro: &str, input: &SearchInput, total: usize, limit: usize) -> String {
     let mut text = intro.to_owned();
     if total > limit {
@@ -188,13 +181,10 @@ fn list_header(intro: &str, input: &SearchInput, total: usize, limit: usize) -> 
     text
 }
 
-/// How many letters a name may differ from a name of the query and still count as a typo.
 const MAX_TYPO_DISTANCE: usize = 2;
 
-/// How well a name matches a name of the query, the best last.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Score {
-    /// Spelled almost the same: the number of letters to change, add, or remove. Fewer is better.
     Typo(std::cmp::Reverse<usize>),
     PartOfName,
     StartOfName,
@@ -206,11 +196,9 @@ struct Hit<'a> {
     score: Score,
 }
 
-/// One class or one method of a class, with its name in lowercase.
 struct Entry {
     key: String,
 
-    /// The position in `Classes::all`.
     class: usize,
     target: Target,
 }
@@ -219,18 +207,11 @@ struct Entry {
 enum Target {
     Class,
 
-    /// The position in `Class::method_groups`: the group, then the method in it.
-    Method {
-        group: usize,
-        index: usize,
-    },
+    Method { group: usize, index: usize },
 }
 
 impl Entry {
-    /// The Levenshtein distance to `name`, when it is at most `MAX_TYPO_DISTANCE`.
     fn typo_distance(&self, name: &str) -> Option<usize> {
-        // Most names differ in length by more than the limit, and a count is cheaper than the
-        // distance.
         if self.key.chars().count().abs_diff(name.chars().count()) > MAX_TYPO_DISTANCE {
             return None;
         }
@@ -244,7 +225,6 @@ impl Entry {
         }
     }
 
-    /// `name` is a name of the query in lowercase.
     fn score(&self, name: &str) -> Option<Score> {
         if self.key == name {
             Some(Score::FullName)
@@ -257,8 +237,6 @@ impl Entry {
         }
     }
 
-    /// One result in a list: the name and kind, then the signature or the parent, then the
-    /// summary.
     fn line(&self, classes: &Classes) -> String {
         let Some(class) = classes.all().get(self.class) else {
             return String::new();
@@ -287,11 +265,8 @@ impl Entry {
     }
 }
 
-/// How many subclasses a class page names.
 const MAX_CHILDREN: usize = 10;
 
-/// All that the docs say about one class: where it comes from, the classes it inherits from, its
-/// methods, and its properties.
 fn class_page(classes: &Classes, class: &Class) -> String {
     let mut text = format!("## {}\n{} class", class.name, class.source.label());
     if !class.group.is_empty() {
@@ -353,8 +328,6 @@ fn class_page(classes: &Classes, class: &Class) -> String {
     text
 }
 
-/// The first paragraph of a description. A table of parameters or a note on the return value is
-/// left out: the signature has the parameters.
 fn summary(description: &str) -> Option<String> {
     let first = description.split("\n\n").next()?.trim();
     if first.is_empty() || first.starts_with("**") {
@@ -363,17 +336,10 @@ fn summary(description: &str) -> Option<String> {
     Some(first.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
-/// The summary of a description after " -- ", for the end of a line in a class page.
 fn after_dash(description: &str) -> String {
     summary(description).map_or_else(String::new, |summary| format!(" -- {summary}"))
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 #[path = "search_tests.rs"]
 mod tests;
-
-// endregion: --- Tests

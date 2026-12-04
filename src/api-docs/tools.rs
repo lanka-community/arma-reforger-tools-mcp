@@ -1,5 +1,3 @@
-//! The Tools of the api-docs Capability.
-
 use std::sync::Arc;
 
 use rmcp::handler::server::{
@@ -12,7 +10,6 @@ use super::classes::Classes;
 use super::search::{Index, SearchInput, search};
 use crate::server::{answer, read_only_labels};
 
-/// Gives the api-docs Tools to the server. It fails when a line of `classes.jsonl` is not valid.
 pub fn tools<S: Send + Sync + 'static>() -> Result<ToolRouter<S>> {
     let classes = Arc::new(Classes::load()?);
     let index = Arc::new(Index::new(&classes));

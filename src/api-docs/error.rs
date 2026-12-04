@@ -1,12 +1,9 @@
-//! Errors of the api-docs Capability.
-
 use std::fmt;
 
 pub type Result<T> = core::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub enum Error {
-    /// A line of `classes.jsonl` is not a valid class.
     BadClassLine {
         line: usize,
         error: serde_json::Error,

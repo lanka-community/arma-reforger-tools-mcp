@@ -1,5 +1,3 @@
-//! The `wiki_read` Tool.
-
 use std::collections::HashSet;
 
 use schemars::JsonSchema;
@@ -24,10 +22,8 @@ pub(super) struct ReadInput {
     section: Option<String>,
 }
 
-/// Answers one `wiki_read` call.
 pub(super) fn read(pages: &Pages, input: &ReadInput) -> Answer {
     let title = input.title.as_str();
-    // Underscores count as spaces in a title, so "_" alone is empty too.
     if title
         .trim_matches(|c: char| c == '_' || c.is_whitespace())
         .is_empty()
@@ -55,8 +51,6 @@ pub(super) fn read(pages: &Pages, input: &ReadInput) -> Answer {
     find_sections(page, wanted).map(|sections| section_text(page, &sections))
 }
 
-// region:    --- Support
-
 fn page_text(page: &Page) -> String {
     format!(
         "## {}\n{}\n\n{}",
@@ -66,8 +60,6 @@ fn page_text(page: &Page) -> String {
     )
 }
 
-/// The text of one Section with the smaller headings under it. Some pages repeat a heading path, for
-/// example "Root > address" in Server Config: then every Section with that path is in the answer.
 fn section_text(page: &Page, sections: &[&Section]) -> String {
     let path = sections
         .first()
@@ -92,9 +84,6 @@ fn source_line(page: &Page) -> String {
     format!("Source: {source}, {}", page.url)
 }
 
-/// Finds the Sections that `wanted` names: a full path first, then a path or a heading name at the
-/// end of a path. A name that ends more than one path gives an error that lists the paths.
-// Reason: the hint for a wrong section name from Claude (docs/agents/rust.md, Errors).
 // ast-grep-ignore: string-error
 fn find_sections<'a>(page: &'a Page, wanted: &str) -> Result<Vec<&'a Section>, String> {
     let parts: Vec<String> = wanted
@@ -126,7 +115,6 @@ fn find_sections<'a>(page: &'a Page, wanted: &str) -> Result<Vec<&'a Section>, S
         .copied()
         .filter(|s| lower(s).ends_with(&parts))
         .collect();
-    // Paths that differ only in capital letters are one path, because the match ignores them too.
     let mut seen = HashSet::new();
     let paths: Vec<String> = ending
         .iter()
@@ -140,7 +128,6 @@ fn find_sections<'a>(page: &'a Page, wanted: &str) -> Result<Vec<&'a Section>, S
                 .iter()
                 .map(|s| format!("\"{}\"", s.path_text()))
                 .collect();
-            // Reason: the hint for a wrong section name from Claude (docs/agents/rust.md, Errors).
             // ast-grep-ignore: string-error
             Err(format!(
                 "The page \"{}\" has no section \"{wanted}\". Its sections are: {}.",
@@ -150,7 +137,6 @@ fn find_sections<'a>(page: &'a Page, wanted: &str) -> Result<Vec<&'a Section>, S
         }
         _ => {
             let listed: Vec<String> = paths.iter().map(|path| format!("\"{path}\"")).collect();
-            // Reason: the hint for a wrong section name from Claude (docs/agents/rust.md, Errors).
             // ast-grep-ignore: string-error
             Err(format!(
                 "The page \"{}\" has {} sections named \"{wanted}\". Give one of these paths as the \
@@ -163,10 +149,6 @@ fn find_sections<'a>(page: &'a Page, wanted: &str) -> Result<Vec<&'a Section>, S
     }
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -175,13 +157,10 @@ mod tests {
 
     #[tokio::test]
     async fn returns_the_page_text_for_a_known_title() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let page = read_page(&client, "Arma Reforger:Mod Project Setup").await;
 
-        // -- Check
         assert!(!page.is_error);
         assert!(page.text.contains("## Arma Reforger:Mod Project Setup"));
         assert!(
@@ -193,10 +172,8 @@ mod tests {
 
     #[tokio::test]
     async fn finds_the_page_when_the_title_has_wrong_capital_letters_or_underscores_from_the_url() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec & Check
         for title in [
             "arma reforger:mod project setup",
             "Arma_Reforger:Mod_Project_Setup",
@@ -213,13 +190,10 @@ mod tests {
 
     #[tokio::test]
     async fn names_the_engine_docs_and_their_url_as_the_source_of_an_engine_page() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let page = read_page(&client, "Event System").await;
 
-        // -- Check
         assert!(!page.is_error);
         assert!(page.text.contains(
             "Source: Enfusion engine docs, https://community.bistudio.com/wikidata/external-data/arma-reforger/EnfusionScriptAPIPublic/Page_EventSystem.html\n"
@@ -228,10 +202,8 @@ mod tests {
 
     #[tokio::test]
     async fn asks_for_a_title_when_the_title_is_empty() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec & Check
         for title in ["", " _ "] {
             let page = read_page(&client, title).await;
 
@@ -245,10 +217,8 @@ mod tests {
 
     #[tokio::test]
     async fn suggests_the_closest_real_titles_when_the_title_is_unknown() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec & Check
         for title in ["Mod Project Setup", "Arma Reforger:Mod Projct Setp"] {
             let page = read_page(&client, title).await;
 
@@ -263,13 +233,10 @@ mod tests {
 
     #[tokio::test]
     async fn returns_only_the_section_with_the_heading_name() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let answer = read_section(&client, "Arma Reforger:Server Config", "mods").await;
 
-        // -- Check
         assert!(!answer.is_error, "{}", answer.text);
         assert!(answer.text.starts_with("## Arma Reforger:Server Config > game > mods\nSource: BI Community Wiki, https://community.bistudio.com/wiki/Arma_Reforger:Server_Config\n\n### mods\n"));
         assert!(answer.text.contains("#### modID"));
@@ -279,13 +246,10 @@ mod tests {
 
     #[tokio::test]
     async fn returns_the_section_with_the_path_when_two_headings_have_the_same_name() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let answer = read_section(&client, "Arma Reforger:Server Config", "Game > Password").await;
 
-        // -- Check
         assert!(!answer.is_error, "{}", answer.text);
         assert!(
             answer
@@ -297,13 +261,10 @@ mod tests {
 
     #[tokio::test]
     async fn lists_the_full_paths_when_the_heading_name_is_used_more_than_once() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let answer = read_section(&client, "Arma Reforger:Server Config", "password").await;
 
-        // -- Check
         assert!(answer.is_error);
         assert_eq!(
             answer.text,
@@ -313,26 +274,20 @@ mod tests {
 
     #[tokio::test]
     async fn returns_every_section_when_the_page_repeats_the_same_path() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let answer = read_section(&client, "Arma Reforger:World Editor", "Viewport").await;
 
-        // -- Check
         assert!(!answer.is_error, "{}", answer.text);
         assert_eq!(answer.text.matches("## Viewport\n").count(), 2);
     }
 
     #[tokio::test]
     async fn returns_both_sections_when_two_headings_differ_only_in_capital_letters() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let answer = read_section(&client, "Arma Reforger:Diag Menu", "wheel drag set").await;
 
-        // -- Check
         assert!(!answer.is_error, "{}", answer.text);
         assert!(answer.text.contains("## Wheel drag set\n"));
         assert!(answer.text.contains("## wheel drag set\n"));
@@ -340,10 +295,8 @@ mod tests {
 
     #[tokio::test]
     async fn keeps_a_code_line_that_starts_with_a_hash_sign_in_the_section() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let answer = read_section(
             &client,
             "Language Server Protocol: Neovim configuration",
@@ -351,7 +304,6 @@ mod tests {
         )
         .await;
 
-        // -- Check
         assert!(!answer.is_error, "{}", answer.text);
         assert!(answer.text.contains(
             "# In case you are using Neovim 0.12+ you can run following instead\n:lsp enable enforce-ls\n"
@@ -361,18 +313,13 @@ mod tests {
 
     #[tokio::test]
     async fn lists_the_sections_of_the_page_when_no_section_has_the_name() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let answer = read_section(&client, "Arma Reforger:Server Config", "nothing here").await;
 
-        // -- Check
         assert!(answer.is_error);
         assert!(answer.text.starts_with("The page \"Arma Reforger:Server Config\" has no section \"nothing here\". Its sections are: \"Summary\", \"Root\", \"Root > bindAddress\""));
     }
-
-    // -- Test Support
 
     async fn read_section(client: &TestClient, title: &str, section: &str) -> Answer {
         test_support::call(
@@ -391,5 +338,3 @@ mod tests {
         test_support::call(client, "wiki_read", json!({ "title": title })).await
     }
 }
-
-// endregion: --- Tests
