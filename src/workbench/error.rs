@@ -1,6 +1,3 @@
-//! Errors of the Workbench bridge. Every Workbench Tool gives the same text for them, and
-//! `workbench_status` answers "not running" with the text of `NotRunning`.
-
 use std::fmt;
 use std::path::PathBuf;
 
@@ -9,66 +6,53 @@ use super::steam::App;
 use super::wire::BadBytes;
 use crate::workbench_documents::DOCUMENTS_SETTING;
 
-/// Where users report a bug of the plugin.
 const ISSUES_URL: &str = "https://github.com/lanka-community/arma-reforger-tools-mcp/issues";
 
 pub type Result<T> = core::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub enum Error {
-    /// Nothing answers on the host and port.
     NotRunning {
         address: Address,
     },
 
-    /// The bridge copied the Handler script and reloaded the scripts, but Workbench still does
-    /// not have the current version.
     HandlerNotLoaded {
         file: PathBuf,
     },
 
-    /// The bridge copied the Handler script, but Workbench could not compile the scripts.
     CompileFailed {
         file: PathBuf,
     },
 
-    /// Workbench took the connection but sent no whole answer in time.
     NoAnswer {
         address: Address,
         secs: f32,
     },
 
-    /// The connection broke after the connect, before the whole answer came.
     ConnectionLost {
         address: Address,
         err: std::io::Error,
     },
 
-    /// The answer is not a NET API answer.
     BadAnswer {
         garbled: Garbled,
     },
 
-    /// Workbench answered with an error status.
     WorkbenchFailed {
         func: &'static str,
         status: String,
     },
 
-    /// The Handler script answered with an error.
     HandlerFailed {
         message: String,
     },
 
-    // -- Settings
     BadPort {
         value: String,
     },
     NoWindowsHost,
     DocumentsNotFound,
 
-    // -- The open project
-    /// The bridge did not find the folder of the open mod project.
     NoProject {
         reason: NoProject,
     },
@@ -77,54 +61,39 @@ pub enum Error {
         err: std::io::Error,
     },
 
-    // -- The cleanup
-    /// `workbench_cleanup` did not delete the Handler script.
     NoCleanup {
         reason: NoCleanup,
     },
 
-    // -- The start
-    /// `workbench_launch` did not start Workbench, or Workbench did not get ready.
     NoStart {
         reason: NoStart,
     },
 }
 
-/// Why the bridge did not find the folder of the open mod project.
 #[derive(Debug)]
 pub enum NoProject {
-    /// The Workbench folder in Documents has no project list.
     NoList { folder: PathBuf },
 
-    /// No loaded project is in the project list.
     NotListed { loaded: Vec<String> },
 
-    /// More than one loaded project in the list, and none of them needs the others.
     Many { folders: Vec<PathBuf> },
 }
 
-/// Why `workbench_cleanup` did not delete the Handler script.
 #[derive(Debug)]
 pub enum NoCleanup {
-    /// Claude gave an empty `mod`. `names`: the mods of the project list.
     ModRequired { names: Vec<String> },
 
-    /// It could not delete `path`.
     Failed { path: PathBuf, err: std::io::Error },
 }
 
-/// Why `workbench_launch` did not start Workbench, or why Workbench did not get ready.
 #[derive(Debug)]
 pub enum NoStart {
-    /// The registry names no Steam folder, or the folder has no Steam program or no library file.
     NoSteam,
 
-    /// No user was logged in to Steam, and PowerShell could not start Steam.
     SteamStartFailed {
         err: std::io::Error,
     },
 
-    /// The bridge started Steam, but no user logged in in time.
     NoSteamLogin {
         secs: u64,
     },
@@ -133,61 +102,46 @@ pub enum NoStart {
         app: App,
     },
 
-    /// The project list has no mod with the name that Claude gave to `tool`.
     UnknownMod {
         tool: ModTool,
         wanted: String,
         names: Vec<String>,
     },
 
-    /// Claude gave no mod, and the project list has more than one.
     ChooseMod {
         names: Vec<String>,
     },
 
-    /// PowerShell could not start Workbench.
     StartFailed {
         err: std::io::Error,
     },
 
-    /// The NET API did not answer in time after the start.
     NoNetApi {
         secs: u64,
     },
 
-    /// The NET API answered, but the scripts were not compiled in time.
     NotCompiled {
         secs: u64,
     },
 
-    /// Workbench started, but it did not load the mod. `errors`: the errors in its log.
     NotLoaded {
         id: String,
         errors: Vec<String>,
     },
 }
 
-/// A Tool that finds a mod in the project list by the name that Claude gave.
 #[derive(Debug, Clone, Copy)]
 pub enum ModTool {
     Launch,
     Cleanup,
 }
 
-/// Why an answer is not a NET API answer.
 #[derive(Debug)]
 pub enum Garbled {
     Bytes(BadBytes),
-    TooLong {
-        max: usize,
-    },
-    NotJson {
-        payload: String,
-    },
-    /// The JSON payload has no `field`.
-    NoField {
-        field: &'static str,
-    },
+    TooLong { max: usize },
+    NotJson { payload: String },
+    NoField { field: &'static str },
 }
 
 impl fmt::Display for Error {
@@ -486,8 +440,6 @@ impl std::error::Error for Error {
     }
 }
 
-// region:    --- Froms
-
 impl From<Garbled> for Error {
     fn from(garbled: Garbled) -> Self {
         Self::BadAnswer { garbled }
@@ -519,5 +471,3 @@ impl From<NoProject> for Error {
         Self::NoProject { reason }
     }
 }
-
-// endregion: --- Froms

@@ -1,7 +1,5 @@
 #![doc = include_str!("README.md")]
 
-// region:    --- Modules
-
 mod bridge;
 mod cleanup;
 mod error;
@@ -17,5 +15,3 @@ mod wire;
 pub use bridge::Bridge;
 use error::{Error, Result};
 pub use tools::tools;
-
-// endregion: --- Modules
