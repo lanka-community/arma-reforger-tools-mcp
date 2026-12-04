@@ -1032,6 +1032,7 @@ dependencies = [
  "serde_json",
  "strsim",
  "tempfile",
+ "thiserror",
  "tokio",
  "tokio-util",
  "tracing-subscriber",
