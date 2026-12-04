@@ -1,4 +1,3 @@
-use std::fmt;
 use std::path::PathBuf;
 
 use super::settings::GAME_SETTING;
@@ -11,192 +10,98 @@ pub struct FoundGame {
     pub setup: String,
 }
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    GamePathNotSet {
-        found: Option<FoundGame>,
-    },
+    #[error("{GAME_SETTING} is not set. {}", game_path_not_set_hint(.found.as_ref()))]
+    GamePathNotSet { found: Option<FoundGame> },
 
+    #[error(
+        "{GAME_SETTING} is \"{value}\", but {} has no addons folder with .pak files. {}",
+        .folder.display(),
+        no_game_paks_hint(.found.as_ref())
+    )]
     NoGamePaks {
         value: String,
         folder: PathBuf,
         found: Option<FoundGame>,
     },
 
+    #[error("The call was cancelled before the file lists were read.")]
     Cancelled,
 
+    #[error("The reader of the .pak files stopped with an error. Call the Tool again.")]
     ReaderStopped,
 
+    #[error("it does not start with a FORM PAC1 header")]
     NotAPak,
-    ChunkOutsidePak {
-        at: u64,
-    },
+    #[error("the chunk at byte {at} goes past the end of the file")]
+    ChunkOutsidePak { at: u64 },
+    #[error("it has no FILE table")]
     NoFileTable,
-    FileTableTooLarge {
-        len: u64,
-        max: u64,
-    },
+    #[error("its FILE table has {len} bytes, more than the limit of {max}")]
+    FileTableTooLarge { len: u64, max: u64 },
+    #[error("its FILE table ends in the middle of an entry")]
     FileTableEnds,
+    #[error("the first entry of its FILE table is not a folder")]
     RootNotAFolder,
-    BadEntryKind {
-        path: String,
-        kind: u8,
-    },
-    TooManyChildren {
-        path: String,
-        count: u32,
-    },
-    TooDeep {
-        path: String,
-        max: usize,
-    },
-    PathTooLong {
-        path: String,
-        max: usize,
-    },
-    FileOutsidePak {
-        path: String,
-        end: u64,
-        len: u64,
-    },
+    #[error("the entry \"{path}\" has the unknown kind {kind}")]
+    BadEntryKind { path: String, kind: u8 },
+    #[error("the folder \"{path}\" says it has {count} entries, more than its FILE table can hold")]
+    TooManyChildren { path: String, count: u32 },
+    #[error("the folder \"{path}\" is more than {max} folders deep")]
+    TooDeep { path: String, max: usize },
+    #[error("the path \"{path}\" is longer than {max} bytes")]
+    PathTooLong { path: String, max: usize },
+    #[error("the file \"{path}\" ends at byte {end}, past the end of the .pak file at byte {len}")]
+    FileOutsidePak { path: String, end: u64, len: u64 },
 
-    FileTooLarge {
-        len: u32,
-        max: u32,
-    },
-    WrongSize {
-        len: u32,
-        got: usize,
-    },
-    Unpack(std::io::Error),
+    #[error("it has {len} bytes, more than the limit of {max} bytes that game_read opens")]
+    FileTooLarge { len: u32, max: u32 },
+    #[error(
+        "the FILE table says it has {len} bytes, but its content has {}",
+        content_size(*.len, *.got)
+    )]
+    WrongSize { len: u32, got: usize },
+    #[error("its compressed content does not unpack: {0}")]
+    Unpack(#[source] std::io::Error),
 
-    Io(std::io::Error),
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
 }
 
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::GamePathNotSet { found: None } => write!(
-                f,
-                "{GAME_SETTING} is not set. Set it to the game folder, the folder that holds \
-                 ArmaReforger.exe, for example \"D:\\SteamLibrary\\steamapps\\common\\Arma Reforger\" \
-                 or \"/mnt/d/SteamLibrary/steamapps/common/Arma Reforger\". Then restart Claude Code."
-            ),
-            Self::GamePathNotSet { found: Some(found) } => {
-                write!(f, "{GAME_SETTING} is not set. {found}")
-            }
-            Self::NoGamePaks {
-                value,
-                folder,
-                found,
-            } => {
-                write!(
-                    f,
-                    "{GAME_SETTING} is \"{value}\", but {} has no addons folder with .pak files. ",
-                    folder.display()
-                )?;
-                match found {
-                    Some(found) => write!(f, "{found}"),
-                    None => write!(
-                        f,
-                        "Set {GAME_SETTING} to the game folder, the folder that holds \
-                         ArmaReforger.exe and addons. Then restart Claude Code."
-                    ),
-                }
-            }
-            Self::Cancelled => write!(f, "The call was cancelled before the file lists were read."),
-            Self::ReaderStopped => write!(
-                f,
-                "The reader of the .pak files stopped with an error. Call the Tool again."
-            ),
-            Self::NotAPak => write!(f, "it does not start with a FORM PAC1 header"),
-            Self::ChunkOutsidePak { at } => {
-                write!(f, "the chunk at byte {at} goes past the end of the file")
-            }
-            Self::NoFileTable => write!(f, "it has no FILE table"),
-            Self::FileTableTooLarge { len, max } => {
-                write!(
-                    f,
-                    "its FILE table has {len} bytes, more than the limit of {max}"
-                )
-            }
-            Self::FileTableEnds => write!(f, "its FILE table ends in the middle of an entry"),
-            Self::RootNotAFolder => write!(f, "the first entry of its FILE table is not a folder"),
-            Self::BadEntryKind { path, kind } => {
-                write!(f, "the entry \"{path}\" has the unknown kind {kind}")
-            }
-            Self::TooManyChildren { path, count } => write!(
-                f,
-                "the folder \"{path}\" says it has {count} entries, more than its FILE table can hold"
-            ),
-            Self::TooDeep { path, max } => {
-                write!(f, "the folder \"{path}\" is more than {max} folders deep")
-            }
-            Self::PathTooLong { path, max } => {
-                write!(f, "the path \"{path}\" is longer than {max} bytes")
-            }
-            Self::FileOutsidePak { path, end, len } => write!(
-                f,
-                "the file \"{path}\" ends at byte {end}, past the end of the .pak file at byte {len}"
-            ),
-            Self::FileTooLarge { len, max } => write!(
-                f,
-                "it has {len} bytes, more than the limit of {max} bytes that game_read opens"
-            ),
-            Self::WrongSize { len, got } => write!(
-                f,
-                "the FILE table says it has {len} bytes, but its content has {}",
-                if *got > usize::try_from(*len).unwrap_or(usize::MAX) {
-                    "more".to_owned()
-                } else {
-                    got.to_string()
-                }
-            ),
-            Self::Unpack(err) => write!(f, "its compressed content does not unpack: {err}"),
-            Self::Io(err) => write!(f, "{err}"),
-        }
+fn game_path_not_set_hint(found: Option<&FoundGame>) -> String {
+    match found {
+        Some(found) => found_game_hint(found),
+        None => "Set it to the game folder, the folder that holds ArmaReforger.exe, for example \
+                 \"D:\\SteamLibrary\\steamapps\\common\\Arma Reforger\" or \
+                 \"/mnt/d/SteamLibrary/steamapps/common/Arma Reforger\". Then restart Claude Code."
+            .to_owned(),
     }
 }
 
-impl fmt::Display for FoundGame {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "Found the game at {}. Set {GAME_SETTING} to it, or ask the user to run the setup \
-             in a terminal: {}. Then restart Claude Code.",
-            self.folder.display(),
-            self.setup
-        )
+fn no_game_paks_hint(found: Option<&FoundGame>) -> String {
+    match found {
+        Some(found) => found_game_hint(found),
+        None => format!(
+            "Set {GAME_SETTING} to the game folder, the folder that holds ArmaReforger.exe and \
+             addons. Then restart Claude Code."
+        ),
     }
 }
 
-impl std::error::Error for Error {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Io(err) | Self::Unpack(err) => Some(err),
-            Self::GamePathNotSet { .. }
-            | Self::NoGamePaks { .. }
-            | Self::Cancelled
-            | Self::ReaderStopped
-            | Self::NotAPak
-            | Self::ChunkOutsidePak { .. }
-            | Self::NoFileTable
-            | Self::FileTableTooLarge { .. }
-            | Self::FileTableEnds
-            | Self::RootNotAFolder
-            | Self::BadEntryKind { .. }
-            | Self::TooManyChildren { .. }
-            | Self::TooDeep { .. }
-            | Self::PathTooLong { .. }
-            | Self::FileOutsidePak { .. }
-            | Self::FileTooLarge { .. }
-            | Self::WrongSize { .. } => None,
-        }
-    }
+fn found_game_hint(found: &FoundGame) -> String {
+    format!(
+        "Found the game at {}. Set {GAME_SETTING} to it, or ask the user to run the setup in a \
+         terminal: {}. Then restart Claude Code.",
+        found.folder.display(),
+        found.setup
+    )
 }
 
-impl From<std::io::Error> for Error {
-    fn from(err: std::io::Error) -> Self {
-        Self::Io(err)
+fn content_size(len: u32, got: usize) -> String {
+    if got > usize::try_from(len).unwrap_or(usize::MAX) {
+        "more".to_owned()
+    } else {
+        got.to_string()
     }
 }

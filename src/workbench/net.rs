@@ -59,7 +59,7 @@ pub(super) async fn call(
         }
         .into());
     }
-    let (status, payload) = wire::answer(&bytes)?;
+    let (status, payload) = wire::answer(&bytes).map_err(Garbled::Bytes)?;
     match status.as_str() {
         "Ok" => {}
         UNDEFINED_FUNC => return Ok(Answer::UndefinedFunc),
