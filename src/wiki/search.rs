@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 use super::pages::{Page, Pages};
 use super::sections::Section;
-use crate::server::Answer;
+use crate::mcp::Answer;
 
 const K1: f64 = 1.2;
 const B: f64 = 0.75;
@@ -316,7 +316,7 @@ fn snippet(page: &Page, section: &Section, query: &HashSet<String>) -> String {
 mod tests {
     use serde_json::json;
 
-    use crate::test_support::{self, Answer, TestClient};
+    use crate::mcp::test_support::{self, Answer, TestClient};
 
     #[tokio::test]
     async fn finds_server_config_near_the_top_for_server_config() {

@@ -3,9 +3,9 @@ use std::fs;
 use serde_json::json;
 
 use super::*;
+use crate::mcp::test_support::{self};
 use crate::steam::SteamSearch;
 use crate::steam::sample_steam::write_sample_steam;
-use crate::test_support::{self};
 
 #[tokio::test]
 async fn finds_the_script_of_a_class_by_a_part_of_its_name() {

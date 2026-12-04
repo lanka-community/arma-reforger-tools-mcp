@@ -12,7 +12,8 @@ use super::list::{ListInput, list};
 use super::read::{ReadInput, read};
 use super::settings::Settings;
 use super::{Error, Result};
-use crate::server::{Answer, answer, read_only_labels};
+use crate::mcp::{Answer, answer};
+use crate::server::read_only_labels;
 
 pub fn tools<S: Send + Sync + 'static>() -> ToolRouter<S> {
     router(Settings::from_env())

@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 use super::pages::{Page, Pages, Source};
 use super::sections::Section;
-use crate::server::Answer;
+use crate::mcp::Answer;
 
 #[derive(Deserialize, JsonSchema)]
 pub(super) struct ReadInput {
@@ -153,7 +153,7 @@ fn find_sections<'a>(page: &'a Page, wanted: &str) -> Result<Vec<&'a Section>, S
 mod tests {
     use serde_json::json;
 
-    use crate::test_support::{self, Answer, TestClient};
+    use crate::mcp::test_support::{self, Answer, TestClient};
 
     #[tokio::test]
     async fn returns_the_page_text_for_a_known_title() {

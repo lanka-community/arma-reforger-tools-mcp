@@ -4,7 +4,7 @@ description: Delete the code comments of one area of this repo, and keep what ea
 disable-model-invocation: true
 ---
 
-This repo has no code comments ("Comments" in `docs/agents/rust.md`). `lint/comment-ratchet.txt` lists each Rust file that still has some, with the number of comment lines. This skill takes one **area** to zero. The argument names the area: a Capability folder (`src/workbench`), `src/test_support`, `tests`, or an `xtask/src` folder. Without an argument, show the owner the areas with their sums from the ratchet file, and ask which one.
+This repo has no code comments ("Comments" in `docs/agents/rust.md`). `lint/comment-ratchet.txt` lists each Rust file that still has some, with the number of comment lines. This skill takes one **area** to zero. The argument names the area: a Capability folder (`src/workbench`), `src/mcp`, `tests`, or an `xtask/src` folder. Without an argument, show the owner the areas with their sums from the ratchet file, and ask which one.
 
 ## Steps
 

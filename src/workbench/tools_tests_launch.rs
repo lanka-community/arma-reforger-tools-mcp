@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use serde_json::json;
 
 use super::*;
-use crate::test_support::fake_workbench::{Reload, Reply, fake_workbench, free_port};
+use crate::mcp::test_support::fake_workbench::{Reload, Reply, fake_workbench, free_port};
 use crate::workbench::install::HANDLER_SCRIPT;
 use crate::workbench::launch::{FakeWindows, StartCommand};
 use crate::workbench::steam::{App, write_steam};

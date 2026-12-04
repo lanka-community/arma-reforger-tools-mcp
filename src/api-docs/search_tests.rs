@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use crate::test_support::{self, Answer, TestClient};
+use crate::mcp::test_support::{self, Answer, TestClient};
 
 #[tokio::test]
 async fn gives_a_class_with_its_parent_classes_and_methods_for_its_full_name() {

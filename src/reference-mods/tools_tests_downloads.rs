@@ -5,8 +5,10 @@ use std::time::Duration;
 use serde_json::json;
 
 use super::*;
-use crate::test_support::fake_workbench::{Reload, Reply, Workshop, fake_workbench, free_port};
-use crate::test_support::{self};
+use crate::mcp::test_support::fake_workbench::{
+    Reload, Reply, Workshop, fake_workbench, free_port,
+};
+use crate::mcp::test_support::{self};
 
 #[tokio::test]
 async fn reports_a_running_download_then_records_it_on_the_next_call_without_a_second_start() {
