@@ -1,8 +1,3 @@
-//! The outer layer of `reference_sync`: it reads the lists and the record, lists the `addons`
-//! folder, deletes folders, starts the downloads and waits for them through Workbench, and writes
-//! the record. The decisions are in
-//! `plan.rs`.
-
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::ErrorKind;
@@ -24,24 +19,18 @@ use crate::host_path::host_path;
 use crate::workbench::Bridge;
 use crate::workbench_documents::workbench_documents;
 
-/// The setting of the folder of the mod repos.
 pub(super) const MODS_SETTING: &str = "REFORGER_MODS_PATH";
 
-/// The list of Reference mods in the root of a mod repo.
 pub(super) const LIST_FILE: &str = "reference-mods.jsonl";
 
-/// The record of the mods that the Tool downloaded, in the `addons` folder. The dot keeps it from
-/// looking like a mod folder.
 const RECORD_FILE: &str = ".reference-mods.jsonl";
 
-/// The raw values of the settings, as the user wrote them. An empty value counts as not set.
 pub(super) struct Settings {
     pub(super) mods: Option<String>,
     pub(super) documents: Option<String>,
 }
 
 impl Settings {
-    /// Reads the settings from the environment of the server.
     pub(super) fn from_env() -> Self {
         let read = |name| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
         Self {
@@ -51,17 +40,13 @@ impl Settings {
     }
 }
 
-/// How long one call waits for its downloads.
 pub(super) struct Wait {
-    /// The time between two progress questions.
     pub(super) poll: Duration,
 
-    /// The longest wait of one call.
     pub(super) total: Duration,
 }
 
 impl Wait {
-    /// About every 2 seconds, up to 30 seconds in total.
     pub(super) fn workshop() -> Self {
         Self {
             poll: Duration::from_secs(2),
@@ -70,7 +55,6 @@ impl Wait {
     }
 }
 
-/// Makes the `addons` folder match the lists, and returns the text of the answer.
 pub(super) async fn sync(
     settings: &Settings,
     bridge: &Bridge,
@@ -87,7 +71,6 @@ pub(super) async fn sync(
         mut record,
     } = blocking(move || clean(mods.as_deref(), documents.as_deref(), &clean_cancel)).await?;
 
-    // The state of each Reference mod that is final before the wait.
     let mut states: Vec<Option<State>> = Vec::new();
     let mut known: BTreeMap<usize, Known> = BTreeMap::new();
     let mut started_any = false;
@@ -156,25 +139,16 @@ pub(super) async fn sync(
     Ok(answer(&lines))
 }
 
-// region:    --- Support
-
-/// What `clean` did and what the downloads need.
 struct Cleaned {
-    /// The Reference mods of the plan.
     reference: Vec<Planned>,
 
-    /// The lines of the mods that the call deleted or could not delete.
     deleted: Vec<Line>,
 
     addons: PathBuf,
 
-    /// The record after the deletes.
     record: Vec<Recorded>,
 }
 
-/// Reads the settings, the lists, and the record, makes the plan, deletes, and writes the record.
-/// It checks `cancel` before each list and each delete. After a cancel, the record names only the
-/// folders that are still on disk.
 fn clean(
     mods: Option<&str>,
     documents: Option<&str>,
@@ -229,29 +203,20 @@ fn clean(
     })
 }
 
-/// What the call knows about one download.
 enum Known {
-    /// The answer of the Handler script.
     Answer(Progress),
 
-    /// Workbench gave no answer. The reason is the message of the bridge.
     NoAnswer { reason: String },
 }
 
-/// What the call does first with a Reference mod.
 enum Step {
     Present,
 
-    /// Start its download.
     Start,
 
-    /// Wait for its download, which Workbench knows.
     Known(Known),
 }
 
-/// The first step for `planned`. For a started download, it asks Workbench for the progress
-/// first: when Workbench does not know the download, a folder on disk makes it complete with
-/// version and license "unknown", and no folder makes it start again.
 async fn first_step(bridge: &Bridge, wait: &Wait, deadline: Instant, planned: &Planned) -> Step {
     let folder = match &planned.action {
         Action::Present { .. } => return Step::Present,
@@ -278,8 +243,6 @@ async fn first_step(bridge: &Bridge, wait: &Wait, deadline: Instant, planned: &P
     }
 }
 
-/// Asks Workbench for the progress of the download of `id`. `None`: Workbench gave no answer
-/// before `deadline`, so the question stopped.
 async fn ask(bridge: &Bridge, id: &ModId, deadline: Instant) -> Option<Known> {
     let call = bridge.call("reference_progress", id_param(id));
     let known = match tokio::time::timeout_at(deadline, call).await.ok()? {
@@ -291,9 +254,6 @@ async fn ask(bridge: &Bridge, id: &ModId, deadline: Instant) -> Option<Known> {
     Some(known)
 }
 
-/// Asks for the progress of each running download in `known` about every `wait.poll`, until each
-/// one ends, or until `deadline`. It starts no progress question after `deadline`, and it stops a
-/// question that has no answer at `deadline`. Keeps the last progress of each in `known`.
 async fn wait_for(
     bridge: &Bridge,
     wait: &Wait,
@@ -309,7 +269,6 @@ async fn wait_for(
             let Some(planned) = reference.get(index) else {
                 continue;
             };
-            // At the deadline, the download keeps its last progress.
             let Some(answer) = ask(bridge, &planned.listed.id, deadline).await else {
                 return;
             };
@@ -325,10 +284,6 @@ async fn wait_for(
     }
 }
 
-/// Puts the end of each download in `known` into `record`, and writes the record when it changed.
-/// A complete download whose folder is in `addons` becomes a downloaded line. A complete download
-/// with no folder and a failed download lose their started line. A running download, and one that
-/// Workbench did not answer for, keep it. Returns the license name and the state of each.
 fn settle(
     addons: &Path,
     mut record: Vec<Recorded>,
@@ -396,7 +351,6 @@ fn settle(
     Ok(settled)
 }
 
-/// Runs the file work `work` away from the thread of the server.
 async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T> + Send + 'static,
 ) -> Result<T> {
@@ -405,15 +359,12 @@ async fn blocking<T: Send + 'static>(
         .map_err(|_| Error::Stopped)?
 }
 
-/// The parameter `id` of the two Handler actions.
 fn id_param(id: &ModId) -> Map<String, Value> {
     let mut params = Map::new();
     params.insert("id".to_owned(), Value::from(id.to_string()));
     params
 }
 
-/// The Reference mods of the lists in each direct subfolder of `mods`, in folder order. It checks
-/// `cancel` before each list.
 fn read_lists(mods: &Path, cancel: &CancellationToken) -> Result<Vec<Listed>> {
     let mut repos: Vec<PathBuf> = fs::read_dir(mods)
         .map_err(|err| Error::ReadFailed {
@@ -447,7 +398,6 @@ fn read_lists(mods: &Path, cancel: &CancellationToken) -> Result<Vec<Listed>> {
     Ok(lists)
 }
 
-/// The record in `file`. No file: an empty record.
 fn read_record(file: &Path) -> Result<Vec<Recorded>> {
     let text = match fs::read_to_string(file) {
         Ok(text) => text,
@@ -466,7 +416,6 @@ fn read_record(file: &Path) -> Result<Vec<Recorded>> {
     })
 }
 
-/// The names of the folders in `addons`. No `addons` folder: no names.
 fn folder_names(addons: &Path) -> Result<Vec<String>> {
     let entries = match fs::read_dir(addons) {
         Ok(entries) => entries,
@@ -489,8 +438,6 @@ fn folder_names(addons: &Path) -> Result<Vec<String>> {
         .collect())
 }
 
-/// Deletes the mod folder `folder`. A folder that is gone counts as deleted. A link or a file in
-/// its place stays.
 fn delete(folder: &Path) -> State {
     match fs::symlink_metadata(folder) {
         Err(err) if err.kind() == ErrorKind::NotFound => State::Deleted,
@@ -512,7 +459,6 @@ fn delete(folder: &Path) -> State {
     }
 }
 
-/// Writes the record to `file` through a temp file and a rename.
 fn write_record(file: &Path, record: &[Recorded]) -> Result<()> {
     let temp = file.with_extension("jsonl.tmp");
     fs::write(&temp, record_text(record))
@@ -532,10 +478,6 @@ fn line(listed: &Listed, license: String, state: State) -> Line {
     }
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use tempfile::TempDir;
@@ -544,7 +486,6 @@ mod tests {
 
     #[test]
     fn deletes_nothing_after_a_cancel() {
-        // -- Setup & Fixtures
         let mods = TempDir::new().unwrap();
         let documents = TempDir::new().unwrap();
         let addons = documents.path().join("addons");
@@ -556,10 +497,8 @@ mod tests {
         let cancel = CancellationToken::new();
         cancel.cancel();
 
-        // -- Exec
         let result = clean(mods.path().to_str(), documents.path().to_str(), &cancel);
 
-        // -- Check
         assert!(matches!(result, Err(Error::Cancelled)));
         assert!(folder.is_dir());
         assert_eq!(
@@ -568,5 +507,3 @@ mod tests {
         );
     }
 }
-
-// endregion: --- Tests

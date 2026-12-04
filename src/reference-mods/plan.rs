@@ -1,6 +1,3 @@
-//! The pure logic of `reference_sync`: the parse of a list line and of the record, the plan, and
-//! the text of the answer. It reads no files and makes no calls.
-
 use std::fmt::{self, Write as _};
 
 use serde::{Deserialize, Serialize};
@@ -9,22 +6,17 @@ use serde_json::{Map, Value};
 use super::error::BadLine;
 use crate::mod_folder::ModFolder;
 
-/// The license name of a mod that is not in the record.
 const UNKNOWN_LICENSE: &str = "unknown";
 
-/// The Workshop ID of a mod: 16 hex digits, kept in capital letters, so IDs compare without
-/// regard to capital letters.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct ModId(String);
 
 impl ModId {
-    /// The ID in `raw`, or `None` when `raw` is not 16 hex digits.
     pub(super) fn parse(raw: &str) -> Option<Self> {
         (raw.len() == 16 && raw.bytes().all(|b| b.is_ascii_hexdigit()))
             .then(|| Self(raw.to_ascii_uppercase()))
     }
 
-    /// Whether the folder `folder` in `addons` is this mod: its name is `<Name>_<ID>`.
     fn names(&self, folder: &str) -> bool {
         ModFolder::parse(folder).is_some_and(|parts| parts.is(&self.0))
     }
@@ -36,22 +28,20 @@ impl fmt::Display for ModId {
     }
 }
 
-/// One line of a list: a Reference mod.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Listed {
     pub(super) id: ModId,
     pub(super) name: String,
 }
 
-/// One line of the record: a mod that the Tool asked Workbench to download. The record has at
-/// most one line for each ID.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "state", rename_all = "lowercase", deny_unknown_fields)]
 pub(super) enum Recorded {
-    /// Workbench accepted the start, and the Tool has not seen the download end.
-    Started { id: String, name: String },
+    Started {
+        id: String,
+        name: String,
+    },
 
-    /// The download is complete, and its folder `<Name>_<ID>` was on disk.
     Downloaded {
         id: String,
         folder: String,
@@ -67,8 +57,6 @@ impl Recorded {
         }
     }
 
-    /// The mod name: the name in the list for a started download, the name in the folder
-    /// `<Name>_<ID>` for a downloaded mod.
     pub(super) fn name(&self) -> &str {
         match self {
             Self::Started { name, .. } => name,
@@ -78,7 +66,6 @@ impl Recorded {
         }
     }
 
-    /// The license name, or "unknown" for a started download.
     pub(super) fn license(&self) -> &str {
         match self {
             Self::Started { .. } => UNKNOWN_LICENSE,
@@ -87,49 +74,35 @@ impl Recorded {
     }
 }
 
-/// What one call does.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Plan {
-    /// Each Reference mod once, in the order of the lists.
     pub(super) reference: Vec<Planned>,
 
-    /// The mods in the record that no list has.
     pub(super) delete: Vec<Delete>,
 }
 
-/// A Reference mod and what the call does with it.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Planned {
     pub(super) listed: Listed,
     pub(super) action: Action,
 }
 
-/// What the call does with a Reference mod.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Action {
-    /// It is on disk and has no started download. The license name comes from the record, or is
-    /// "unknown" when the record has no line for it (the user downloaded it by hand).
     Present { license: String },
 
-    /// It is not on disk and has no started download: start one.
     Download,
 
-    /// The record has a started download: ask Workbench for its progress. `folder`: its folder
-    /// `<Name>_<ID>` on disk, if one is there.
     Follow { folder: Option<String> },
 }
 
-/// A mod in the record that no list has.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Delete {
     pub(super) entry: Recorded,
 
-    /// The folder to delete. `None`: a started download has no folder on disk, so the call only
-    /// removes its line.
     pub(super) folder: Option<String>,
 }
 
-/// One line of the answer.
 pub(super) struct Line {
     pub(super) name: String,
     pub(super) id: String,
@@ -137,7 +110,6 @@ pub(super) struct Line {
     pub(super) state: State,
 }
 
-/// The state of one mod after the call.
 pub(super) enum State {
     Present,
     Downloaded,
@@ -146,27 +118,15 @@ pub(super) enum State {
     Failed { reason: String },
 }
 
-/// The progress of one download, as the Handler script answers `reference_progress`.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Progress {
-    /// The download runs. The search on the Workshop counts as 0 percent. The percent is a whole
-    /// number from 0 to 100.
-    Running {
-        percent: u8,
-    },
-    Complete {
-        version: String,
-        license: String,
-    },
-    Failed {
-        reason: String,
-    },
+    Running { percent: u8 },
+    Complete { version: String, license: String },
+    Failed { reason: String },
 
-    /// Workbench started no download of this ID since it loaded the scripts.
     Unknown,
 }
 
-/// The fields of a list line, before the check of their values.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawLine {
@@ -174,7 +134,6 @@ struct RawLine {
     name: String,
 }
 
-/// The Reference mod on one list line. `Ok(None)`: the line is empty.
 pub(super) fn parse_line(line: &str) -> Result<Option<Listed>, BadLine> {
     if line.trim().is_empty() {
         return Ok(None);
@@ -189,10 +148,6 @@ pub(super) fn parse_line(line: &str) -> Result<Option<Listed>, BadLine> {
     Ok(Some(Listed { id, name: raw.name }))
 }
 
-/// The mods in the record text. A record line is valid when it has the fields of its state and an
-/// ID of 16 hex digits. A started line has a name that is not empty. A downloaded line has a folder
-/// `<Name>_<ID>` with no path in it. `Err`: the number and the reason of the first line that is not
-/// valid.
 pub(super) fn parse_record(text: &str) -> Result<Vec<Recorded>, (usize, BadLine)> {
     let mut record = Vec::new();
     for (index, line) in text.lines().enumerate() {
@@ -205,10 +160,8 @@ pub(super) fn parse_record(text: &str) -> Result<Vec<Recorded>, (usize, BadLine)
     Ok(record)
 }
 
-/// The text of the record file.
 pub(super) fn record_text(record: &[Recorded]) -> String {
     record.iter().fold(String::new(), |mut text, entry| {
-        // An enum of strings always serializes.
         if let Ok(line) = serde_json::to_string(entry) {
             text.push_str(&line);
             text.push('\n');
@@ -217,7 +170,6 @@ pub(super) fn record_text(record: &[Recorded]) -> String {
     })
 }
 
-/// The plan from the Reference mods of all lists, the record, and the folder names in `addons`.
 pub(super) fn plan(lists: &[Listed], record: &[Recorded], folders: &[String]) -> Plan {
     let mut reference: Vec<Planned> = Vec::new();
     for listed in lists {
@@ -258,7 +210,6 @@ pub(super) fn plan(lists: &[Listed], record: &[Recorded], folders: &[String]) ->
     Plan { reference, delete }
 }
 
-/// The text of the answer: one line for each mod.
 pub(super) fn answer(lines: &[Line]) -> String {
     if lines.is_empty() {
         return "No list has a Reference mod, and the record has no mod to delete.".to_owned();
@@ -288,8 +239,6 @@ pub(super) fn answer(lines: &[Line]) -> String {
     text
 }
 
-/// The progress in the answer of the Handler script to `reference_progress`. The mod version is
-/// in `mod_version`, because the bridge uses `version` for the version of the Handler script.
 pub(super) fn parse_progress(answer: &Map<String, Value>) -> Progress {
     let text = |field| {
         answer
@@ -327,29 +276,22 @@ pub(super) fn parse_progress(answer: &Map<String, Value>) -> Progress {
     }
 }
 
-/// The folder of the mod `id` in `folders`: the name `<Name>_<ID>`.
 pub(super) fn folder_of<'a>(id: &ModId, folders: &'a [String]) -> Option<&'a String> {
     folders.iter().find(|folder| id.names(folder))
 }
 
-/// The license name of a mod that is not in the record. A mod that Workbench forgot has it as its
-/// version too.
 pub(super) fn unknown_license() -> String {
     UNKNOWN_LICENSE.to_owned()
 }
 
-/// Puts `entry` into `record` in place of the line of its ID.
 pub(super) fn set(record: &mut Vec<Recorded>, entry: Recorded) {
     record.retain(|kept| !kept.id().eq_ignore_ascii_case(entry.id()));
     record.push(entry);
 }
 
-/// Removes the started line of `id`. A downloaded line stays.
 pub(super) fn remove_started(record: &mut Vec<Recorded>, id: &ModId) {
     record.retain(|kept| !(matches!(kept, Recorded::Started { .. }) && same_id(id, kept.id())));
 }
-
-// region:    --- Support
 
 fn parse_record_line(line: &str) -> Result<Recorded, BadLine> {
     let entry: Recorded = serde_json::from_str(line).map_err(|err| BadLine::NotJson {
@@ -379,17 +321,12 @@ fn same_id(id: &ModId, raw: &str) -> bool {
     id.0.eq_ignore_ascii_case(raw)
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn plans_delete_download_present_and_follow() {
-        // -- Setup & Fixtures
         let listed = |id: &str, name: &str| Listed {
             id: ModId::parse(id).unwrap(),
             name: name.to_owned(),
@@ -429,10 +366,8 @@ mod tests {
             "saves".to_owned(),
         ];
 
-        // -- Exec
         let plan = plan(&lists, &record, &folders);
 
-        // -- Check
         let planned = |listed, action| Planned { listed, action };
         assert_eq!(
             plan,
@@ -485,7 +420,6 @@ mod tests {
 
     #[test]
     fn reads_back_the_record_that_it_writes() {
-        // -- Setup & Fixtures
         let record = vec![
             Recorded::Started {
                 id: "6A09759015FFDA26".to_owned(),
@@ -499,10 +433,8 @@ mod tests {
             },
         ];
 
-        // -- Exec
         let text = record_text(&record);
 
-        // -- Check
         assert_eq!(
             text,
             "{\"state\":\"started\",\"id\":\"6A09759015FFDA26\",\"name\":\"S3C_CameraFix\"}\n\
@@ -514,14 +446,10 @@ mod tests {
 
     #[test]
     fn refuses_a_record_folder_with_a_path_in_it() {
-        // -- Exec
         let result = parse_record(
             r#"{"state":"downloaded","id":"5965770215E93269","folder":"../x_5965770215E93269","version":"1","license":"MIT"}"#,
         );
 
-        // -- Check
         assert!(matches!(result, Err((1, BadLine::BadFolder { .. }))));
     }
 }
-
-// endregion: --- Tests
