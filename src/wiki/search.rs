@@ -21,11 +21,15 @@ const SNIPPET_CHARS: usize = 200;
 
 #[derive(Deserialize, JsonSchema)]
 pub(super) struct SearchInput {
-    /// Words to search for, for example "server config" or "faction spawn points"
+    #[schemars(
+        description = "Words to search for, for example \"server config\" or \"faction spawn points\""
+    )]
     #[schemars(length(min = 1))]
     query: String,
 
-    /// How many pages to return, from 1 to 10, for example 3. The default is 5.
+    #[schemars(
+        description = "How many pages to return, from 1 to 10, for example 3. The default is 5."
+    )]
     #[schemars(range(min = 1, max = 10))]
     limit: Option<usize>,
 }

@@ -13,22 +13,29 @@ const MAX_LIMIT: usize = 50;
 
 #[derive(Deserialize, JsonSchema)]
 pub(super) struct SearchInput {
-    /// The full name or a part of the name of a class or a method, for example `SCR_BaseGameMode`,
-    /// `GetFocusFOVScale`, or `CharacterCamera`. Give more names with spaces between them.
+    #[schemars(
+        description = "The full name or a part of the name of a class or a method, for example \
+                       `SCR_BaseGameMode`, `GetFocusFOVScale`, or `CharacterCamera`. Give more names with \
+                       spaces between them."
+    )]
     #[schemars(length(min = 1))]
     query: String,
 
-    /// How many results to list, from 1 to 50, for example 20. The default is 10. A class page for
-    /// a full class name does not count.
+    #[schemars(
+        description = "How many results to list, from 1 to 50, for example 20. The default is 10. A class page \
+                       for a full class name does not count."
+    )]
     #[schemars(range(min = 1, max = 50))]
     limit: Option<usize>,
 
-    /// Search only classes or only methods: "class" or "method". Leave it out to search both.
+    #[schemars(
+        description = "Search only classes or only methods: \"class\" or \"method\". Leave it out to search \
+                       both."
+    )]
     #[serde(rename = "type")]
     kind: Option<Kind>,
 }
 
-/// Classes come before methods in a list.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub(super) enum Kind {

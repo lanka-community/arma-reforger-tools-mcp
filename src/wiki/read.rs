@@ -11,12 +11,16 @@ use crate::server::Answer;
 
 #[derive(Deserialize, JsonSchema)]
 pub(super) struct ReadInput {
-    /// Title of the wiki page, for example "Arma Reforger:Mod Project Setup"
+    #[schemars(
+        description = "Title of the wiki page, for example \"Arma Reforger:Mod Project Setup\""
+    )]
     #[schemars(length(min = 1))]
     title: String,
 
-    /// Only this Section of the page: a heading name, for example "mods", or a path of headings,
-    /// for example "game > password". Leave it out to read the whole page.
+    #[schemars(
+        description = "Only this Section of the page: a heading name, for example \"mods\", or a path of \
+                       headings, for example \"game > password\". Leave it out to read the whole page."
+    )]
     section: Option<String>,
 }
 

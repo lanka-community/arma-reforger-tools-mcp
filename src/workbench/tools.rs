@@ -19,22 +19,24 @@ use super::settings::Settings;
 use super::{Error, Result};
 use crate::server::{Answer, answer, no_inputs};
 
-/// The input of `workbench_launch`.
 #[derive(Deserialize, JsonSchema)]
 pub(super) struct LaunchInput {
-    /// The mod to open: its name in the project list of Workbench, for example `TrainingRange`.
-    /// Leave it out when the user has one mod, or to open the Workbench launcher when the user
-    /// has none.
+    #[schemars(
+        description = "The mod to open: its name in the project list of Workbench, for example `TrainingRange`. \
+                       Leave it out when the user has one mod, or to open the Workbench launcher when the user \
+                       has none."
+    )]
     #[serde(rename = "mod")]
     #[schemars(rename = "mod")]
     wanted: Option<String>,
 }
 
-/// The input of `workbench_cleanup`.
 #[derive(Deserialize, JsonSchema)]
 pub(super) struct CleanupInput {
-    /// The mod to clean up: its name in the project list of Workbench, for example
-    /// `TrainingRange`.
+    #[schemars(
+        description = "The mod to clean up: its name in the project list of Workbench, for example \
+                       `TrainingRange`."
+    )]
     #[serde(rename = "mod")]
     #[schemars(rename = "mod")]
     wanted: String,
