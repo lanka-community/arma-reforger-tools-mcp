@@ -1,19 +1,15 @@
 use std::fs;
 use std::path::PathBuf;
 
-use tokio::net::TcpListener;
-
 use super::*;
-use crate::mcp::test_support::fake_workbench::{Reload, Reply, fake_workbench};
+use crate::mcp::test_support::fake_workbench::{Reload, Reply, fake_workbench, free_port};
 use crate::workbench::install::HANDLER_SCRIPT;
 use crate::workbench::settings::Port;
 use crate::workbench::wire::push_string;
 
 #[tokio::test]
 async fn says_workbench_is_not_running_when_nothing_answers() {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let port = listener.local_addr().unwrap().port();
-    drop(listener);
+    let port = free_port().await;
     let setup = Setup::new();
 
     let answer = setup.status(port).await;
@@ -135,11 +131,7 @@ async fn says_what_to_check_when_the_reload_does_not_load_the_handler() {
 #[tokio::test]
 async fn gives_the_version_and_the_open_mod_when_the_handler_is_loaded() {
     let setup = Setup::new();
-    let port = fake_workbench(Reply::workbench(
-        Some(env!("CARGO_PKG_VERSION")),
-        Reload::Loads,
-    ))
-    .await;
+    let port = fake_workbench(Reply::ready()).await;
 
     let answer = setup.status(port).await;
 
@@ -161,14 +153,7 @@ async fn picks_the_loaded_mod_that_needs_the_other_loaded_mod() {
         ("Lobby", "2222222222222222", &[]),
         ("Mission", "3333333333333333", &["2222222222222222"]),
     ]);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads).loading(&[
-            "ArmaReforger",
-            "Lobby",
-            "Mission",
-        ]),
-    )
-    .await;
+    let port = fake_workbench(Reply::ready().loading(&["ArmaReforger", "Lobby", "Mission"])).await;
 
     let answer = setup.status(port).await;
 
