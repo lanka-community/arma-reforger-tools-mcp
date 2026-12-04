@@ -1,5 +1,3 @@
-//! The MCP server: one Tool router with the Tools of every Capability.
-
 use std::fmt::Display;
 use std::sync::Arc;
 
@@ -17,8 +15,6 @@ use rmcp::{
 
 use crate::{answer_size, api_docs, game_files, guid, reference_mods, wiki, workbench};
 
-/// The Server guide: Claude Code reads it once when a session starts. It names every Tool in
-/// backticks, and a test in `tests/server.rs` checks that each name is a served Tool.
 const SERVER_GUIDE: &str =
     "Arma Reforger modding help. The script API, the wiki, and the game's own \
 files are on this computer, so these Tools answer fast and need no internet.
@@ -78,15 +74,12 @@ impl Server {
 )]
 #[tool_handler(router = self.tools)]
 impl ServerHandler for Server {
-    /// The server's name, its Tools, and the Server guide.
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("reforger", env!("CARGO_PKG_VERSION")))
             .with_instructions(SERVER_GUIDE)
     }
 
-    /// Runs one Tool call and cuts a long answer. When Claude cancels the call, the Tool stops at
-    /// its next `await`.
     async fn call_tool(
         &self,
         request: CallToolRequestParams,
@@ -105,7 +98,6 @@ impl ServerHandler for Server {
     }
 }
 
-/// Serves the Tools of every Capability over stdio until Claude Code closes the connection.
 pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let server = Server::new(
         wiki::tools()?
@@ -119,14 +111,9 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// The text of a Tool answer, or the hint of an error answer for a wrong input from Claude.
-// Reason: a hint is a text for Claude, not a Rust error (docs/agents/rust.md, Errors).
 // ast-grep-ignore: string-error
 pub type Answer = Result<String, String>;
 
-/// Turns the result of a Tool into its answer. `Ok` gives a normal answer with the text. `Err`
-/// gives an error answer with the `Display` text of the error, which is the hint for Claude.
-/// Every Tool answer comes from here, and the `tool-answer` check of ast-grep stops other ways.
 pub fn answer<T: Into<String>, E: Display>(result: Result<T, E>) -> CallToolResult {
     match result {
         Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
@@ -134,16 +121,12 @@ pub fn answer<T: Into<String>, E: Display>(result: Result<T, E>) -> CallToolResu
     }
 }
 
-/// The input schema of a Tool with no inputs. MCP needs `"type": "object"`, and a client drops a
-/// Tool whose schema does not have it.
 pub fn no_inputs() -> Arc<JsonObject> {
     let mut schema = JsonObject::new();
     schema.insert("type".to_owned(), "object".into());
     Arc::new(schema)
 }
 
-/// The Tool labels of a Tool that only reads files on this computer: it changes nothing, a second
-/// call gives the same answer, and it does not use the internet.
 pub fn read_only_labels() -> ToolAnnotations {
     ToolAnnotations::new()
         .read_only(true)
@@ -152,19 +135,12 @@ pub fn read_only_labels() -> ToolAnnotations {
         .open_world(false)
 }
 
-// region:    --- Support
-
-/// Cuts a long answer. A task or a request for input has no answer text yet, so it stays as it is.
 fn cut_answer(response: CallToolResponse) -> CallToolResponse {
     match response {
         CallToolResponse::Complete(answer) => CallToolResponse::Complete(answer_size::cut(answer)),
         other => other,
     }
 }
-
-// endregion: --- Support
-
-// region:    --- Tests
 
 #[cfg(test)]
 mod tests {
@@ -180,7 +156,6 @@ mod tests {
 
     #[tokio::test]
     async fn stops_a_tool_when_claude_cancels_the_call() {
-        // -- Setup & Fixtures
         let started = Arc::new(Notify::new());
         let stopped = Arc::new(Notify::new());
         let client = test_support::connect(wait_forever_tool(&started, &stopped)).await;
@@ -188,7 +163,6 @@ mod tests {
             CallToolRequestParams::new("wait_forever"),
         ));
 
-        // -- Exec
         let call = client
             .send_cancellable_request(request, PeerRequestOptions::no_options())
             .await
@@ -198,15 +172,11 @@ mod tests {
             .await
             .unwrap();
 
-        // -- Check
         tokio::time::timeout(Duration::from_secs(5), stopped.notified())
             .await
             .expect("the Tool still runs 5 seconds after the cancel");
     }
 
-    // -- Test Support
-
-    /// A Tool that never ends. It signals `started` when it runs and `stopped` when it is dropped.
     fn wait_forever_tool(started: &Arc<Notify>, stopped: &Arc<Notify>) -> ToolRouter<Server> {
         let tool = Tool::new("wait_forever", "Waits until it is cancelled.", Map::new());
         let (started, stopped) = (Arc::clone(started), Arc::clone(stopped));
@@ -228,5 +198,3 @@ mod tests {
         }
     }
 }
-
-// endregion: --- Tests

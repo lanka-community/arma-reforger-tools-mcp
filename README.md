@@ -39,7 +39,7 @@ claude plugin install reforger@reforger-local
 | `reference_sync`   | Downloads the Reference mods that your mod repos list, and deletes the ones it downloaded that no list has.    |
 | `guid_generate`    | Makes a new random GUID for the `.gproj` file of a new mod: 16 hex characters in upper case.                   |
 
-`game_find`, `game_read`, `game_list`, the Workbench tools, and `reference_sync` need settings. Their READMEs list them: [`src/game-files/README.md`](src/game-files/README.md), [`src/workbench/README.md`](src/workbench/README.md), and [`src/reference-mods/README.md`](src/reference-mods/README.md).
+`game_find`, `game_read`, `game_list`, the Workbench tools, and `reference_sync` need settings. To find the game folder and the folder of the downloaded mods through Steam and write them to `~/.claude/settings.json`, run `target/release/reforger setup` in a terminal in the plugin folder. It shows what it found and writes only after you type `y`. Their READMEs list them: [`src/game-files/README.md`](src/game-files/README.md), [`src/workbench/README.md`](src/workbench/README.md), and [`src/reference-mods/README.md`](src/reference-mods/README.md).
 
 ## Skills
 
@@ -60,14 +60,15 @@ cargo xtask tool-choice  # check that Claude calls the right Tool (needs a Claud
 
 ```sh
 cargo fmt --check
-ast-grep test -c lint/ast-grep/sgconfig.yml --skip-snapshot-tests
+ast-grep test -c lint/ast-grep/sgconfig.yml --skip-snapshot-tests --include-off
 ast-grep scan -c lint/ast-grep/sgconfig.yml src
+cargo xtask comments
 cargo clippy --workspace --all-targets -- -D warnings
 cargo nextest run --workspace --profile ci
 cargo deny --workspace check
 ```
 
-The checks need `ast-grep`, `cargo-deny`, and `cargo-nextest`. Install them with `cargo install --locked ast-grep cargo-deny cargo-nextest`. `cargo-nextest` runs the tests. Its settings are in [`.config/nextest.toml`](.config/nextest.toml). `ast-grep` stops a `String` used as an error. Its rule is in [`lint/ast-grep/`](lint/ast-grep/).
+The checks need `ast-grep`, `cargo-deny`, and `cargo-nextest`. Install them with `cargo install --locked ast-grep cargo-deny cargo-nextest`. `cargo-nextest` runs the tests. Its settings are in [`.config/nextest.toml`](.config/nextest.toml). `ast-grep` stops a `String` used as an error. Its rules are in [`lint/ast-grep/`](lint/ast-grep/). `cargo xtask comments` stops new code comments (see "Comments" in [`docs/agents/rust.md`](docs/agents/rust.md)).
 
 `cargo xtask tool-choice` asks Claude Code (Haiku) each question in [`tests/tool-choice/cases.jsonl`](tests/tool-choice/cases.jsonl) 3 times, blocks the Tool call, and checks that the first call uses the expected Tool and inputs. At least 90 % must pass. CI does not run it, because it needs a Claude Code login and costs model use: about $0.02 for one run.
 

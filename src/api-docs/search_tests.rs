@@ -4,18 +4,14 @@ use crate::test_support::{self, Answer, TestClient};
 
 #[tokio::test]
 async fn gives_a_class_with_its_parent_classes_and_methods_for_its_full_name() {
-    // -- Setup & Fixtures
     let client = connect().await;
 
-    // -- Exec
     let answer = search(
         &client,
         json!({ "query": "SCR_CharacterCameraHandlerComponent" }),
     )
     .await;
 
-    // -- Check
-    // From the class page in the Arma Reforger script API docs.
     assert!(!answer.is_error);
     assert!(
         answer
@@ -40,10 +36,7 @@ async fn gives_a_class_with_its_parent_classes_and_methods_for_its_full_name() {
 
 #[tokio::test]
 async fn finds_the_expected_class_or_method_in_the_first_10_results_for_real_searches() {
-    // -- Setup & Fixtures
-    // Searches that Claude sent to the old server, with the class page ("## Name") or the
-    // result ("Class.Method (method)") that answers them in classes.jsonl.
-    let cases: [(&str, Option<&str>, &[&str]); 12] = [
+    let searches_claude_sent_to_the_old_server: [(&str, Option<&str>, &[&str]); 12] = [
         ("SCR_BaseGameMode", None, &["## SCR_BaseGameMode\n"]),
         (
             "SCR_GroupsManagerComponent",
@@ -105,9 +98,8 @@ async fn finds_the_expected_class_or_method_in_the_first_10_results_for_real_sea
     ];
     let client = connect().await;
 
-    // -- Exec
     let mut misses = Vec::new();
-    for (query, kind, expected) in cases {
+    for (query, kind, expected) in searches_claude_sent_to_the_old_server {
         let mut arguments = json!({ "query": query });
         if let Some(kind) = kind {
             arguments["type"] = json!(kind);
@@ -120,20 +112,15 @@ async fn finds_the_expected_class_or_method_in_the_first_10_results_for_real_sea
         }
     }
 
-    // -- Check
     assert!(misses.is_empty(), "{}", misses.join("\n\n"));
 }
 
 #[tokio::test]
 async fn gives_a_method_with_the_class_that_owns_it_for_its_full_name() {
-    // -- Setup & Fixtures
     let client = connect().await;
 
-    // -- Exec
     let answer = search(&client, json!({ "query": "GetFocusFOVScale" })).await;
 
-    // -- Check
-    // From the PlayerCamera page in the Enfusion script API docs.
     assert!(!answer.is_error);
     assert!(
         answer
@@ -154,8 +141,6 @@ async fn gives_a_method_with_the_class_that_owns_it_for_its_full_name() {
 #[tokio::test]
 async fn gives_every_class_whose_name_has_a_part_of_a_name_with_the_names_that_start_with_it_first()
 {
-    // -- Setup & Fixtures
-    // The 28 class names in classes.jsonl that have "CharacterCamera" in them.
     let starts_with = [
         "CharacterCamera1stPerson",
         "CharacterCamera1stPersonBoneTransform",
@@ -190,10 +175,8 @@ async fn gives_every_class_whose_name_has_a_part_of_a_name_with_the_names_that_s
     ];
     let client = connect().await;
 
-    // -- Exec
     let answer = search(&client, json!({ "query": "CharacterCamera", "limit": 50 })).await;
 
-    // -- Check
     let classes: Vec<String> = results(&answer)
         .into_iter()
         .filter(|(_, kind)| kind == "class")
@@ -217,14 +200,10 @@ async fn gives_every_class_whose_name_has_a_part_of_a_name_with_the_names_that_s
 
 #[tokio::test]
 async fn cuts_a_long_list_at_the_limit_and_says_how_to_narrow_the_search() {
-    // -- Setup & Fixtures
     let client = connect().await;
 
-    // -- Exec
     let answer = search(&client, json!({ "query": "CharacterCamera" })).await;
 
-    // -- Check
-    // Counted in classes.jsonl: 28 class names and 22 method names have "charactercamera" in them.
     assert_eq!(results(&answer).len(), 10);
     assert!(
         answer.text.starts_with(
@@ -239,10 +218,8 @@ async fn cuts_a_long_list_at_the_limit_and_says_how_to_narrow_the_search() {
 
 #[tokio::test]
 async fn gives_only_classes_or_only_methods_for_that_type() {
-    // -- Setup & Fixtures
     let client = connect().await;
 
-    // -- Exec
     let classes = search(
         &client,
         json!({ "query": "CharacterCamera", "type": "class", "limit": 50 }),
@@ -254,7 +231,6 @@ async fn gives_only_classes_or_only_methods_for_that_type() {
     )
     .await;
 
-    // -- Check
     let kinds = |answer: &Answer| -> Vec<String> {
         results(answer).into_iter().map(|(_, kind)| kind).collect()
     };
@@ -264,16 +240,13 @@ async fn gives_only_classes_or_only_methods_for_that_type() {
 
 #[tokio::test]
 async fn gives_the_names_that_are_spelled_almost_the_same_when_no_name_matches() {
-    // -- Setup & Fixtures
-    // Names with one missing letter.
-    let cases = [
+    let names_with_one_missing_letter = [
         ("ScriptCompnent", "ScriptComponent", "class"),
         ("GetPositon", "GetPosition", "method"),
     ];
     let client = connect().await;
 
-    // -- Exec & Check
-    for (query, expected, kind) in cases {
+    for (query, expected, kind) in names_with_one_missing_letter {
         let answer = search(&client, json!({ "query": query })).await;
         assert!(!answer.is_error);
         assert!(
@@ -292,13 +265,10 @@ async fn gives_the_names_that_are_spelled_almost_the_same_when_no_name_matches()
 
 #[tokio::test]
 async fn says_what_to_try_next_when_no_name_matches_or_is_spelled_almost_the_same() {
-    // -- Setup & Fixtures
     let client = connect().await;
 
-    // -- Exec
     let answer = search(&client, json!({ "query": "xyz123nonexistent" })).await;
 
-    // -- Check
     assert!(!answer.is_error);
     assert_eq!(
         answer.text,
@@ -310,13 +280,10 @@ async fn says_what_to_try_next_when_no_name_matches_or_is_spelled_almost_the_sam
 
 #[tokio::test]
 async fn asks_for_a_name_when_the_query_is_empty() {
-    // -- Setup & Fixtures
     let client = connect().await;
 
-    // -- Exec
     let answer = search(&client, json!({ "query": "  " })).await;
 
-    // -- Check
     assert!(answer.is_error);
     assert_eq!(
         answer.text,
@@ -324,8 +291,6 @@ async fn asks_for_a_name_when_the_query_is_empty() {
          for example \"SCR_BaseGameMode\" or \"GetFocusFOVScale\"."
     );
 }
-
-// -- Test Support
 
 async fn connect() -> TestClient {
     test_support::connect(crate::api_docs::tools().unwrap()).await
@@ -335,8 +300,6 @@ async fn search(client: &TestClient, arguments: serde_json::Value) -> Answer {
     test_support::call(client, "api_search", arguments).await
 }
 
-/// The results in the answer, in order: (name, kind) from lines like
-/// "3. PlayerCamera.GetFocusFOVScale (method)".
 fn results(answer: &Answer) -> Vec<(String, String)> {
     answer
         .text

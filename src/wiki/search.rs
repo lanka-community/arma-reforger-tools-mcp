@@ -1,5 +1,3 @@
-//! The `wiki_search` Tool: finds pages by words with a BM25 ranking over Sections (ADR 0005).
-
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
@@ -10,8 +8,6 @@ use super::pages::{Page, Pages};
 use super::sections::Section;
 use crate::server::Answer;
 
-/// BM25 settings: how fast more uses of a word stop adding to the score, and how much a long text is
-/// pushed down. These are the usual values.
 const K1: f64 = 1.2;
 const B: f64 = 0.75;
 
@@ -21,28 +17,26 @@ const SNIPPET_CHARS: usize = 200;
 
 #[derive(Deserialize, JsonSchema)]
 pub(super) struct SearchInput {
-    /// Words to search for, for example "server config" or "faction spawn points"
+    #[schemars(
+        description = "Words to search for, for example \"server config\" or \"faction spawn points\""
+    )]
     #[schemars(length(min = 1))]
     query: String,
 
-    /// How many pages to return, from 1 to 10, for example 3. The default is 5.
+    #[schemars(
+        description = "How many pages to return, from 1 to 10, for example 3. The default is 5."
+    )]
     #[schemars(range(min = 1, max = 10))]
     limit: Option<usize>,
 }
 
-/// The words of every page title and every Section, ready for search.
-///
-/// A page scores its title, plus its best Section. The title counts once per page, so the best
-/// Section of a page is the one whose own text matches best.
 pub(super) struct Index {
     titles: Bm25,
     sections: Bm25,
 
-    /// For each entry of `sections`: where its Section is.
     places: Vec<Place>,
 }
 
-/// Answers one `wiki_search` call.
 pub(super) fn search(pages: &Pages, index: &Index, input: &SearchInput) -> Answer {
     let query = input.query.trim();
     let query_words: HashSet<String> = words(query).into_iter().collect();
@@ -72,7 +66,6 @@ pub(super) fn search(pages: &Pages, index: &Index, input: &SearchInput) -> Answe
         let Some(section) = page.sections.get(hit.place.section) else {
             continue;
         };
-        // `wiki_read` has no Section name for the text before the first heading.
         let path = if section.path.is_empty() {
             "(the top of the page: read the page without `section`)".to_owned()
         } else {
@@ -90,8 +83,6 @@ pub(super) fn search(pages: &Pages, index: &Index, input: &SearchInput) -> Answe
 }
 
 impl Index {
-    /// Indexes each title, and each Section with its heading path and its own text. A heading with no
-    /// text of its own only groups smaller headings, and their paths hold its name, so it is left out.
     pub(super) fn new(pages: &Pages) -> Self {
         let mut titles = Vec::new();
         let mut sections = Vec::new();
@@ -117,8 +108,6 @@ impl Index {
         }
     }
 
-    /// Gives the best Section of each page that matches, the best page first. A page that matches only
-    /// by its title gives its first Section.
     fn search(&self, query: &HashSet<String>, limit: usize) -> Vec<Hit> {
         let mut best: HashMap<usize, Hit> = HashMap::new();
         for (entry, score) in self.sections.scores(query) {
@@ -155,9 +144,6 @@ impl Index {
     }
 }
 
-// region:    --- Support
-
-/// A Section, as positions in `Pages::all` and `Page::sections`.
 #[derive(Clone, Copy)]
 struct Place {
     page: usize,
@@ -169,11 +155,9 @@ struct Hit {
     score: f64,
 }
 
-/// A BM25 ranking over a list of texts, each given as its words.
 struct Bm25 {
     texts: Vec<Counts>,
 
-    /// For each word: in how many texts it is.
     texts_with: HashMap<String, u32>,
     average_len: f64,
 }
@@ -181,7 +165,6 @@ struct Bm25 {
 struct Counts {
     counts: HashMap<String, u32>,
 
-    /// The number of words.
     len: u32,
 }
 
@@ -213,7 +196,6 @@ impl Bm25 {
         }
     }
 
-    /// Gives the position and the score of each text that has a word of the query.
     fn scores(&self, query: &HashSet<String>) -> Vec<(usize, f64)> {
         let total = f64::from(to_u32(self.texts.len()));
         let weights: Vec<(&String, f64)> = query
@@ -242,13 +224,10 @@ impl Bm25 {
     }
 }
 
-/// The Knowledge base has far fewer than 4 billion words, so a count fits in `u32`.
 fn to_u32(len: usize) -> u32 {
     u32::try_from(len).unwrap_or(u32::MAX)
 }
 
-/// Splits text into lowercase words. A code name stays one word, and its parts are words too:
-/// `missionHeader` gives `missionheader`, `mission`, and `header`. One-letter words are left out.
 fn words(text: &str) -> Vec<String> {
     let mut words = Vec::new();
     for name in text.split(|c: char| !(c.is_alphanumeric() || c == '_')) {
@@ -263,8 +242,6 @@ fn words(text: &str) -> Vec<String> {
     words
 }
 
-/// Splits a code name at `_` and where a capital letter follows a small letter or a digit:
-/// `SCR_BaseGameMode` gives `scr`, `base`, `game`, `mode`.
 fn name_parts(name: &str) -> Vec<String> {
     let mut parts = Vec::new();
     let mut part = String::new();
@@ -287,12 +264,10 @@ fn name_parts(name: &str) -> Vec<String> {
     parts
 }
 
-/// The own text of a Section, with the heading line, without the URLs of Markdown links.
 fn searchable_text(page: &Page, section: &Section) -> String {
     without_link_urls(section.own_text(page.content))
 }
 
-/// The own text of a Section without its heading line.
 fn text_below_heading<'a>(page: &'a Page, section: &Section) -> &'a str {
     let text = section.own_text(page.content);
     if section.path.is_empty() {
@@ -301,7 +276,6 @@ fn text_below_heading<'a>(page: &'a Page, section: &Section) -> &'a str {
     text.split_once('\n').map_or("", |(_, rest)| rest)
 }
 
-/// `[words](https://...)` keeps only `words`: every link URL has the same few words.
 fn without_link_urls(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -317,7 +291,6 @@ fn without_link_urls(text: &str) -> String {
     out.replace(['[', ']'], "")
 }
 
-/// The first line of the Section that has a word of the query, cut to about 200 characters.
 fn snippet(page: &Page, section: &Section, query: &HashSet<String>) -> String {
     let text = searchable_text(page, section);
     let lines: Vec<&str> = text
@@ -339,10 +312,6 @@ fn snippet(page: &Page, section: &Section, query: &HashSet<String>) -> String {
     format!("{}…", cut.trim_end())
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -351,13 +320,10 @@ mod tests {
 
     #[tokio::test]
     async fn finds_server_config_near_the_top_for_server_config() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let answer = search(&client, json!({ "query": "server config" })).await;
 
-        // -- Check
         assert!(!answer.is_error);
         assert!(
             titles(&answer)
@@ -369,9 +335,7 @@ mod tests {
 
     #[tokio::test]
     async fn finds_the_expected_page_in_the_top_3_for_real_searches() {
-        // -- Setup & Fixtures
-        // Searches that Claude sent to the old server, with the page that answers them in the wiki.
-        let cases = [
+        let searches_claude_sent_to_the_old_server = [
             ("server config", "Arma Reforger:Server Config"),
             (
                 "addonDownloadDir startup parameter",
@@ -407,9 +371,8 @@ mod tests {
         ];
         let client = connect().await;
 
-        // -- Exec
         let mut misses = Vec::new();
-        for (query, expected) in cases {
+        for (query, expected) in searches_claude_sent_to_the_old_server {
             let answer = search(&client, json!({ "query": query })).await;
             let top = titles(&answer);
             if !top.iter().take(3).any(|title| title == expected) {
@@ -417,23 +380,19 @@ mod tests {
             }
         }
 
-        // -- Check
         assert!(misses.is_empty(), "{misses:#?}");
     }
 
     #[tokio::test]
     async fn shows_each_page_once_with_the_path_of_its_best_section_and_a_snippet() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let answer = search(
             &client,
             json!({ "query": "server config mods modID", "limit": 10 }),
         )
         .await;
 
-        // -- Check
         let titles = titles(&answer);
         let unique: std::collections::HashSet<&String> = titles.iter().collect();
         assert_eq!(unique.len(), titles.len());
@@ -444,13 +403,10 @@ mod tests {
 
     #[tokio::test]
     async fn says_to_read_the_whole_page_when_the_best_text_is_above_the_first_heading() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let answer = search(&client, json!({ "query": "airbase" })).await;
 
-        // -- Check
         assert!(answer.text.contains(
             "1. Arma Reforger:Arland\n   Section: (the top of the page: read the page without `section`)\n   Although remote"
         ), "{}", answer.text);
@@ -458,25 +414,19 @@ mod tests {
 
     #[tokio::test]
     async fn keeps_to_the_limit() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let answer = search(&client, json!({ "query": "game", "limit": 3 })).await;
 
-        // -- Check
         assert_eq!(titles(&answer).len(), 3);
     }
 
     #[tokio::test]
     async fn says_what_to_try_next_when_no_page_matches() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let answer = search(&client, json!({ "query": "xyzzy99999qqq" })).await;
 
-        // -- Check
         assert!(!answer.is_error);
         assert!(
             answer
@@ -487,30 +437,22 @@ mod tests {
 
     #[tokio::test]
     async fn matches_whole_words_only_not_parts_of_words() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let answer = search(&client, json!({ "query": "alidation" })).await;
 
-        // -- Check
         assert!(answer.text.starts_with("No wiki page matches"));
     }
 
     #[tokio::test]
     async fn asks_for_words_when_the_query_has_none() {
-        // -- Setup & Fixtures
         let client = connect().await;
 
-        // -- Exec
         let answer = search(&client, json!({ "query": " - " })).await;
 
-        // -- Check
         assert!(answer.is_error);
         assert!(answer.text.contains("for example \"server config\""));
     }
-
-    // -- Test Support
 
     async fn connect() -> TestClient {
         test_support::connect(crate::wiki::tools().unwrap()).await
@@ -520,7 +462,6 @@ mod tests {
         test_support::call(client, "wiki_search", arguments).await
     }
 
-    /// The page titles in the answer, in order: the lines like "1. Arma Reforger:Server Config".
     fn titles(answer: &Answer) -> Vec<String> {
         answer
             .text
@@ -531,5 +472,3 @@ mod tests {
             .collect()
     }
 }
-
-// endregion: --- Tests

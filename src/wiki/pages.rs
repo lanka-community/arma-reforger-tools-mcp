@@ -3,19 +3,15 @@ use std::collections::HashMap;
 use super::sections::{Section, sections};
 use super::{Error, Result};
 
-/// Every page file of `src/wiki/pages`, as (path under that folder, file text). `build.rs` writes the list.
 const FILES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/wiki_pages.rs"));
 
 const WIKI_URL: &str = "https://community.bistudio.com/wiki/";
-
-// region:    --- Types
 
 pub(super) struct Pages {
     pages: Vec<Page>,
     by_title: HashMap<String, usize>,
 }
 
-/// Pages from the BI Community Wiki, and engine pages from the Enfusion script API docs.
 pub(super) enum Source {
     BistudioWiki,
     Enfusion,
@@ -29,10 +25,7 @@ pub(super) struct Page {
     pub(super) sections: Vec<Section>,
 }
 
-// endregion: --- Types
-
 impl Pages {
-    /// Reads the page files that are built into the program. It fails when a file has no valid header.
     pub(super) fn load() -> Result<Self> {
         let pages = FILES
             .iter()
@@ -55,7 +48,6 @@ impl Pages {
         self.pages.get(*index)
     }
 
-    /// Gives the titles that look most like `title`, the closest first.
     pub(super) fn closest_titles(&self, title: &str, limit: usize) -> Vec<&str> {
         let query = title_key(title);
         let mut scored: Vec<(f64, &str)> = self
@@ -72,9 +64,6 @@ impl Pages {
     }
 }
 
-// region:    --- Support
-
-/// A page file starts with a header: `---`, `title: ...`, `url: ...`, `---`, then an empty line.
 fn parse_page(path: &'static str, text: &'static str) -> Result<Page> {
     let bad_header = || Error::BadPageHeader { path };
     let rest = text.strip_prefix("---\ntitle: ").ok_or_else(bad_header)?;
@@ -95,7 +84,6 @@ fn parse_page(path: &'static str, text: &'static str) -> Result<Page> {
     })
 }
 
-/// Wiki URLs write spaces as underscores, so `Mod_Project_Setup` and `mod project setup` are the same title.
 fn title_key(title: &str) -> String {
     title
         .replace('_', " ")
@@ -105,7 +93,6 @@ fn title_key(title: &str) -> String {
         .to_lowercase()
 }
 
-/// Counts each pair of letters that stand next to each other: "setup" has "se", "et", "tu", "up".
 fn bigrams(text: &str) -> HashMap<(char, char), u32> {
     let mut counts = HashMap::new();
     for pair in text.chars().zip(text.chars().skip(1)) {
@@ -114,7 +101,6 @@ fn bigrams(text: &str) -> HashMap<(char, char), u32> {
     counts
 }
 
-/// Gives 1 when both texts have the same letter pairs and 0 when they share none (the Dice coefficient).
 fn similarity(a: &str, b: &str) -> f64 {
     let pairs_a = bigrams(a);
     let pairs_b = bigrams(b);
@@ -129,11 +115,8 @@ fn similarity(a: &str, b: &str) -> f64 {
     2.0 * f64::from(shared) / f64::from(total)
 }
 
-/// Claude often leaves out the "Arma Reforger:" namespace, so a title is also compared without it.
 fn title_score(query: &str, title: &str) -> f64 {
     let key = title_key(title);
     let without_namespace = key.split_once(':').map_or(key.as_str(), |(_, rest)| rest);
     similarity(query, &key).max(similarity(query, without_namespace))
 }
-
-// endregion: --- Support

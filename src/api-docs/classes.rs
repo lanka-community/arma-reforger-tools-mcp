@@ -1,21 +1,14 @@
-//! The script API classes of `classes.jsonl`, built into the program.
-
 use std::collections::HashMap;
 
 use serde::Deserialize;
 
 use super::{Error, Result};
 
-/// One class per line, written by `cargo xtask import`.
 const CLASSES_JSONL: &str = include_str!("classes.jsonl");
-
-// region:    --- Types
 
 pub(super) struct Classes {
     classes: Vec<Class>,
 
-    /// For each class name in lowercase: the position of the first class with that name. The engine
-    /// and the game docs both have a few classes, for example `RplComponent`.
     by_name: HashMap<String, usize>,
 }
 
@@ -31,7 +24,6 @@ pub(super) struct Class {
     #[serde(default)]
     pub(super) description: String,
 
-    /// The class it inherits from. The docs give at most one.
     #[serde(default)]
     pub(super) parents: Vec<String>,
 
@@ -62,7 +54,6 @@ pub(super) struct Class {
     pub(super) docs_url: String,
 }
 
-/// Engine classes come from the Enfusion script API docs, game classes from the Arma Reforger docs.
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(super) enum Source {
@@ -91,10 +82,7 @@ pub(super) struct Property {
     pub(super) description: String,
 }
 
-// endregion: --- Types
-
 impl Classes {
-    /// Reads the classes that are built into the program. It fails when a line is not a valid class.
     pub(super) fn load() -> Result<Self> {
         let classes = CLASSES_JSONL
             .lines()
@@ -117,14 +105,11 @@ impl Classes {
         &self.classes
     }
 
-    /// Gives the first class with this name. Capital letters do not matter.
     pub(super) fn find(&self, name: &str) -> Option<&Class> {
         let index = self.by_name.get(&name.to_lowercase())?;
         self.classes.get(*index)
     }
 
-    /// Gives the names of the classes that `class` inherits from, the parent first. A parent that
-    /// the docs do not have ends the chain.
     pub(super) fn ancestors<'a>(&'a self, class: &'a Class) -> Vec<&'a str> {
         let mut names: Vec<&str> = Vec::new();
         let mut current = class;
@@ -144,9 +129,7 @@ impl Classes {
     }
 }
 
-/// Accessors
 impl Class {
-    /// The methods in groups, each with its heading in a class page.
     pub(super) fn method_groups(&self) -> [(&'static str, &[Method]); 4] {
         [
             ("Methods", &self.methods),
@@ -156,7 +139,6 @@ impl Class {
         ]
     }
 
-    /// The properties in groups, each with its heading in a class page.
     pub(super) fn property_groups(&self) -> [(&'static str, &[Property]); 2] {
         [
             ("Properties", &self.properties),
@@ -165,7 +147,6 @@ impl Class {
     }
 }
 
-/// Accessors
 impl Source {
     pub(super) fn label(self) -> &'static str {
         match self {
