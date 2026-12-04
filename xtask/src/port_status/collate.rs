@@ -1,14 +1,7 @@
-//! The order of feature names in the ledger: the root order of the Unicode Collation Algorithm,
-//! which the JavaScript `localeCompare` uses, for ASCII text.
-
 use std::cmp::Ordering;
 
-/// The ASCII characters that are not letters or digits, in the root order. All of them come
-/// before the digits, and the digits come before the letters.
 const SYMBOLS: &str = " _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$";
 
-/// Compares two names in the root order. First the letters without case, the symbols, and the
-/// digits; when they are all the same, a lowercase letter comes before its uppercase letter.
 pub fn compare(a: &str, b: &str) -> Ordering {
     let primary = |text: &str| text.chars().map(weight).collect::<Vec<_>>();
     let case = |text: &str| {
@@ -22,10 +15,6 @@ pub fn compare(a: &str, b: &str) -> Ordering {
         .then_with(|| a.cmp(b))
 }
 
-// region:    --- Support
-
-/// The first-level weight of one character. A character outside ASCII comes after the letters,
-/// in code point order.
 fn weight(c: char) -> u32 {
     const DIGITS: u32 = 100;
     const LETTERS: u32 = 200;
@@ -41,5 +30,3 @@ fn weight(c: char) -> u32 {
         OTHERS + u32::from(c)
     }
 }
-
-// endregion: --- Support

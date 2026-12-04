@@ -1,5 +1,3 @@
-//! Reads the pages of the `MediaWiki` export `src/wiki/source/export.xml`.
-
 use std::fs;
 use std::path::Path;
 
@@ -9,7 +7,6 @@ use quick_xml::events::Event;
 
 use crate::{Error, Result};
 
-/// The wiki namespace of the Arma Reforger pages. Templates and other games' pages are in other namespaces.
 const REFORGER_NAMESPACE: &str = "5050";
 
 pub struct WikiPage {
@@ -17,7 +14,6 @@ pub struct WikiPage {
     pub wikitext: String,
 }
 
-/// Gives the Arma Reforger pages of the export, in the order of the export.
 pub fn reforger_pages(path: &Path) -> Result<Vec<WikiPage>> {
     let pages: Vec<WikiPage> = read(path)?
         .into_iter()
@@ -32,7 +28,6 @@ pub fn reforger_pages(path: &Path) -> Result<Vec<WikiPage>> {
     Ok(pages)
 }
 
-/// Gives the titles of all Arma Reforger pages of the export, for the wiki's Special:Export page.
 pub fn reforger_titles(path: &Path) -> Result<Vec<String>> {
     Ok(read(path)?
         .into_iter()
@@ -41,9 +36,6 @@ pub fn reforger_titles(path: &Path) -> Result<Vec<String>> {
         .collect())
 }
 
-// region:    --- Support
-
-/// Reads each `<page>` as its namespace and its page.
 fn read(path: &Path) -> Result<Vec<(String, WikiPage)>> {
     let xml = fs::read_to_string(path).map_err(|source| Error::Read {
         path: path.to_owned(),
@@ -86,5 +78,3 @@ fn read(path: &Path) -> Result<Vec<(String, WikiPage)>> {
     }
     Ok(pages)
 }
-
-// endregion: --- Support

@@ -1,10 +1,7 @@
-//! Converts Doxygen HTML to Markdown: headings, paragraphs, lists, tables, notes, and code.
-
 use std::fmt::Write as _;
 
 use scraper::{ElementRef, Node};
 
-/// Converts the content of `element` to Markdown blocks. A heading `<hN>` becomes `N + shift` `#` signs.
 pub fn blocks(element: ElementRef, shift: usize) -> String {
     let mut writer = Writer {
         blocks: Vec::new(),
@@ -16,19 +13,15 @@ pub fn blocks(element: ElementRef, shift: usize) -> String {
     writer.blocks.join("\n\n")
 }
 
-/// Converts the content of `element` to one line of Markdown text.
 pub fn inline(element: ElementRef) -> String {
     let mut text = String::new();
     inline_into(element, &mut text);
     collapse_spaces(&text)
 }
 
-/// Gives the text of `element` with each run of spaces as one space.
 pub fn text(element: ElementRef) -> String {
     collapse_spaces(&element.text().collect::<String>())
 }
-
-// region:    --- Support
 
 struct Writer {
     blocks: Vec<String>,
@@ -112,7 +105,6 @@ impl Writer {
 
 const CASE_SENSITIVE: scraper::CaseSensitivity = scraper::CaseSensitivity::CaseSensitive;
 
-/// Writes the content of `element` as inline Markdown.
 fn inline_into(element: ElementRef, out: &mut String) {
     for child in element.children() {
         match child.value() {
@@ -127,7 +119,6 @@ fn inline_into(element: ElementRef, out: &mut String) {
     }
 }
 
-/// Writes `element` itself as inline Markdown: code, emphasis, and links keep their meaning.
 fn inline_element(element: ElementRef, out: &mut String) {
     match element.value().name() {
         "code" | "tt" | "kbd" => {
@@ -152,7 +143,6 @@ fn wrap(element: ElementRef, marker: &str, out: &mut String) {
     }
 }
 
-/// A link to a website keeps its URL. A link inside the docs keeps only its words.
 fn link(element: ElementRef, out: &mut String) {
     let words = inline(element);
     match element.value().attr("href") {
@@ -163,7 +153,6 @@ fn link(element: ElementRef, out: &mut String) {
     }
 }
 
-/// Nested lists go under the text of their item: 2 spaces under `-`, 3 spaces under `1.`.
 fn list(element: ElementRef, ordered: bool, indent: &str) -> String {
     let marker = if ordered { "1." } else { "-" };
     let mut lines = Vec::new();
@@ -204,7 +193,6 @@ fn list(element: ElementRef, ordered: bool, indent: &str) -> String {
     lines.join("\n")
 }
 
-/// Doxygen writes notes, warnings, and return values as `<dl class="section note">`.
 fn definitions(element: ElementRef) -> String {
     let mut out = Vec::new();
     let mut term = String::new();
@@ -216,7 +204,6 @@ fn definitions(element: ElementRef) -> String {
                 if term.is_empty() {
                     out.push(body);
                 } else if body.starts_with('|') {
-                    // A table must start on its own line, or Markdown reads it as text.
                     out.push(format!("**{term}:**\n\n{body}"));
                 } else {
                     out.push(format!("**{term}:** {body}"));
@@ -228,8 +215,6 @@ fn definitions(element: ElementRef) -> String {
     out.join("\n\n")
 }
 
-/// Markdown reads the first row of a table as its header. A table with no `<th>` in its first row,
-/// for example the parameters of a method, gets an empty header, so that its first row stays data.
 fn table(element: ElementRef) -> String {
     let rows: Vec<ElementRef> = element
         .descendants()
@@ -267,7 +252,6 @@ fn table(element: ElementRef) -> String {
     lines.join("\n")
 }
 
-/// A Doxygen code example is a `div.fragment` with one `div.line` per line.
 fn fragment(element: ElementRef) -> String {
     let lines: Vec<String> = element
         .child_elements()
@@ -288,10 +272,6 @@ fn collapse_spaces(text: &str) -> String {
         .join(" ")
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use scraper::Html;
@@ -305,14 +285,12 @@ mod tests {
 
     #[test]
     fn writes_headings_paragraphs_lists_and_code() {
-        // -- Exec
         let markdown = convert(
             "<h1 class=\"doxsection\">Intro</h1><p>Use <code>Rpc</code> <b>only</b> on the <a href=\"interfaceRplNode.html\">RplNode</a>.</p>\
              <ul><li>one<ul><li>two</li></ul></li></ul>\
              <div class=\"fragment\"><div class=\"line\">int&#160;x;</div><div class=\"line\">x++;</div></div>",
         );
 
-        // -- Check
         assert_eq!(
             markdown,
             "## Intro\n\nUse `Rpc` **only** on the RplNode.\n\n- one\n  - two\n\n```\nint x;\nx++;\n```"
@@ -321,13 +299,11 @@ mod tests {
 
     #[test]
     fn writes_notes_and_tables() {
-        // -- Exec
         let markdown = convert(
             "<dl class=\"section warning\"><dt>Warning</dt><dd>Only before <a href=\"https://x.y\">insert</a>.</dd></dl>\
              <table><tr><th>Key</th><th>Value</th></tr><tr><td>a|b</td><td>1</td></tr></table>",
         );
 
-        // -- Check
         assert_eq!(
             markdown,
             "**Warning:** Only before [insert](https://x.y).\n\n| Key | Value |\n| --- | --- |\n| a\\|b | 1 |"
@@ -336,7 +312,6 @@ mod tests {
 
     #[test]
     fn writes_a_parameter_table_below_its_term_with_every_parameter_as_data() {
-        // -- Exec
         let markdown = convert(
             "<dl class=\"params\"><dt>Parameters</dt><dd><table class=\"params\">\
              <tr><td class=\"paramname\">iNum</td><td>Number of image</td></tr>\
@@ -344,12 +319,9 @@ mod tests {
              </table></dd></dl>",
         );
 
-        // -- Check
         assert_eq!(
             markdown,
             "**Parameters:**\n\n|  |  |\n| --- | --- |\n| iNum | Number of image |\n| pWidget | Widget to set the texture in |"
         );
     }
 }
-
-// endregion: --- Tests

@@ -1,5 +1,3 @@
-//! Reads the API classes (`interface*.html`) of the two script API docs folders.
-
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -12,27 +10,21 @@ use super::markdown;
 use super::{DOCS_URL, parent_row, read_html, selector};
 use crate::{Error, Result};
 
-/// One folder of script API docs.
 pub struct ApiFolder {
     pub source: ApiSource,
     pub html_dir: PathBuf,
 
-    /// The folder name on the wiki server, for example `EnfusionScriptAPIPublic`.
     pub public_name: &'static str,
 }
 
-/// Which script API a class belongs to. It is the `source` field in the JSON.
 #[derive(Clone, Copy, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ApiSource {
-    /// The engine API, in `EnfusionScriptAPI`.
     Enfusion,
 
-    /// The game API, in `ArmaReforgerScriptAPIPublic`.
     Arma,
 }
 
-/// One class. Empty fields are left out of the JSON.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Class {
@@ -80,7 +72,6 @@ pub struct Class {
     pub docs_url: String,
 }
 
-/// A method. Its parameters are in `signature`, so they have no field of their own.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Method {
@@ -105,7 +96,6 @@ pub struct Property {
     pub description: String,
 }
 
-/// An enum declared in a class, with its values as Doxygen writes them: `Name { A, B = 1 }`.
 #[derive(Serialize)]
 pub struct Enum {
     pub name: String,
@@ -115,9 +105,6 @@ pub struct Enum {
     pub description: String,
 }
 
-/// Reads every class of `folder`, sorted by name.
-/// Parents and children come from the class tree in `hierarchy.html`. A parent from the other
-/// docs folder has no page here, so the tree gives only its name.
 pub fn read(folder: &ApiFolder) -> Result<Vec<Class>> {
     let files = class_files(&folder.html_dir)?;
     let tree = class_tree(&folder.html_dir)?;
@@ -179,7 +166,6 @@ pub fn read(folder: &ApiFolder) -> Result<Vec<Class>> {
 }
 
 impl ApiFolder {
-    /// The engine API folder under the Workbench `docs` folder.
     pub fn enfusion(docs: &Path) -> Self {
         Self {
             source: ApiSource::Enfusion,
@@ -188,7 +174,6 @@ impl ApiFolder {
         }
     }
 
-    /// The game API folder under the Workbench `docs` folder.
     pub fn arma(docs: &Path) -> Self {
         Self {
             source: ApiSource::Arma,
@@ -197,16 +182,11 @@ impl ApiFolder {
         }
     }
 
-    /// The public URL of a file in this folder.
     pub fn url(&self, file: &str) -> String {
         format!("{DOCS_URL}{}/{file}", self.public_name)
     }
 }
 
-// region:    --- Support
-
-/// The class pages: `interface<Name>.html`, without the `-members.html` lists. Basic types such as
-/// `string` and `array` have lowercase names and are classes too.
 fn class_files(html_dir: &Path) -> Result<Vec<String>> {
     let entries = fs::read_dir(html_dir).map_err(|source| Error::Read {
         path: html_dir.to_owned(),
@@ -234,14 +214,11 @@ fn class_files(html_dir: &Path) -> Result<Vec<String>> {
     Ok(files)
 }
 
-/// The class tree: each class's parent and children. Classes with a page are named by file name.
 struct ClassTree {
     parent: HashMap<String, TreeClass>,
     children: BTreeMap<String, Vec<String>>,
 }
 
-/// A class in `hierarchy.html`. A class with a page in this folder is a link to its file. A class
-/// from the other docs folder, for example `ScriptComponent` in the game docs, is only a bold name.
 #[derive(Clone)]
 enum TreeClass {
     File(String),
@@ -289,7 +266,6 @@ fn class_tree(html_dir: &Path) -> Result<ClassTree> {
 
 fn read_class(folder: &ApiFolder, selectors: &Selectors, file: &str) -> Result<(String, Class)> {
     let document = read_html(&folder.html_dir.join(file))?;
-    // The title holds the group links too, so only its own text is the name.
     let name: String = document
         .select(&selectors.title)
         .next()
@@ -315,7 +291,6 @@ fn read_class(folder: &ApiFolder, selectors: &Selectors, file: &str) -> Result<(
         .select(&selectors.description)
         .next()
         .map_or_default(|block| markdown::blocks(block, 2));
-    // The description often starts with the brief again.
     let description = match description.strip_prefix(&brief) {
         Some(rest) if !brief.is_empty() && (rest.is_empty() || rest.starts_with('\n')) => {
             rest.trim_start().to_owned()
@@ -348,7 +323,6 @@ fn read_class(folder: &ApiFolder, selectors: &Selectors, file: &str) -> Result<(
     Ok((file.to_owned(), class))
 }
 
-/// The last item of the list at the end of the page: the file that the class comes from.
 fn source_file(document: &Html, selectors: &Selectors) -> String {
     document
         .select(&selectors.source_file)
@@ -356,8 +330,6 @@ fn source_file(document: &Html, selectors: &Selectors) -> String {
         .map_or_default(markdown::text)
 }
 
-/// Reads the member tables at the top of the page. Rows that a class inherits are left out:
-/// the parent class has them.
 fn add_members(document: &Html, selectors: &Selectors, class: &mut Class) {
     let docs = member_docs(document, selectors);
     let mut section = String::new();
@@ -376,7 +348,8 @@ fn add_members(document: &Html, selectors: &Selectors, class: &mut Class) {
         let Some(hash) = classes.strip_prefix("memitem:") else {
             continue;
         };
-        if hash.contains(' ') {
+        let inherited_from_the_parent_class = hash.contains(' ');
+        if inherited_from_the_parent_class {
             continue;
         }
         let (Some(left_cell), Some(right_cell)) = (
@@ -420,8 +393,6 @@ fn add_members(document: &Html, selectors: &Selectors, class: &mut Class) {
     }
 }
 
-/// The documentation of each member, by the hash in its row class. The long text below the tables
-/// wins over the one-line text in the table.
 fn member_docs(document: &Html, selectors: &Selectors) -> HashMap<String, String> {
     let mut docs = HashMap::new();
     for row in document.select(&selectors.member_row) {
@@ -454,14 +425,12 @@ fn member_docs(document: &Html, selectors: &Selectors) -> HashMap<String, String
     docs
 }
 
-/// The CSS selectors of a class page, made once for all pages.
 struct Selectors {
     title: Selector,
     brief: Selector,
     description: Selector,
     group: Selector,
 
-    /// Doxygen ends a class page with "generated from the following file:" and a list with the file.
     source_file: Selector,
     member_row: Selector,
     anchor: Selector,
@@ -493,10 +462,6 @@ impl Selectors {
     }
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};
@@ -505,7 +470,6 @@ mod tests {
 
     #[test]
     fn names_a_parent_from_the_other_docs_folder_and_drops_a_repeated_brief() {
-        // -- Setup & Fixtures
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(
             "tests/.out/names_a_parent_from_the_other_docs_folder_and_drops_a_repeated_brief",
         );
@@ -513,7 +477,6 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         let folder = ApiFolder::arma(&dir);
         fs::create_dir_all(&folder.html_dir).unwrap();
-        // As in the game docs: `ScriptComponent` is an engine class, so it is bold, not a link.
         fs::write(
             folder.html_dir.join("hierarchy.html"),
             "<table>\
@@ -543,10 +506,8 @@ mod tests {
             .unwrap();
         }
 
-        // -- Exec
         let classes = read(&folder).unwrap();
 
-        // -- Check
         let classes: Vec<Value> = classes
             .iter()
             .map(|class| serde_json::to_value(class).unwrap())
@@ -577,5 +538,3 @@ mod tests {
         );
     }
 }
-
-// endregion: --- Tests

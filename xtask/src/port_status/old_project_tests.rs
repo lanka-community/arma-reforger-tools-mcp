@@ -8,7 +8,6 @@ use super::*;
 
 #[test]
 fn usage_counts_calls_errors_sessions_prompts_and_resources_once_each() {
-    // -- Setup & Fixtures
     let call = |id: &str, name: &str, input: Value| {
         json!({
             "type": "assistant",
@@ -48,8 +47,7 @@ fn usage_counts_calls_errors_sessions_prompts_and_resources_once_each() {
             "message": { "content": "<command-name>/mcp__enfusion-mcp__create-mod</command-name>" },
         }),
     ]);
-    // A subagent file repeats call t1: it counts once.
-    let subagent = lines(&[
+    let subagent_file_that_repeats_call_t1 = lines(&[
         call("t1", "mcp__enfusion-mcp__game_read", json!({})),
         result("t1", true),
     ]);
@@ -61,7 +59,10 @@ fn usage_counts_calls_errors_sessions_prompts_and_resources_once_each() {
     })]);
     let history = out_dir("usage_counts_calls_errors_sessions_prompts_and_resources_once_each");
     write(&history.join("p/s1.jsonl"), &session);
-    write(&history.join("p/s1/subagents/a.jsonl"), &subagent);
+    write(
+        &history.join("p/s1/subagents/a.jsonl"),
+        &subagent_file_that_repeats_call_t1,
+    );
     write(&history.join("p/s2.jsonl"), &other_session);
     let resources = [Feature {
         kind: Kind::Resource,
@@ -69,10 +70,8 @@ fn usage_counts_calls_errors_sessions_prompts_and_resources_once_each() {
         uri: Some("enfusion://class/".to_owned()),
     }];
 
-    // -- Exec
     let usage = read_usage(&history, &resources).unwrap();
 
-    // -- Check
     let counted: BTreeMap<&str, (usize, usize, usize, &str)> = usage
         .counts
         .iter()
@@ -103,7 +102,6 @@ fn usage_counts_calls_errors_sessions_prompts_and_resources_once_each() {
 
 #[test]
 fn the_inventory_of_the_old_project_has_all_52_tools_the_prompts_and_the_resources() {
-    // -- Setup & Fixtures
     let old_repo = std::env::var_os("PORT_STATUS_OLD_REPO").map_or_else(
         || std::env::home_dir().unwrap().join("www/arma-enfusion-mcp"),
         PathBuf::from,
@@ -113,10 +111,8 @@ fn the_inventory_of_the_old_project_has_all_52_tools_the_prompts_and_the_resourc
         return;
     }
 
-    // -- Exec
     let features = inventory(&old_repo).unwrap();
 
-    // -- Check
     let names = |kind: Kind| -> Vec<&str> {
         features
             .iter()
@@ -138,9 +134,6 @@ fn the_inventory_of_the_old_project_has_all_52_tools_the_prompts_and_the_resourc
     assert_eq!(names(Kind::Animation), ["animation-graph-code"]);
 }
 
-// -- Test Support
-
-/// An empty folder for one test, under xtask/tests/.out/.
 fn out_dir(test: &str) -> PathBuf {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/.out")

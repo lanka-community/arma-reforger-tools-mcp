@@ -1,5 +1,3 @@
-//! Errors of `cargo xtask call-tool`.
-
 use std::fmt;
 use std::path::PathBuf;
 
@@ -10,7 +8,6 @@ pub type Result<T> = core::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub enum Error {
-    /// `HOME` is not set, so the settings file of Claude Code cannot be found.
     HomeNotSet,
     ReadSettings {
         path: PathBuf,
@@ -20,23 +17,18 @@ pub enum Error {
         path: PathBuf,
         source: serde_json::Error,
     },
-    /// `target/release/reforger` does not exist.
     ServerNotBuilt {
         path: PathBuf,
     },
-    /// An input is not `name=value`.
     BadInput {
         input: String,
     },
-    /// The async runtime cannot start.
     Runtime(std::io::Error),
     ServerNotStarted {
         path: PathBuf,
         source: std::io::Error,
     },
-    /// The server started, but the MCP start (initialize) failed.
     NoHandshake(Box<ClientInitializeError>),
-    /// The list of Tools or the Tool call failed in MCP.
     Mcp {
         tool: String,
         source: Box<ServiceError>,
@@ -45,7 +37,6 @@ pub enum Error {
         tool: String,
         secs: u64,
     },
-    /// The Tool answered, and its answer is an error. The text is printed already.
     ToolFailed {
         tool: String,
     },

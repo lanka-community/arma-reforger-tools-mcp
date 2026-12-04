@@ -1,5 +1,3 @@
-//! Reads the engine pages (`Page_*.html`) of the Enfusion script API docs as Markdown pages.
-
 use std::collections::HashMap;
 
 use scraper::Html;
@@ -9,8 +7,6 @@ use super::{ApiFolder, parent_row, read_html, selector};
 use crate::knowledge::PageFile;
 use crate::{Error, Result};
 
-/// Reads every page that `pages.html` of `folder` lists. A page under another page gets the other
-/// page's title in front of its own, because titles like "Syntax" or "Features" say little alone.
 pub fn read(folder: &ApiFolder) -> Result<Vec<PageFile>> {
     let html_dir = &folder.html_dir;
     let index_path = html_dir.join("pages.html");
@@ -45,10 +41,7 @@ pub fn read(folder: &ApiFolder) -> Result<Vec<PageFile>> {
     Ok(pages)
 }
 
-// region:    --- Support
-
 struct Entry {
-    /// The row id in the page tree, for example `row_3_0_` for the first page under `row_3_`.
     row: String,
     file: String,
     title: String,
@@ -74,10 +67,6 @@ fn page_list(index: &Html) -> Result<Vec<Entry>> {
     Ok(entries)
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use std::fs;
@@ -87,7 +76,6 @@ mod tests {
 
     #[test]
     fn puts_the_title_of_the_page_above_in_front_of_a_page_title() {
-        // -- Setup & Fixtures
         let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/.out/puts_the_title_of_the_page_above_in_front_of_a_page_title");
         assert!(dir.to_string_lossy().contains("tests/.out"));
@@ -121,10 +109,8 @@ mod tests {
             .unwrap();
         }
 
-        // -- Exec
         let pages = read(&ApiFolder::enfusion(&dir)).unwrap();
 
-        // -- Check
         let titles: Vec<(&str, &str)> = pages
             .iter()
             .map(|page| (page.title.as_str(), page.path.as_str()))
@@ -145,5 +131,3 @@ mod tests {
         );
     }
 }
-
-// endregion: --- Tests

@@ -1,5 +1,3 @@
-//! Converts a wiki table (`{| ... |}`) to a Markdown table.
-
 use super::blocks;
 use super::inline;
 use super::stash::{Place, Stash};
@@ -8,13 +6,10 @@ struct Cell {
     header: bool,
     text: String,
 
-    /// How many rows and columns the cell covers: `rowspan="2"` and `colspan="2"`.
     rows: usize,
     columns: usize,
 }
 
-/// Converts the lines of one table, from `{|` to `|}`. A cell that holds more than one line
-/// gets `<br>` between its lines, because a Markdown table cell is one line.
 pub(super) fn markdown(lines: &[&str], stash: &Stash) -> String {
     let (caption, rows) = parse(lines);
     let grid = grid(&rows, stash);
@@ -36,7 +31,6 @@ pub(super) fn markdown(lines: &[&str], stash: &Stash) -> String {
     out.join("\n")
 }
 
-/// A table starts with `{|` at the start of a line. `:` in front of it only indents it.
 pub(super) fn opens_table(line: &str) -> bool {
     line.trim_start()
         .trim_start_matches(':')
@@ -44,12 +38,7 @@ pub(super) fn opens_table(line: &str) -> bool {
         .starts_with("{|")
 }
 
-// region:    --- Support
-
-/// Places the cells on a grid. A cell that covers more rows repeats its text in each of them,
-/// so every row keeps its columns in place. A cell that covers more columns leaves the others empty.
 fn grid(rows: &[Vec<Cell>], stash: &Stash) -> Vec<Vec<String>> {
-    // For each column: the text that comes down from a cell above, and for how many more rows.
     let mut from_above: Vec<Option<(String, usize)>> = Vec::new();
     let mut grid = Vec::new();
     for (index, row) in rows.iter().enumerate() {
@@ -98,7 +87,6 @@ fn grid(rows: &[Vec<Cell>], stash: &Stash) -> Vec<Vec<String>> {
     grid
 }
 
-/// Reads the caption and the rows. Text on a line with no `|` or `!` at its start belongs to the cell above.
 fn parse(lines: &[&str]) -> (Option<String>, Vec<Vec<Cell>>) {
     let mut caption = None;
     let mut rows: Vec<Vec<Cell>> = Vec::new();
@@ -108,7 +96,6 @@ fn parse(lines: &[&str]) -> (Option<String>, Vec<Vec<Cell>>) {
         index += 1;
         let trimmed = line.trim_start();
         if opens_table(line) {
-            // A table inside a cell: keep its lines in the cell, and convert it with the cell.
             let start = index - 1;
             let mut depth = 1usize;
             while depth > 0
@@ -153,7 +140,6 @@ fn append(row: &mut [Cell], text: &str) {
     }
 }
 
-/// Drops the attributes in front of the cell text: `style="color: red" | text` keeps `text`.
 fn cell(text: &str, header: bool) -> Cell {
     let (attributes, text) = match single_pipe(text) {
         Some(at) if is_attributes(text.get(..at).unwrap_or_default()) => (
@@ -170,7 +156,6 @@ fn cell(text: &str, header: bool) -> Cell {
     }
 }
 
-/// Reads `rowspan="2"` or `colspan=2` from the cell attributes. It is 1 when it is missing.
 fn span(attributes: &str, name: &str) -> usize {
     attributes
         .find(name)
@@ -189,7 +174,6 @@ fn span(attributes: &str, name: &str) -> usize {
         .clamp(1, 100)
 }
 
-/// Finds a `|` that is not inside a `[[ ]]` link.
 fn single_pipe(text: &str) -> Option<usize> {
     let mut depth = 0usize;
     let bytes = text.as_bytes();
@@ -204,7 +188,6 @@ fn single_pipe(text: &str) -> Option<usize> {
     None
 }
 
-/// `style="..." colspan=2` looks like attributes. Text with links, code, or no `=` does not.
 fn is_attributes(text: &str) -> bool {
     let text = text.trim();
     !text.is_empty()
@@ -233,10 +216,6 @@ fn cell_text(cell: &Cell, row: usize, stash: &Stash) -> String {
     }
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -249,12 +228,10 @@ mod tests {
 
     #[test]
     fn writes_header_and_data_rows() {
-        // -- Exec
         let text = convert(
             "{| class=\"wikitable\"\n! Name !! Type\n|-\n| bindPort || int\n|-\n| style=\"color: red\" | game || object\n|}",
         );
 
-        // -- Check
         assert_eq!(
             text,
             "| Name | Type |\n| --- | --- |\n| bindPort | int |\n| game | object |"
@@ -263,12 +240,10 @@ mod tests {
 
     #[test]
     fn repeats_a_cell_that_covers_two_rows_so_the_columns_stay_in_place() {
-        // -- Exec
         let text = convert(
             "{|\n! Port !! Protocol !! Reason\n|-\n| 2001 || rowspan=\"2\" | UDP || Public\n|-\n| 17777 || A2S\n|-\n| colspan=\"2\" | all || end\n|}",
         );
 
-        // -- Check
         assert_eq!(
             text,
             "| Port | Protocol | Reason |\n| --- | --- | --- |\n| 2001 | UDP | Public |\n| 17777 | UDP | A2S |\n| all |  | end |"
@@ -277,10 +252,8 @@ mod tests {
 
     #[test]
     fn joins_the_lines_of_a_cell_with_line_breaks() {
-        // -- Exec
         let text = convert("{|\n! Key\n! Meaning\n|-\n| a\n|\n* one\n* two\n|}");
 
-        // -- Check
         assert_eq!(
             text,
             "| Key | Meaning |\n| --- | --- |\n| a | - one<br>- two |"
@@ -289,12 +262,8 @@ mod tests {
 
     #[test]
     fn writes_a_row_header_in_bold_and_escapes_pipes() {
-        // -- Exec
         let text = convert("{|\n! A !! B\n|-\n! Row\n| <enforce inline>a || b</enforce>\n|}");
 
-        // -- Check
         assert_eq!(text, "| A | B |\n| --- | --- |\n| **Row** | `a \\|\\| b` |");
     }
 }
-
-// endregion: --- Tests

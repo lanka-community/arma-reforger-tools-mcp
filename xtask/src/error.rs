@@ -1,5 +1,3 @@
-//! Errors of the developer commands.
-
 use std::fmt;
 use std::path::PathBuf;
 use std::process::ExitStatus;
@@ -10,56 +8,44 @@ pub type Result<T> = core::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub enum Error {
-    /// The setting that names the Workbench docs folder is missing.
     DocsPathNotSet,
 
-    /// The wiki export has no page in the Arma Reforger namespace.
     NoWikiPages {
         path: PathBuf,
     },
 
-    /// The Workbench docs list no engine page.
     NoEnginePages {
         path: PathBuf,
     },
 
-    /// Two pages get the same file path.
     SamePath {
         path: String,
         first: String,
         second: String,
     },
 
-    /// A CSS selector in the Doxygen readers is not valid.
     BadSelector(&'static str),
 
-    /// A check of `cargo xtask ci` failed.
     CiStepFailed {
         step: &'static str,
         status: ExitStatus,
     },
-    /// A program of `cargo xtask ci` cannot start, for example because it is not installed.
     CiStepNotStarted {
         step: &'static str,
         source: std::io::Error,
     },
 
-    /// A line of tests/tool-choice/cases.jsonl is not a valid Tool-choice test.
     BadCase {
         line: usize,
         source: serde_json::Error,
     },
-    /// The `claude` program cannot start.
     ClaudeNotStarted {
         source: std::io::Error,
     },
-    /// A thread that ran Claude Code stopped with a panic.
     ClaudeRunStopped,
-    /// No Tool-choice test accepts the Tool of `--tool`.
     NoToolChoiceCase {
         tool: String,
     },
-    /// Too few Tool-choice tests passed.
     ToolChoiceBelowFloor {
         passed: usize,
         total: usize,
@@ -90,7 +76,6 @@ pub enum Error {
         source: std::io::Error,
     },
 
-    // -- Modules
     CallTool(call_tool::Error),
     NetApi(net_api::Error),
     PortStatus(port_status::Error),
@@ -99,7 +84,6 @@ pub enum Error {
         source: wikitext::Error,
     },
 
-    // -- Externals
     Xml {
         path: PathBuf,
         source: quick_xml::Error,
@@ -245,8 +229,6 @@ impl std::error::Error for Error {
     }
 }
 
-// region:    --- Froms
-
 impl From<call_tool::Error> for Error {
     fn from(err: call_tool::Error) -> Self {
         Self::CallTool(err)
@@ -270,5 +252,3 @@ impl From<serde_json::Error> for Error {
         Self::Json(err)
     }
 }
-
-// endregion: --- Froms

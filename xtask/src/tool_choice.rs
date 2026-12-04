@@ -1,10 +1,3 @@
-//! `cargo xtask tool-choice`: runs every Tool-choice test in `tests/tool-choice/cases.jsonl`.
-//!
-//! Each test asks Claude Code one question with only the reforger server. A `PreToolUse` hook
-//! blocks every call except `ToolSearch` (Claude Code loads MCP Tools with it), so no Tool runs.
-//! The built-in Tools stay on, as for a real user, so a test also fails when Claude reaches for
-//! Bash instead of a Tool. The first call that is not `ToolSearch` is the answer.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -16,29 +9,21 @@ use serde_json::{Map, Value, json};
 use crate::cmd::ToolChoiceArgs;
 use crate::{Error, Result};
 
-/// The run fails when fewer of the tests pass.
 const PASS_FLOOR: f64 = 0.9;
-/// How many Claude Code runs go at the same time.
 const PARALLEL: usize = 4;
 const CASES: &str = "tests/tool-choice/cases.jsonl";
 const TOOL_PREFIX: &str = "mcp__reforger__";
 
-/// One line of `cases.jsonl`.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Case {
     question: String,
-    /// The first call must use one of these Tools.
     tools: Vec<String>,
-    /// Inputs that the first call must have. A text input matches when it contains the expected
-    /// text, in any case. Other inputs must be equal. Inputs that are not listed are not checked.
     #[serde(default)]
     args: Map<String, Value>,
 }
 
-/// What one Claude Code run did.
 struct Trial {
-    /// The first call that is not `ToolSearch`: the Tool name and its inputs.
     call: Option<(String, Value)>,
     cost_usd: f64,
 }
@@ -113,9 +98,6 @@ pub fn run(args: &ToolChoiceArgs) -> Result<()> {
     Ok(())
 }
 
-// region:    --- Support
-
-/// The tests that accept `tool`, or every test when `tool` is `None`.
 fn for_tool(cases: Vec<Case>, tool: Option<&str>) -> Result<Vec<Case>> {
     let Some(tool) = tool else {
         return Ok(cases);
@@ -167,8 +149,6 @@ fn build_server(root: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Writes the hook settings and the server config into an empty folder, and returns the folder
-/// that Claude Code runs in. It is empty, so a search in it finds nothing.
 fn prepare_folder(root: &Path) -> Result<PathBuf> {
     let base = std::env::temp_dir().join("reforger-tool-choice");
     let project = base.join("project");
@@ -196,7 +176,6 @@ fn prepare_folder(root: &Path) -> Result<PathBuf> {
     Ok(project)
 }
 
-/// Asks Claude Code one question and returns its first call.
 fn ask_claude(project: &Path, model: &str, question: &str) -> Result<Trial> {
     let base = project.parent().unwrap_or(project);
     let output = Command::new("claude")
@@ -221,8 +200,6 @@ fn ask_claude(project: &Path, model: &str, question: &str) -> Result<Trial> {
     Ok(read_trial(&String::from_utf8_lossy(&output.stdout)))
 }
 
-/// Reads the first call that is not `ToolSearch`, and the cost, from Claude Code's stream-json
-/// output.
 fn read_trial(stream: &str) -> Trial {
     let mut call = None;
     let mut cost_usd = 0.0;
@@ -251,8 +228,6 @@ fn read_trial(stream: &str) -> Trial {
     Trial { call, cost_usd }
 }
 
-/// The Tool name, without the server prefix, and the inputs of a `tool_use` block that is not
-/// `ToolSearch`.
 fn tool_call(block: &Value) -> Option<(String, Value)> {
     if block.get("type").and_then(Value::as_str) != Some("tool_use") {
         return None;
@@ -282,10 +257,6 @@ fn matches(case: &Case, call: Option<&(String, Value)>) -> bool {
             })
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -296,9 +267,7 @@ mod tests {
 
     #[test]
     fn reads_the_first_call_that_is_not_tool_search_and_the_cost() {
-        // -- Setup & Fixtures
-        // The shape of Claude Code 2.1.325 stream-json output, cut to the read fields.
-        let stream = [
+        let claude_code_2_1_325_stream_json_cut_to_the_read_fields = [
             r#"{"type":"system","subtype":"init"}"#,
             r#"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"ToolSearch","input":{"query":"select:mcp__reforger__api_search"}}]}}"#,
             r#"{"type":"assistant","message":{"content":[{"type":"text","text":"I will search."},{"type":"tool_use","name":"mcp__reforger__api_search","input":{"query":"GetFocusFOVScale","limit":10}}]}}"#,
@@ -307,10 +276,8 @@ mod tests {
         ]
         .join("\n");
 
-        // -- Exec
-        let trial = read_trial(&stream);
+        let trial = read_trial(&claude_code_2_1_325_stream_json_cut_to_the_read_fields);
 
-        // -- Check
         assert_eq!(
             trial.call,
             Some((
@@ -323,24 +290,20 @@ mod tests {
 
     #[test]
     fn matches_a_text_input_that_contains_the_expected_text_in_any_case() {
-        // -- Setup & Fixtures
         let want = case(r#"{"question":"q","tools":["game_find"],"args":{"query":"scr_pregame"}}"#);
         let call = (
             "game_find".to_string(),
             json!({"query": "SCR_PreGameGameModeStateComponent", "limit": 20}),
         );
 
-        // -- Exec & Check
         assert!(matches(&want, Some(&call)));
     }
 
     #[test]
     fn fails_a_call_to_another_tool_a_missing_input_or_no_call() {
-        // -- Setup & Fixtures
         let want =
             case(r#"{"question":"q","tools":["wiki_read"],"args":{"title":"Mod Project Setup"}}"#);
 
-        // -- Exec & Check
         assert!(!matches(
             &want,
             Some(&(
@@ -354,7 +317,6 @@ mod tests {
 
     #[test]
     fn asks_only_the_tests_that_accept_the_tool_of_the_tool_input() {
-        // -- Setup & Fixtures
         let cases = || {
             vec![
                 case(r#"{"question":"a","tools":["game_find","game_read"]}"#),
@@ -369,7 +331,6 @@ mod tests {
                 .collect::<Vec<_>>()
         };
 
-        // -- Exec & Check
         assert_eq!(
             questions(for_tool(cases(), Some("game_read")).unwrap()),
             ["a", "c"]
@@ -381,5 +342,3 @@ mod tests {
         ));
     }
 }
-
-// endregion: --- Tests

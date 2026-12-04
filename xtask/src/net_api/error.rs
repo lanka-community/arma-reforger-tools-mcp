@@ -1,5 +1,3 @@
-//! Errors of `cargo xtask net-api`.
-
 use std::fmt;
 
 use super::call::Address;
@@ -9,7 +7,6 @@ pub type Result<T> = core::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub enum Error {
-    /// The parameters are not a JSON object.
     BadParams {
         params: String,
     },
@@ -37,7 +34,6 @@ pub enum Error {
     },
     BadAnswer(BadBytes),
 
-    /// Workbench answered, with a status that is not `Ok`.
     StatusNotOk {
         status: String,
     },

@@ -1,16 +1,8 @@
-//! Takes comments, code, and `<nowiki>` text out of the wikitext before the templates are expanded,
-//! and puts the code back at the end. The wiki does the same: it does not read wiki markup inside these tags.
-
 use std::fmt::Write as _;
 
-/// Marks the start and the end of a stashed item in the text. These are private-use characters,
-/// so they are never in a wiki page.
 const OPEN: char = '\u{E000}';
 const CLOSE: char = '\u{E001}';
 
-/// Tags whose content the wiki does not read as page markup. `<gallery>` holds only image names,
-/// so it is dropped. `<spoiler>` is a box that opens on a click: the wiki reads its content as a page
-/// of its own, so a table can start in the middle of a line there.
 const RAW_TAGS: [&str; 9] = [
     "nowiki",
     "pre",
@@ -35,12 +27,10 @@ enum Item {
     },
     Text(String),
 
-    /// The wikitext of a spoiler, until `convert_spoilers` turns it into Markdown.
     Spoiler(String),
     Markdown(String),
 }
 
-/// Where the restored text goes. A Markdown table cell cannot hold a code block.
 #[derive(Clone, Copy)]
 pub(super) enum Place {
     Page,
@@ -48,7 +38,6 @@ pub(super) enum Place {
 }
 
 impl Stash {
-    /// Gives the wikitext without comments, with a placeholder for each code block and `<nowiki>` text.
     pub(super) fn take(wikitext: &str) -> (String, Self) {
         let mut stash = Self { items: Vec::new() };
         let mut text = String::with_capacity(wikitext.len());
@@ -76,7 +65,6 @@ impl Stash {
         (text, stash)
     }
 
-    /// Converts the content of each spoiler with `convert`, which is the converter of a whole page.
     pub(super) fn convert_spoilers<E>(
         &mut self,
         convert: impl Fn(&str) -> Result<String, E>,
@@ -89,7 +77,6 @@ impl Stash {
         Ok(())
     }
 
-    /// Puts the stashed items back in place of their placeholders.
     pub(super) fn restore(&self, text: &str, place: Place) -> String {
         let mut out = String::with_capacity(text.len());
         let mut rest = text;
@@ -114,7 +101,6 @@ impl Stash {
     }
 }
 
-/// Writes `code` as one Markdown code span, with longer backtick fences when the code holds backticks.
 pub(super) fn code_span(code: &str) -> String {
     let code = code.trim();
     if code.is_empty() {
@@ -127,8 +113,6 @@ pub(super) fn code_span(code: &str) -> String {
     }
 }
 
-// region:    --- Support
-
 impl Stash {
     fn push(&mut self, text: &mut String, item: Item) {
         let _ = write!(text, "{OPEN}{}{CLOSE}", self.items.len());
@@ -137,12 +121,10 @@ impl Stash {
 }
 
 struct RawTag<'a> {
-    /// `None` when the tag gives no text, for example `<nowiki/>` or a gallery.
     item: Option<Item>,
     rest: &'a str,
 }
 
-/// Reads one raw tag at the start of `text`, or gives `None` when `text` does not start with one.
 fn raw_tag(text: &str) -> Option<RawTag<'_>> {
     let after_lt = text.get(1..)?;
     let name_len = after_lt
@@ -190,7 +172,6 @@ fn raw_tag(text: &str) -> Option<RawTag<'_>> {
     Some(RawTag { item, rest })
 }
 
-/// Finds the `</name>` that closes a tag, in the text after the tag. The same tag can be nested.
 fn closing_tag(text: &str, name: &str) -> Option<usize> {
     let lower = text.to_ascii_lowercase();
     let (open, close) = (format!("<{name}"), format!("</{name}>"));
@@ -220,7 +201,6 @@ fn code(lang: String, code: String, inline: bool) -> Item {
     Item::Code { lang, code, inline }
 }
 
-/// Reads `name="value"` from the attributes of a tag.
 fn attribute(attributes: &str, name: &str) -> String {
     let pattern = format!("{name}=\"");
     attributes
@@ -255,7 +235,6 @@ fn render(item: &Item, place: Place) -> String {
     }
 }
 
-/// Removes the empty lines at the start and the end of a code block, and keeps the indent of the first line.
 fn trim_blank_lines(code: &str) -> &str {
     let start = code
         .find(|c: char| !c.is_whitespace())
@@ -267,33 +246,24 @@ fn trim_blank_lines(code: &str) -> &str {
     code.get(start..).unwrap_or_default().trim_end()
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn drops_comments_and_keeps_the_text_around_them() {
-        // -- Exec
         let (text, _) = Stash::take("Keep <!-- an editor note --> this.<!-- open to the end");
 
-        // -- Check
         assert_eq!(text, "Keep  this.");
     }
 
     #[test]
     fn keeps_wiki_markup_inside_code_as_it_is() {
-        // -- Setup & Fixtures
         let wikitext = "Use:\n<enforce>\n\tPrint({{hl|x}}); // <!-- not a comment -->\n</enforce>";
 
-        // -- Exec
         let (text, stash) = Stash::take(wikitext);
         let page = stash.restore(&text, Place::Page);
 
-        // -- Check
         assert!(!text.contains("hl"));
         assert_eq!(
             page,
@@ -303,20 +273,16 @@ mod tests {
 
     #[test]
     fn writes_inline_code_as_a_code_span() {
-        // -- Exec
         let (text, stash) = Stash::take("Call <enforce inline>GetGame()</enforce> first.");
 
-        // -- Check
         assert_eq!(stash.restore(&text, Place::Page), "Call `GetGame()` first.");
     }
 
     #[test]
     fn writes_each_code_line_as_a_code_span_in_a_table_cell() {
-        // -- Exec
         let (text, stash) =
             Stash::take("<syntaxhighlight lang=\"json\">\n{\n  \"a\": 1\n}\n</syntaxhighlight>");
 
-        // -- Check
         assert_eq!(
             stash.restore(&text, Place::TableCell),
             "`{`<br>`\"a\": 1`<br>`}`"
@@ -325,12 +291,8 @@ mod tests {
 
     #[test]
     fn keeps_a_tag_like_word_that_is_not_a_raw_tag() {
-        // -- Exec
         let (text, _) = Stash::take("array<ref PotentialTarget> and <preview>");
 
-        // -- Check
         assert_eq!(text, "array<ref PotentialTarget> and <preview>");
     }
 }
-
-// endregion: --- Tests
