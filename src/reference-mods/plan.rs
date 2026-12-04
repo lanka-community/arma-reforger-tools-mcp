@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 use super::error::BadLine;
 use crate::mod_folder::ModFolder;
 
-const UNKNOWN_LICENSE: &str = "unknown";
+const UNKNOWN: &str = "unknown";
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct ModId(String);
@@ -68,7 +68,7 @@ impl Recorded {
 
     pub(super) fn license(&self) -> &str {
         match self {
-            Self::Started { .. } => UNKNOWN_LICENSE,
+            Self::Started { .. } => UNKNOWN,
             Self::Downloaded { license, .. } => license,
         }
     }
@@ -184,7 +184,7 @@ pub(super) fn plan(lists: &[Listed], record: &[Recorded], folders: &[String]) ->
                 folder: folder.cloned(),
             },
             (entry, Some(_)) => Action::Present {
-                license: entry.map_or(UNKNOWN_LICENSE, Recorded::license).to_owned(),
+                license: entry.map_or(UNKNOWN, Recorded::license).to_owned(),
             },
             (_, None) => Action::Download,
         };
@@ -243,7 +243,7 @@ pub(super) fn parse_progress(answer: &Map<String, Value>) -> Progress {
         answer
             .get(field)
             .and_then(Value::as_str)
-            .unwrap_or(UNKNOWN_LICENSE)
+            .unwrap_or(UNKNOWN)
             .to_owned()
     };
     match answer.get("state").and_then(Value::as_str) {
@@ -279,8 +279,8 @@ pub(super) fn folder_of<'a>(id: &ModId, folders: &'a [String]) -> Option<&'a Str
     folders.iter().find(|folder| id.names(folder))
 }
 
-pub(super) fn unknown_license() -> String {
-    UNKNOWN_LICENSE.to_owned()
+pub(super) fn unknown() -> String {
+    UNKNOWN.to_owned()
 }
 
 pub(super) fn set(record: &mut Vec<Recorded>, entry: Recorded) {

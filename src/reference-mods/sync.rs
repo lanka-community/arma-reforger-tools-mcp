@@ -11,8 +11,7 @@ use tokio_util::sync::CancellationToken;
 use super::error::BadLine;
 use super::plan::{
     Action, Delete, Line, Listed, ModId, Planned, Progress, Recorded, State, answer, folder_of,
-    parse_line, parse_progress, parse_record, plan, record_text, remove_started, set,
-    unknown_license,
+    parse_line, parse_progress, parse_record, plan, record_text, remove_started, set, unknown,
 };
 use super::{Error, Result};
 use crate::host_path::host_path;
@@ -123,10 +122,10 @@ pub(super) async fn sync(
             &planned.action,
         ) {
             (Some(state), Action::Present { license }) => (license.clone(), state),
-            (Some(state), _) => (unknown_license(), state),
+            (Some(state), _) => (unknown(), state),
             (None, _) => settled.remove(&index).unwrap_or_else(|| {
                 (
-                    unknown_license(),
+                    unknown(),
                     State::Failed {
                         reason: "the Tool got no progress of the download".to_owned(),
                     },
@@ -234,8 +233,8 @@ async fn first_step(bridge: &Bridge, wait: &Wait, deadline: Instant, planned: &P
     match (now, folder) {
         (Known::Answer(Progress::Unknown), Some(_)) => {
             Step::Known(Known::Answer(Progress::Complete {
-                version: unknown_license(),
-                license: unknown_license(),
+                version: unknown(),
+                license: unknown(),
             }))
         }
         (Known::Answer(Progress::Unknown), None) => Step::Start,
@@ -303,7 +302,7 @@ fn settle(
         };
         let end = match now {
             Known::Answer(Progress::Running { percent }) => {
-                (unknown_license(), State::Downloading { percent })
+                (unknown(), State::Downloading { percent })
             }
             Known::Answer(Progress::Complete { version, license }) => {
                 if let Some(folder) = folder_of(id, &folders) {
@@ -323,22 +322,22 @@ fn settle(
                         "Workbench says that the download is complete, but addons has no folder \
                          <Name>_{id}"
                     );
-                    (unknown_license(), State::Failed { reason })
+                    (unknown(), State::Failed { reason })
                 }
             }
             Known::Answer(Progress::Failed { reason }) => {
                 remove_started(&mut record, id);
-                (unknown_license(), State::Failed { reason })
+                (unknown(), State::Failed { reason })
             }
             Known::Answer(Progress::Unknown) => (
-                unknown_license(),
+                unknown(),
                 State::Failed {
                     reason: "Workbench no longer knows this download, for example because it \
                              loaded the scripts again. Call again."
                         .to_owned(),
                 },
             ),
-            Known::NoAnswer { reason } => (unknown_license(), State::Failed { reason }),
+            Known::NoAnswer { reason } => (unknown(), State::Failed { reason }),
         };
         settled.insert(index, end);
     }
