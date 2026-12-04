@@ -1,3 +1,7 @@
+#[path = "../src/mcp/test_support/answer.rs"]
+mod answer;
+
+use answer::Answer;
 use rmcp::{
     ServiceExt,
     model::{CallToolRequestParams, ClientConfig},
@@ -13,10 +17,10 @@ async fn starts_the_reforger_server_over_stdio_and_answers_wiki_read() {
     let client = start().await;
 
     let server_info = client.peer_info().unwrap().server_info.clone().unwrap();
-    let (text, _) = read_page(&client, "Arma Reforger:Mod Project Setup").await;
+    let page = read_page(&client, "Arma Reforger:Mod Project Setup").await;
 
     assert_eq!(server_info.name, "reforger");
-    assert!(text.contains("## Arma Reforger:Mod Project Setup"));
+    page.assert_text_contains("## Arma Reforger:Mod Project Setup");
 
     client.cancel().await.unwrap();
 }
@@ -25,7 +29,7 @@ async fn starts_the_reforger_server_over_stdio_and_answers_wiki_read() {
 async fn answers_api_search_with_the_class_that_owns_a_method() {
     let client = start().await;
 
-    let (text, is_error) = call(
+    let answer = call(
         &client,
         "api_search",
         json!({ "query": "GetFocusFOVScale" }),
@@ -34,11 +38,9 @@ async fn answers_api_search_with_the_class_that_owns_a_method() {
 
     let line_from_the_player_camera_page_of_the_api_docs =
         "1. PlayerCamera.GetFocusFOVScale (method)";
-    assert!(!is_error);
-    assert!(
-        text.contains(line_from_the_player_camera_page_of_the_api_docs),
-        "{text}"
-    );
+    answer
+        .assert_ok()
+        .assert_text_contains(line_from_the_player_camera_page_of_the_api_docs);
 
     client.cancel().await.unwrap();
 }
@@ -50,14 +52,10 @@ async fn answers_game_find_with_the_setting_to_fix_when_the_game_folder_is_wrong
     let server = TokioChildProcess::new(command).unwrap();
     let client = ClientConfig::default().serve(server).await.unwrap();
 
-    let (text, is_error) = call(&client, "game_find", json!({ "query": "Camera" })).await;
+    let answer = call(&client, "game_find", json!({ "query": "Camera" })).await;
 
-    assert!(is_error);
-    assert!(
-        text.starts_with(
-            r#"REFORGER_GAME_PATH is "Q:\No Such Folder", but /mnt/q/No Such Folder has no addons folder with .pak files."#
-        ),
-        "{text}"
+    answer.assert_error().assert_text_starts_with(
+        r#"REFORGER_GAME_PATH is "Q:\No Such Folder", but /mnt/q/No Such Folder has no addons folder with .pak files."#,
     );
 
     client.cancel().await.unwrap();
@@ -67,17 +65,16 @@ async fn answers_game_find_with_the_setting_to_fix_when_the_game_folder_is_wrong
 async fn cuts_a_very_long_page_at_100_000_characters_and_says_so() {
     let client = start().await;
 
-    let (text, is_error) = read_page(&client, "Arma Reforger:Diag Menu").await;
+    let page = read_page(&client, "Arma Reforger:Diag Menu").await;
 
-    assert!(!is_error);
-    assert!(text.chars().count() < 100_100);
     let (page_text, title_line, source_line, empty_line_after_the_source) = (164_467, 27, 86, 2);
     let counted_by_hand = page_text + title_line + source_line + empty_line_after_the_source;
-    assert!(text.ends_with(&format!(
+    page.assert_ok().assert_text_ends_with(format!(
         "\n\n(Cut at 100,000 of {},{:03} characters.)",
         counted_by_hand / 1000,
         counted_by_hand % 1000
-    )));
+    ));
+    assert!(page.text().chars().count() < 100_100);
 
     client.cancel().await.unwrap();
 }
@@ -316,10 +313,7 @@ async fn start() -> RunningService<RoleClient, ClientConfig> {
     ClientConfig::default().serve(server).await.unwrap()
 }
 
-async fn read_page(
-    client: &RunningService<RoleClient, ClientConfig>,
-    title: &str,
-) -> (String, bool) {
+async fn read_page(client: &RunningService<RoleClient, ClientConfig>, title: &str) -> Answer {
     call(client, "wiki_read", json!({ "title": title })).await
 }
 
@@ -327,7 +321,7 @@ async fn call(
     client: &RunningService<RoleClient, ClientConfig>,
     tool: &'static str,
     arguments: Value,
-) -> (String, bool) {
+) -> Answer {
     let result = client
         .call_tool(
             CallToolRequestParams::new(tool).with_arguments(arguments.as_object().unwrap().clone()),
@@ -339,5 +333,5 @@ async fn call(
         .unwrap_or_else(|| panic!("{tool} did not answer with text"))
         .text
         .clone();
-    (text, result.is_error.unwrap_or(false))
+    Answer::new(text, result.is_error.unwrap_or(false))
 }

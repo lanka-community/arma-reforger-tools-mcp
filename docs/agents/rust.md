@@ -55,6 +55,7 @@ The `no-comment` rule in `lint/ast-grep/` checks it in `cargo xtask ci`.
 
 ## Tests
 
-- Test a Capability through its public `tools()` function: serve it with `mcp::test_support::connect`, call the Tool with `mcp::test_support::call`, and check the text and `is_error`. Example: the tests in `src/wiki/read.rs`.
+- Test a Capability through its public `tools()` function: serve it with `mcp::test_support::connect`, call the Tool with `mcp::test_support::call`, and check the answer with its chained checks: `assert_ok()`, `assert_error()`, `assert_text(expected)`, `assert_text_contains(part)`, `assert_text_missing(part)`, `assert_text_starts_with(part)`, `assert_text_ends_with(part)`. Example: `answer.assert_error().assert_text_starts_with("The path is empty.");`. Each check has `#[track_caller]`, so a failure names the line in the test. The `answer-check` check of ast-grep stops an `assert!` on the text of an answer. Example: the tests in `src/wiki/read.rs`.
+- A new check of the answer goes in `src/mcp/test_support/answer.rs`, with `#[track_caller]`, and returns the answer, so that checks chain.
 - `tests/server.rs` starts the real program. It calls one Tool from each Capability, and it tests the work of the server for all Tools, for example the cut of long answers.
 - A Port keeps the expected answers of the old TypeScript tests. Take other expected values from the wiki text.

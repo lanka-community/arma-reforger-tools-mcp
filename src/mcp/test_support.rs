@@ -1,3 +1,4 @@
+mod answer;
 pub mod fake_workbench;
 
 use rmcp::{
@@ -10,12 +11,9 @@ use serde_json::Value;
 
 use crate::server::Server;
 
-pub type TestClient = RunningService<RoleClient, ClientConfig>;
+pub use answer::Answer;
 
-pub struct Answer {
-    pub text: String,
-    pub is_error: bool,
-}
+pub type TestClient = RunningService<RoleClient, ClientConfig>;
 
 pub async fn connect(tools: ToolRouter<Server>) -> TestClient {
     let (server_side, client_side) = tokio::io::duplex(1 << 20);
@@ -33,12 +31,12 @@ pub async fn call(client: &TestClient, tool: &'static str, arguments: Value) -> 
     let [content] = result.content.as_slice() else {
         panic!("{tool} did not answer with one content block");
     };
-    Answer {
-        text: content
+    Answer::new(
+        content
             .as_text()
             .expect("the Tool did not answer with text")
             .text
             .clone(),
-        is_error: result.is_error.unwrap_or(false),
-    }
+        result.is_error.unwrap_or(false),
+    )
 }

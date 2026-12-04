@@ -161,13 +161,12 @@ mod tests {
 
         let page = read_page(&client, "Arma Reforger:Mod Project Setup").await;
 
-        assert!(!page.is_error);
-        assert!(page.text.contains("## Arma Reforger:Mod Project Setup"));
-        assert!(
-            page.text
-                .contains("https://community.bistudio.com/wiki/Arma_Reforger:Mod_Project_Setup")
-        );
-        assert!(page.text.contains("Workbench Launcher Setup"));
+        page.assert_ok()
+            .assert_text_contains("## Arma Reforger:Mod Project Setup")
+            .assert_text_contains(
+                "https://community.bistudio.com/wiki/Arma_Reforger:Mod_Project_Setup",
+            )
+            .assert_text_contains("Workbench Launcher Setup");
     }
 
     #[tokio::test]
@@ -180,11 +179,8 @@ mod tests {
         ] {
             let page = read_page(&client, title).await;
 
-            assert!(!page.is_error, "{title}");
-            assert!(
-                page.text.contains("## Arma Reforger:Mod Project Setup"),
-                "{title}"
-            );
+            page.assert_ok()
+                .assert_text_contains("## Arma Reforger:Mod Project Setup");
         }
     }
 
@@ -194,10 +190,11 @@ mod tests {
 
         let page = read_page(&client, "Event System").await;
 
-        assert!(!page.is_error);
-        assert!(page.text.contains(
-            "Source: Enfusion engine docs, https://community.bistudio.com/wikidata/external-data/arma-reforger/EnfusionScriptAPIPublic/Page_EventSystem.html\n"
-        ));
+        page
+            .assert_ok()
+            .assert_text_contains(
+                "Source: Enfusion engine docs, https://community.bistudio.com/wikidata/external-data/arma-reforger/EnfusionScriptAPIPublic/Page_EventSystem.html\n",
+            );
     }
 
     #[tokio::test]
@@ -207,11 +204,11 @@ mod tests {
         for title in ["", " _ "] {
             let page = read_page(&client, title).await;
 
-            assert!(page.is_error, "{title:?}");
-            assert_eq!(
-                page.text,
-                "The title is empty. Give the title of a wiki page, for example \"Arma Reforger:Mod Project Setup\"."
-            );
+            page
+                .assert_error()
+                .assert_text(
+                    "The title is empty. Give the title of a wiki page, for example \"Arma Reforger:Mod Project Setup\".",
+                );
         }
     }
 
@@ -222,12 +219,9 @@ mod tests {
         for title in ["Mod Project Setup", "Arma Reforger:Mod Projct Setp"] {
             let page = read_page(&client, title).await;
 
-            assert!(page.is_error, "{title}");
-            assert!(
-                page.text
-                    .contains(&format!("No wiki page has the title \"{title}\""))
-            );
-            assert!(page.text.contains("\"Arma Reforger:Mod Project Setup\""));
+            page.assert_error()
+                .assert_text_contains(format!("No wiki page has the title \"{title}\""))
+                .assert_text_contains("\"Arma Reforger:Mod Project Setup\"");
         }
     }
 
@@ -237,11 +231,14 @@ mod tests {
 
         let answer = read_section(&client, "Arma Reforger:Server Config", "mods").await;
 
-        assert!(!answer.is_error, "{}", answer.text);
-        assert!(answer.text.starts_with("## Arma Reforger:Server Config > game > mods\nSource: BI Community Wiki, https://community.bistudio.com/wiki/Arma_Reforger:Server_Config\n\n### mods\n"));
-        assert!(answer.text.contains("#### modID"));
-        assert!(!answer.text.contains("## gameProperties"));
-        assert!(answer.text.len() < 5_000);
+        answer
+            .assert_ok()
+            .assert_text_starts_with(
+                "## Arma Reforger:Server Config > game > mods\nSource: BI Community Wiki, https://community.bistudio.com/wiki/Arma_Reforger:Server_Config\n\n### mods\n",
+            )
+            .assert_text_contains("#### modID")
+            .assert_text_missing("## gameProperties");
+        assert!(answer.text().len() < 5_000);
     }
 
     #[tokio::test]
@@ -250,13 +247,10 @@ mod tests {
 
         let answer = read_section(&client, "Arma Reforger:Server Config", "Game > Password").await;
 
-        assert!(!answer.is_error, "{}", answer.text);
-        assert!(
-            answer
-                .text
-                .starts_with("## Arma Reforger:Server Config > game > password\n")
-        );
-        assert!(!answer.text.contains("### passwordAdmin"));
+        answer
+            .assert_ok()
+            .assert_text_starts_with("## Arma Reforger:Server Config > game > password\n")
+            .assert_text_missing("### passwordAdmin");
     }
 
     #[tokio::test]
@@ -265,11 +259,11 @@ mod tests {
 
         let answer = read_section(&client, "Arma Reforger:Server Config", "password").await;
 
-        assert!(answer.is_error);
-        assert_eq!(
-            answer.text,
-            "The page \"Arma Reforger:Server Config\" has 2 sections named \"password\". Give one of these paths as the section: \"rcon > password\", \"game > password\"."
-        );
+        answer
+            .assert_error()
+            .assert_text(
+                "The page \"Arma Reforger:Server Config\" has 2 sections named \"password\". Give one of these paths as the section: \"rcon > password\", \"game > password\".",
+            );
     }
 
     #[tokio::test]
@@ -278,8 +272,8 @@ mod tests {
 
         let answer = read_section(&client, "Arma Reforger:World Editor", "Viewport").await;
 
-        assert!(!answer.is_error, "{}", answer.text);
-        assert_eq!(answer.text.matches("## Viewport\n").count(), 2);
+        answer.assert_ok();
+        assert_eq!(answer.text().matches("## Viewport\n").count(), 2);
     }
 
     #[tokio::test]
@@ -288,9 +282,10 @@ mod tests {
 
         let answer = read_section(&client, "Arma Reforger:Diag Menu", "wheel drag set").await;
 
-        assert!(!answer.is_error, "{}", answer.text);
-        assert!(answer.text.contains("## Wheel drag set\n"));
-        assert!(answer.text.contains("## wheel drag set\n"));
+        answer
+            .assert_ok()
+            .assert_text_contains("## Wheel drag set\n")
+            .assert_text_contains("## wheel drag set\n");
     }
 
     #[tokio::test]
@@ -304,11 +299,12 @@ mod tests {
         )
         .await;
 
-        assert!(!answer.is_error, "{}", answer.text);
-        assert!(answer.text.contains(
-            "# In case you are using Neovim 0.12+ you can run following instead\n:lsp enable enforce-ls\n"
-        ));
-        assert!(!answer.text.contains("## Enforce tree-sitter"));
+        answer
+            .assert_ok()
+            .assert_text_contains(
+                "# In case you are using Neovim 0.12+ you can run following instead\n:lsp enable enforce-ls\n",
+            )
+            .assert_text_missing("## Enforce tree-sitter");
     }
 
     #[tokio::test]
@@ -317,8 +313,11 @@ mod tests {
 
         let answer = read_section(&client, "Arma Reforger:Server Config", "nothing here").await;
 
-        assert!(answer.is_error);
-        assert!(answer.text.starts_with("The page \"Arma Reforger:Server Config\" has no section \"nothing here\". Its sections are: \"Summary\", \"Root\", \"Root > bindAddress\""));
+        answer
+            .assert_error()
+            .assert_text_starts_with(
+                "The page \"Arma Reforger:Server Config\" has no section \"nothing here\". Its sections are: \"Summary\", \"Root\", \"Root > bindAddress\"",
+            );
     }
 
     async fn read_section(client: &TestClient, title: &str, section: &str) -> Answer {
