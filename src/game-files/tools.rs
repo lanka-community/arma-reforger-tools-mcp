@@ -1,5 +1,3 @@
-//! The Tools of the game-files Capability.
-
 use std::sync::{Arc, Mutex, PoisonError};
 
 use rmcp::handler::server::{
@@ -16,12 +14,10 @@ use super::settings::Settings;
 use super::{Error, Result};
 use crate::server::{Answer, answer, read_only_labels};
 
-/// Gives the game-files Tools to the server, with the settings from the environment.
 pub fn tools<S: Send + Sync + 'static>() -> ToolRouter<S> {
     router(Settings::from_env())
 }
 
-/// Gives the game-files Tools with `settings`.
 pub(super) fn router<S: Send + Sync + 'static>(settings: Settings) -> ToolRouter<S> {
     let files = Arc::new(Files {
         settings,
@@ -102,9 +98,6 @@ pub(super) fn router<S: Send + Sync + 'static>(settings: Settings) -> ToolRouter
         ))
 }
 
-// region:    --- Support
-
-/// Answers one `game_read` call. It reads the .pak file outside the server thread.
 async fn read_answer(files: &Files, input: ReadInput, cancel: CancellationToken) -> Answer {
     let index = files
         .index(cancel)
@@ -114,17 +107,12 @@ async fn read_answer(files: &Files, input: ReadInput, cancel: CancellationToken)
     read.map_err(|_| Error::ReaderStopped.to_string())?
 }
 
-/// The settings and the index, which the first call builds.
 struct Files {
     settings: Settings,
     index: Mutex<Option<Arc<Index>>>,
 }
 
 impl Files {
-    /// The index of every Game file. The first call builds it outside the server thread. Each
-    /// later call builds it again when the mod folders or their .pak files on disk are not the
-    /// ones it was built from, so a mod that Workbench downloads shows with no restart. A failed
-    /// build is not kept, so the next call tries again.
     async fn index(&self, cancel: CancellationToken) -> Result<Arc<Index>> {
         let settings = self.settings.clone();
         let cached = self.cached();
@@ -149,12 +137,6 @@ impl Files {
     }
 }
 
-// endregion: --- Support
-
-// region:    --- Tests
-
 #[cfg(test)]
 #[path = "tools_tests.rs"]
 mod tests;
-
-// endregion: --- Tests

@@ -1,5 +1,3 @@
-//! The list of every file in the .pak archives of the game and of the downloaded Workshop mods.
-
 use std::collections::HashSet;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -18,35 +16,24 @@ use crate::setup;
 use crate::steam::find_game;
 use crate::workbench_documents::DOCUMENTS_SETTING;
 
-/// The name of the first source: the game itself.
 const GAME: &str = "game";
 
-/// Every Game file, with the names of the sources and notes about what was not searched.
 pub(super) struct Index {
     pub(super) files: Vec<GameFile>,
 
-    /// `GAME` first, then each mod.
     pub(super) sources: Vec<Source>,
 
-    /// Each line says what the search did not cover and how to fix it.
     pub(super) notes: Vec<String>,
 
-    /// The mods that the index was built from. When the mods on disk differ, the index is old.
     pub(super) mods: ModsOnDisk,
 }
 
-/// Where Game files come from: the game, or one downloaded mod.
 pub(super) struct Source {
-    /// `GAME`, or the mod name from its folder `<Name>_<ID>`.
     pub(super) name: String,
 
-    /// The Workshop ID from the mod folder name, or `None` for the game and for a folder that is
-    /// not `<Name>_<ID>`.
     pub(super) id: Option<String>,
 }
 
-/// The mod folders in both `addons` folders, each with its .pak files. Two lists are equal when
-/// no folder and no .pak file came, went, or changed its size or its modified time.
 #[derive(PartialEq, Eq)]
 pub(super) struct ModsOnDisk(Vec<ModOnDisk>);
 
@@ -56,7 +43,6 @@ struct ModOnDisk {
     paks: Vec<PakStamp>,
 }
 
-/// A .pak file as the file system gives it, with no read of its content.
 #[derive(PartialEq, Eq)]
 struct PakStamp {
     path: PathBuf,
@@ -65,7 +51,6 @@ struct PakStamp {
 }
 
 impl ModsOnDisk {
-    /// Lists the mod folders and their .pak files. It reads no .pak file.
     pub(super) fn list(settings: &Settings) -> Self {
         Self::of(mod_folders(settings).folders)
     }
@@ -95,34 +80,26 @@ impl ModsOnDisk {
     }
 }
 
-/// One file in a .pak archive.
 pub(super) struct GameFile {
     pub(super) path: String,
 
-    /// The position of its source in `Index::sources`.
     pub(super) source: usize,
 
-    /// The .pak file that holds it.
     pub(super) pak: Arc<Path>,
 
     data: FileData,
 }
 
 impl GameFile {
-    /// Its full size in bytes after unpacking, from the FILE table of its .pak file.
     pub(super) fn len(&self) -> u32 {
         self.data.len()
     }
 
-    /// Reads its full content from its .pak file.
     pub(super) fn read(&self) -> Result<Vec<u8>> {
         read_file(&mut File::open(&self.pak)?, self.data)
     }
 }
 
-/// Reads the file lists of all .pak archives of the game and of the mods. It fails when the game
-/// folder is not set or has no .pak files. A damaged .pak file or a missing mods folder becomes a
-/// note. It checks `cancel` before each .pak file.
 pub(super) fn build(settings: &Settings, cancel: &CancellationToken) -> Result<Index> {
     let raw_game = settings
         .game
@@ -165,16 +142,11 @@ pub(super) fn build(settings: &Settings, cancel: &CancellationToken) -> Result<I
     Ok(index)
 }
 
-/// The mod folders in both `addons` folders, with notes about a folder that was not searched.
 struct ModFolders {
-    /// Sorted by folder name. A mod ID that is in both `addons` folders is here once, from the
-    /// Documents folder.
     folders: Vec<PathBuf>,
     notes: Vec<String>,
 }
 
-/// Lists the mod folders in `<Documents folder>/addons` and in `<profile>/addons`. A folder that
-/// is missing becomes a note.
 fn mod_folders(settings: &Settings) -> ModFolders {
     let mut notes = Vec::new();
     let mut folders = Vec::new();
@@ -221,12 +193,10 @@ fn mod_folders(settings: &Settings) -> ModFolders {
 }
 
 impl Index {
-    /// Where `file` comes from: "game", or "mod tvtLobby".
     pub(super) fn source_of(&self, file: &GameFile) -> String {
         self.source_name(file.source)
     }
 
-    /// The name of the source at `source`: "game", or "mod tvtLobby".
     pub(super) fn source_name(&self, source: usize) -> String {
         match self.sources.get(source) {
             Some(Source { name, .. }) if source > 0 => format!("mod {name}"),
@@ -234,8 +204,6 @@ impl Index {
         }
     }
 
-    /// Whether the source at `source` is the one that the user named `wanted`: "game", a mod
-    /// name such as "tvtLobby" or "mod tvtLobby", or a mod ID. Capital letters do not matter.
     pub(super) fn is_source(&self, source: usize, wanted: &str) -> bool {
         let Some(Source { name, id }) = self.sources.get(source) else {
             return false;
@@ -251,7 +219,6 @@ impl Index {
                 .is_some_and(|id| id.eq_ignore_ascii_case(wanted))
     }
 
-    /// What the search covered: "the game", or "the game and 2 mods (tvtLobby, Other)".
     pub(super) fn searched(&self) -> String {
         let mods: Vec<&str> = self
             .sources
@@ -267,7 +234,6 @@ impl Index {
         }
     }
 
-    /// Adds the files of `paks` from the source at `source`.
     fn add(&mut self, source: usize, paks: &[PathBuf], cancel: &CancellationToken) -> Result<()> {
         for pak in paks {
             if cancel.is_cancelled() {
@@ -295,8 +261,6 @@ impl Index {
     }
 }
 
-// region:    --- Support
-
 fn found_game(settings: &Settings, set: Option<&Path>) -> Option<FoundGame> {
     let folder = find_game(settings.steam.as_ref()?)?;
     if set.is_some_and(|set| set == folder) {
@@ -314,8 +278,6 @@ fn read_pak(pak: &Path) -> Result<Vec<PakFile>> {
     list_files(&mut file, len)
 }
 
-/// Adds the .pak files in `folder` to `paks`, and those in its subfolders down to `depth` levels.
-/// The game keeps them in `addons/<name>/`, a mod in `addons/<mod>/`.
 fn collect_paks(folder: &Path, depth: usize, paks: &mut Vec<PathBuf>) {
     let Ok(entries) = fs::read_dir(folder) else {
         return;
@@ -336,7 +298,6 @@ fn collect_paks(folder: &Path, depth: usize, paks: &mut Vec<PathBuf>) {
     }
 }
 
-/// The folders in `folder`, or `None` when it is not a folder.
 fn sub_folders(folder: &Path) -> Option<Vec<PathBuf>> {
     let entries = fs::read_dir(folder).ok()?;
     Some(
@@ -347,8 +308,6 @@ fn sub_folders(folder: &Path) -> Option<Vec<PathBuf>> {
     )
 }
 
-/// What makes two mod folders the same mod: the ID of `<Name>_<ID>` in capitals, or else the
-/// whole folder name.
 fn mod_key(folder: &Path) -> String {
     let name = folder.file_name().unwrap_or_default().to_string_lossy();
     match ModFolder::parse(&name) {
@@ -357,8 +316,6 @@ fn mod_key(folder: &Path) -> String {
     }
 }
 
-/// The name and ID of a mod from its folder `<Name>_<ID>`, or else the whole folder name with no
-/// ID.
 fn mod_source(folder: &Path) -> Source {
     let folder = folder.file_name().unwrap_or_default().to_string_lossy();
     match ModFolder::parse(&folder) {
@@ -372,5 +329,3 @@ fn mod_source(folder: &Path) -> Source {
         },
     }
 }
-
-// endregion: --- Support

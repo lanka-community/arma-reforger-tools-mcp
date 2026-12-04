@@ -1,5 +1,3 @@
-//! The `game_find` Tool: finds Game files by a part of their name or path, or by a class name.
-
 use std::fmt::Write as _;
 
 use schemars::JsonSchema;
@@ -27,7 +25,6 @@ pub(super) struct FindInput {
     limit: Option<usize>,
 }
 
-/// Answers one `game_find` call.
 pub(super) fn find(index: &Index, input: &FindInput) -> Answer {
     let shown = input.query.trim();
     let query = shown.replace('\\', "/").to_lowercase();
@@ -36,8 +33,6 @@ pub(super) fn find(index: &Index, input: &FindInput) -> Answer {
                     \"CharacterCameraHandler\" or \"SCR_PreGameGameModeStateComponent\".";
         return Err(text.to_owned());
     }
-    // A class name such as SCR_CharacterCameraHandlerComponent is often in a file without the
-    // SCR_ prefix, such as CharacterCameraHandlerComponent.c.
     let names: Vec<&str> = [Some(query.as_str()), query.strip_prefix("scr_")]
         .into_iter()
         .flatten()
@@ -87,9 +82,6 @@ pub(super) fn find(index: &Index, input: &FindInput) -> Answer {
     Ok(text.trim_end().to_owned())
 }
 
-// region:    --- Support
-
-/// How well a file matches. A larger score comes first.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Score {
     InPath,
@@ -98,7 +90,6 @@ enum Score {
     FullName,
 }
 
-/// How well `file` matches `name`, which is in lowercase, or `None` when it does not.
 fn score(file: &GameFile, name: &str) -> Option<Score> {
     let path = file.path.to_lowercase();
     let file_name = path.rsplit('/').next().unwrap_or(&path);
@@ -117,5 +108,3 @@ fn score(file: &GameFile, name: &str) -> Option<Score> {
         None
     }
 }
-
-// endregion: --- Support

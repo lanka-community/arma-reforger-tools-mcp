@@ -1,9 +1,3 @@
-//! The `game_read` Tool: opens one Game file by its path, with the closest real paths for a
-//! wrong path.
-//!
-//! Capital letters in the path do not matter, a file in a downloaded mod opens too, and a binary
-//! file is found by its content.
-
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -14,13 +8,10 @@ use super::Error;
 use super::index::{GameFile, Index};
 use crate::server::Answer;
 
-/// How many real paths a wrong path suggests.
 const SUGGESTIONS: usize = 5;
 
-/// How many file names the first, fast step of the suggestion keeps for the second step.
 const NAME_CANDIDATES: usize = 50;
 
-/// How many first bytes of a file are checked for a zero byte, the sign of a binary file.
 const BINARY_CHECK_BYTES: usize = 8000;
 
 #[derive(Deserialize, JsonSchema)]
@@ -40,7 +31,6 @@ pub(super) struct ReadInput {
     source: Option<String>,
 }
 
-/// Answers one `game_read` call. It reads the .pak file, so it runs outside the server thread.
 pub(super) fn read(index: &Index, input: &ReadInput) -> Answer {
     let found = lookup(index, input)?;
     let file = found.file;
@@ -65,21 +55,14 @@ pub(super) fn read(index: &Index, input: &ReadInput) -> Answer {
     }
 }
 
-// region:    --- Support
-
-/// The file that a `game_read` call opens.
 struct Found<'a> {
     file: &'a GameFile,
 
-    /// The other sources that have the same path, for example "mod tvtLobby".
     other_sources: Vec<String>,
 
-    /// The other .pak files of the same source that have the same path.
     other_paks: Vec<&'a Path>,
 }
 
-/// The file that `input` names in `index`. When it finds none, the hint says why.
-// Reason: the hint for a wrong path from Claude (docs/agents/rust.md, Errors).
 // ast-grep-ignore: string-error
 fn lookup<'a>(index: &'a Index, input: &ReadInput) -> Result<Found<'a>, String> {
     let (path, source_in_path) = clean_path(&input.path);
@@ -97,7 +80,6 @@ fn lookup<'a>(index: &'a Index, input: &ReadInput) -> Result<Found<'a>, String> 
     if matches.is_empty() {
         return Err(not_found(index, path));
     }
-    // The game comes first, then the mods. The path with the same capital letters comes first.
     matches.sort_by_key(|file| (file.source, file.path != path));
     let wanted = input
         .source
@@ -135,7 +117,6 @@ fn lookup<'a>(index: &'a Index, input: &ReadInput) -> Result<Found<'a>, String> 
     })
 }
 
-/// The answer with the text of the found file, which has `content`.
 fn answer(index: &Index, found: &Found, content: &[u8]) -> Answer {
     let file = found.file;
     let check = content.get(..BINARY_CHECK_BYTES).unwrap_or(content);
@@ -182,9 +163,6 @@ fn answer(index: &Index, found: &Found, content: &[u8]) -> Answer {
     Ok(answer)
 }
 
-/// The path without the parts that Claude often copies with it: the `(game)` or `(mod tvtLobby)`
-/// after a path from `game_find`, and the `{GUID}` before a path from a Prefab. Back slashes
-/// become slashes. Also gives the source from the `(...)` part.
 fn clean_path(raw: &str) -> (String, Option<&str>) {
     let mut path = raw.trim();
     let mut source = None;
@@ -206,7 +184,6 @@ fn clean_path(raw: &str) -> (String, Option<&str>) {
     (path.trim_matches('/').to_owned(), source)
 }
 
-/// The source names of `files`, each once, in the order of `files`.
 fn sources_of(index: &Index, files: &[&GameFile]) -> Vec<String> {
     let mut sources: Vec<String> = Vec::new();
     for file in files {
@@ -218,17 +195,13 @@ fn sources_of(index: &Index, files: &[&GameFile]) -> Vec<String> {
     sources
 }
 
-/// The answer for a path that no Game file has, with the closest real paths.
 fn not_found(index: &Index, path: &str) -> String {
     let wanted = path.to_lowercase();
     let wanted_name = wanted.rsplit('/').next().unwrap_or(&wanted);
-    // A class name such as SCR_CharacterCameraHandlerComponent is often in a file without the
-    // SCR_ prefix, such as CharacterCameraHandlerComponent.c.
     let names: Vec<&str> = [Some(wanted_name), wanted_name.strip_prefix("scr_")]
         .into_iter()
         .flatten()
         .collect();
-    // First a fast step on the file names only, then the full paths of the best names.
     let mut by_name: Vec<(f64, &GameFile)> = index
         .files
         .iter()
@@ -278,5 +251,3 @@ fn not_found(index: &Index, path: &str) -> String {
     }
     text
 }
-
-// endregion: --- Support

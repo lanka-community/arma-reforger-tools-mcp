@@ -1,16 +1,11 @@
-//! Builds small .pak files for the tests, with the layout of the real game files.
-
 use std::collections::BTreeMap;
 use std::io::Write as _;
 
 use flate2::Compression;
 use flate2::write::ZlibEncoder;
 
-/// Byte length of the FORM header, the HEAD chunk, and the header of the DATA chunk. The first
-/// file starts here, as in every real .pak file.
 pub(super) const DATA_START: u32 = 56;
 
-/// A .pak file, built one FILE table entry at a time.
 pub(super) struct PakBuilder {
     data: Vec<u8>,
     table: Vec<u8>,
@@ -24,7 +19,6 @@ impl PakBuilder {
         }
     }
 
-    /// A pak with one short text file for each of `files`, in folders as the paths say.
     pub(super) fn with_files(files: &[&str]) -> Self {
         let mut root = Folder::default();
         for file in files {
@@ -39,14 +33,12 @@ impl PakBuilder {
         Self::new().folder("", &root)
     }
 
-    /// A folder entry that says it has `children` entries after it.
     pub(super) fn dir(mut self, name: &str, children: u32) -> Self {
         self.entry_head(0, name);
         self.table.extend(children.to_le_bytes());
         self
     }
 
-    /// A file entry with its content stored in the DATA chunk without compression.
     pub(super) fn file(mut self, name: &str, content: &[u8]) -> Self {
         let offset = DATA_START + u32::try_from(self.data.len()).unwrap();
         let size = u32::try_from(content.len()).unwrap();
@@ -54,7 +46,6 @@ impl PakBuilder {
         self.raw_file(name, offset, size, size, false)
     }
 
-    /// A file entry with its content compressed with zlib, as the game stores most scripts.
     pub(super) fn compressed_file(self, name: &str, content: &[u8]) -> Self {
         let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
         encoder.write_all(content).unwrap();
@@ -63,7 +54,6 @@ impl PakBuilder {
         self.packed_file(name, &packed, len)
     }
 
-    /// A compressed file entry with `packed` as its stored bytes and `len` as its full size.
     pub(super) fn packed_file(mut self, name: &str, packed: &[u8], len: u32) -> Self {
         let offset = DATA_START + u32::try_from(self.data.len()).unwrap();
         let stored = u32::try_from(packed.len()).unwrap();
@@ -71,7 +61,6 @@ impl PakBuilder {
         self.raw_file(name, offset, stored, len, true)
     }
 
-    /// A file entry with the numbers given as they are. It adds no content to the DATA chunk.
     pub(super) fn raw_file(
         mut self,
         name: &str,
@@ -89,18 +78,15 @@ impl PakBuilder {
         self
     }
 
-    /// Adds `len` bytes to the DATA chunk that no file entry points to.
     pub(super) fn data(mut self, len: usize) -> Self {
         self.data.resize(self.data.len() + len, 0);
         self
     }
 
-    /// The bytes of the whole .pak file.
     pub(super) fn build(&self) -> Vec<u8> {
         self.build_with_table_len(u32::try_from(self.table.len()).unwrap())
     }
 
-    /// The bytes of the whole .pak file, with `table_len` as the size in the FILE chunk header.
     pub(super) fn build_with_table_len(&self, table_len: u32) -> Vec<u8> {
         let mut chunks = Vec::new();
         chunk(&mut chunks, *b"HEAD", &[0; 28], 28);

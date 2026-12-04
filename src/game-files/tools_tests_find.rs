@@ -1,5 +1,3 @@
-//! The tests of `game_find`.
-
 use std::fs;
 
 use serde_json::json;
@@ -11,21 +9,17 @@ use crate::test_support::{self};
 
 #[tokio::test]
 async fn finds_the_script_of_a_class_by_a_part_of_its_name() {
-    // -- Setup & Fixtures
     let game = game_folder(
         "finds_the_script_of_a_class_by_a_part_of_its_name",
         CAMERA_FILES,
     );
 
-    // -- Exec
     let answer = find_in(
         settings(&game, None),
         json!({ "query": "CharacterCameraHandler" }),
     )
     .await;
 
-    // -- Check
-    // From the game: CharacterCameraHandlerComponent.c defines SCR_CharacterCameraHandlerComponent.
     assert!(!answer.is_error, "{}", answer.text);
     assert!(
         answer.text.starts_with(
@@ -44,17 +38,14 @@ async fn finds_the_script_of_a_class_by_a_part_of_its_name() {
 
 #[tokio::test]
 async fn finds_the_script_of_a_class_by_its_full_name_with_the_scr_prefix() {
-    // -- Setup & Fixtures
     let game = game_folder(
         "finds_the_script_of_a_class_by_its_full_name_with_the_scr_prefix",
         CAMERA_FILES,
     );
 
-    // -- Exec
     let query = json!({ "query": "SCR_CharacterCameraHandlerComponent" });
     let answer = find_in(settings(&game, None), query).await;
 
-    // -- Check
     let first = answer.text.lines().nth(1).unwrap_or_default();
     assert_eq!(
         first,
@@ -64,7 +55,6 @@ async fn finds_the_script_of_a_class_by_its_full_name_with_the_scr_prefix() {
 
 #[tokio::test]
 async fn names_the_mod_of_a_file_in_a_downloaded_workshop_mod() {
-    // -- Setup & Fixtures
     let test = "names_the_mod_of_a_file_in_a_downloaded_workshop_mod";
     let game = game_folder(test, CAMERA_FILES);
     let profile = game.with_file_name("profile");
@@ -73,14 +63,12 @@ async fn names_the_mod_of_a_file_in_a_downloaded_workshop_mod() {
         &["Scripts/Game/tvtLobby/Adapters/tvtLobby_AIGroup.c"],
     );
 
-    // -- Exec
     let answer = find_in(
         settings(&game, Some(&profile)),
         json!({ "query": "tvtLobby_AIGroup" }),
     )
     .await;
 
-    // -- Check
     assert_eq!(
         answer.text,
         "1 Game files match \"tvtLobby_AIGroup\":\n\
@@ -90,7 +78,6 @@ async fn names_the_mod_of_a_file_in_a_downloaded_workshop_mod() {
 
 #[tokio::test]
 async fn finds_a_mod_that_workbench_downloaded_to_documents_after_the_first_call() {
-    // -- Setup & Fixtures
     let test = "finds_a_mod_that_workbench_downloaded_to_documents_after_the_first_call";
     let game = game_folder(test, CAMERA_FILES);
     let documents = game.with_file_name("documents");
@@ -103,14 +90,12 @@ async fn finds_a_mod_that_workbench_downloaded_to_documents_after_the_first_call
     let query = || json!({ "query": "tvtLobby_AIGroup" });
     let before = test_support::call(&client, "game_find", query()).await;
 
-    // -- Exec
     write_pak(
         &documents.join("addons/tvtLobby_5F2A6A1D2A3B4C5D/data.pak"),
         &["Scripts/Game/tvtLobby/Adapters/tvtLobby_AIGroup.c"],
     );
     let after = test_support::call(&client, "game_find", query()).await;
 
-    // -- Check
     assert!(
         before.text.starts_with("No Game file has"),
         "{}",
@@ -125,7 +110,6 @@ async fn finds_a_mod_that_workbench_downloaded_to_documents_after_the_first_call
 
 #[tokio::test]
 async fn finds_a_mod_whose_pak_file_comes_after_its_folder() {
-    // -- Setup & Fixtures
     let test = "finds_a_mod_whose_pak_file_comes_after_its_folder";
     let game = game_folder(test, CAMERA_FILES);
     let documents = game.with_file_name("documents");
@@ -139,14 +123,12 @@ async fn finds_a_mod_whose_pak_file_comes_after_its_folder() {
     let query = || json!({ "query": "tvtLobby_AIGroup" });
     let before = test_support::call(&client, "game_find", query()).await;
 
-    // -- Exec
     write_pak(
         &mod_folder.join("data.pak"),
         &["Scripts/Game/tvtLobby/Adapters/tvtLobby_AIGroup.c"],
     );
     let after = test_support::call(&client, "game_find", query()).await;
 
-    // -- Check
     assert!(
         before.text.starts_with("No Game file has"),
         "{}",
@@ -161,19 +143,16 @@ async fn finds_a_mod_whose_pak_file_comes_after_its_folder() {
 
 #[tokio::test]
 async fn names_the_profile_setting_when_it_has_no_addons_folder() {
-    // -- Setup & Fixtures
     let test = "names_the_profile_setting_when_it_has_no_addons_folder";
     let game = game_folder(test, CAMERA_FILES);
     let profile = game.with_file_name("no-profile");
 
-    // -- Exec
     let answer = find_in(
         settings(&game, Some(&profile)),
         json!({ "query": "CharacterCameraHandlerComponent.c" }),
     )
     .await;
 
-    // -- Check
     assert!(
         answer.text.contains(&format!(
             "REFORGER_WORKBENCH_PROFILE_PATH is \"{}\", but {} is not a folder, so the search \
@@ -188,7 +167,6 @@ async fn names_the_profile_setting_when_it_has_no_addons_folder() {
 
 #[tokio::test]
 async fn lists_a_mod_in_the_profile_and_in_documents_once_from_documents() {
-    // -- Setup & Fixtures
     let test = "lists_a_mod_in_the_profile_and_in_documents_once_from_documents";
     let game = game_folder(test, CAMERA_FILES);
     let profile = game.with_file_name("profile");
@@ -206,10 +184,8 @@ async fn lists_a_mod_in_the_profile_and_in_documents_once_from_documents() {
         ..settings(&game, Some(&profile))
     };
 
-    // -- Exec
     let answer = find_in(settings, json!({ "query": "Scripts/Game/tvtLobby/" })).await;
 
-    // -- Check
     assert_eq!(
         answer.text,
         "1 Game files match \"Scripts/Game/tvtLobby/\":\n\
@@ -219,10 +195,8 @@ async fn lists_a_mod_in_the_profile_and_in_documents_once_from_documents() {
 
 #[tokio::test]
 async fn names_the_setting_when_the_game_folder_is_not_set() {
-    // -- Exec
     let answer = find_in(Settings::default(), json!({ "query": "Camera" })).await;
 
-    // -- Check
     assert!(answer.is_error);
     assert!(
         answer
@@ -235,17 +209,14 @@ async fn names_the_setting_when_the_game_folder_is_not_set() {
 
 #[tokio::test]
 async fn names_the_setting_when_the_game_folder_has_no_pak_files() {
-    // -- Setup & Fixtures
     let folder = out_folder("names_the_setting_when_the_game_folder_has_no_pak_files");
     let settings = Settings {
         game: Some(folder.display().to_string()),
         ..Settings::default()
     };
 
-    // -- Exec
     let answer = find_in(settings, json!({ "query": "Camera" })).await;
 
-    // -- Check
     assert!(answer.is_error);
     assert!(
         answer.text.starts_with(&format!(
@@ -334,20 +305,17 @@ async fn names_no_other_folder_when_steam_names_the_same_wrong_game_folder() {
 
 #[tokio::test]
 async fn lists_only_the_limit_and_says_how_many_files_match() {
-    // -- Setup & Fixtures
     let game = game_folder(
         "lists_only_the_limit_and_says_how_many_files_match",
         CAMERA_FILES,
     );
 
-    // -- Exec
     let answer = find_in(
         settings(&game, None),
         json!({ "query": "Character", "limit": 1 }),
     )
     .await;
 
-    // -- Check
     assert!(
         answer.text.starts_with(
             "3 Game files match \"Character\". The first 1 come below. Give a longer part of the \
@@ -361,7 +329,6 @@ async fn lists_only_the_limit_and_says_how_many_files_match() {
 
 #[tokio::test]
 async fn says_how_many_files_it_searched_when_no_file_matches() {
-    // -- Setup & Fixtures
     let test = "says_how_many_files_it_searched_when_no_file_matches";
     let game = game_folder(test, CAMERA_FILES);
     let profile = game.with_file_name("profile");
@@ -370,14 +337,12 @@ async fn says_how_many_files_it_searched_when_no_file_matches() {
         &["a/b.c"],
     );
 
-    // -- Exec
     let answer = find_in(
         settings(&game, Some(&profile)),
         json!({ "query": "Helicopter" }),
     )
     .await;
 
-    // -- Check
     assert!(!answer.is_error);
     assert!(
         answer.text.starts_with(
@@ -391,19 +356,16 @@ async fn says_how_many_files_it_searched_when_no_file_matches() {
 
 #[tokio::test]
 async fn skips_a_damaged_pak_file_and_names_it() {
-    // -- Setup & Fixtures
     let game = game_folder("skips_a_damaged_pak_file_and_names_it", CAMERA_FILES);
     let damaged = game.join("addons/data/data001.pak");
     fs::write(&damaged, b"FORM\0\0\0\0PAC1").unwrap();
 
-    // -- Exec
     let answer = find_in(
         settings(&game, None),
         json!({ "query": "CharacterCameraHandler" }),
     )
     .await;
 
-    // -- Check
     assert!(
         answer.text.starts_with("2 Game files match"),
         "{}",
@@ -421,13 +383,10 @@ async fn skips_a_damaged_pak_file_and_names_it() {
 
 #[tokio::test]
 async fn asks_for_a_name_when_the_query_is_empty() {
-    // -- Setup & Fixtures
     let game = game_folder("asks_for_a_name_when_the_query_is_empty", CAMERA_FILES);
 
-    // -- Exec
     let answer = find_in(settings(&game, None), json!({ "query": "  " })).await;
 
-    // -- Check
     assert!(answer.is_error);
     assert!(
         answer.text.contains("\"CharacterCameraHandler\""),
@@ -436,12 +395,9 @@ async fn asks_for_a_name_when_the_query_is_empty() {
     );
 }
 
-/// Needs the game: set `REFORGER_GAME_PATH` to the game folder in WSL form, then run
-/// `cargo nextest run --run-ignored only`.
 #[tokio::test]
-#[ignore = "needs the installed game"]
+#[ignore = "needs the installed game: set REFORGER_GAME_PATH to the game folder in WSL form, then run `cargo nextest run --run-ignored only`"]
 async fn finds_the_camera_handler_script_in_the_installed_game_by_a_windows_and_a_wsl_path() {
-    // -- Setup & Fixtures
     let wsl = Settings::from_env()
         .game
         .expect("REFORGER_GAME_PATH is not set");
@@ -451,7 +407,6 @@ async fn finds_the_camera_handler_script_in_the_installed_game_by_a_windows_and_
         .map(|(drive, rest)| format!("{}:\\{}", drive.to_uppercase(), rest.replace('/', "\\")))
         .expect("REFORGER_GAME_PATH is not a WSL path under /mnt/<drive>");
 
-    // -- Exec & Check
     for game in [wsl, windows] {
         let settings = Settings {
             game: Some(game.clone()),
