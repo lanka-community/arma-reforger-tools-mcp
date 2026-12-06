@@ -30,12 +30,13 @@ them, and they are not in the project folder. When the user asks for the script 
 call `game_find` directly with the class name as `query`.
 - `game_read`: open one file of the game or of a downloaded mod by its `path`, and get its full \
 text. When the user gives a file path and names a mod or the game, call `game_read` directly \
-with that path. The file is inside a .pak archive, so Read, cat, and find cannot open it. Do not \
-call `game_find` first: a wrong path gives the closest real paths.
+with that path. The file is inside a .pak archive, not in the project folder, so Read, cat, and \
+find cannot open it. Do not call `game_find` first: a wrong path gives the closest real paths.
 - `game_list`: the Workshop mods that Workbench downloaded, each with its ID, file count, and \
 size. For the files of one mod with the size of each, call it with the mod name as `source`. For \
 the size of one kind of file, call it directly with a part of their path as `path`: `path` \
-\"scripts/\" gives the size of the scripts of each mod.
+\"scripts/\" gives the size of the scripts of each mod. It does not search file names: when the \
+user asks which files have a word in their name, call `game_find`.
 - `workbench_status`: the live state of the user's running Workbench: whether it runs, whether \
 the Handler script of this plugin is loaded, and which mod is open. For how to do something in \
 Workbench, use the wiki Tools.
