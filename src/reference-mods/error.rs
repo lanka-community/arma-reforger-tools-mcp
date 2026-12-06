@@ -1,3 +1,4 @@
+use std::fmt;
 use std::path::PathBuf;
 
 use super::sync::{LIST_FILE, MODS_SETTING};
@@ -60,11 +61,11 @@ pub enum Error {
         reason: BadLine,
     },
     #[error(
-        "The Tool deleted the mods, but could not write the record {}: {err}. Check that \
-         the folder is not read-only, then call again.",
+        "{step} {}: {err}. Check that the folder is not read-only, then call again.",
         .file.display()
     )]
     WriteRecord {
+        step: RecordStep,
         file: PathBuf,
         #[source]
         err: std::io::Error,
@@ -78,6 +79,25 @@ pub enum Error {
 
     #[error("The work on the files stopped with an error inside the Tool. Call again.")]
     Stopped,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum RecordStep {
+    Deletes,
+    Starts,
+    Ends,
+}
+
+impl fmt::Display for RecordStep {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Deletes => "The Tool deleted mods, but could not write the record",
+            Self::Starts => {
+                "Workbench started the downloads, but the Tool could not record them in"
+            }
+            Self::Ends => "The downloads ended, but the Tool could not record their result in",
+        })
+    }
 }
 
 #[derive(Debug, thiserror::Error)]

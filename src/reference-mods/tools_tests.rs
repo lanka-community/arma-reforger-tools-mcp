@@ -22,6 +22,9 @@ mod lists;
 #[path = "tools_tests_downloads.rs"]
 mod downloads;
 
+#[path = "tools_tests_record_errors.rs"]
+mod record_errors;
+
 struct Setup {
     mods: TempDir,
     documents: TempDir,
