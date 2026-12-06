@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use schemars::JsonSchema;
@@ -68,7 +69,7 @@ pub(super) fn search(classes: &Classes, index: &Index, input: &SearchInput) -> A
             continue;
         };
         if score == Score::FullName
-            && entry.target == Target::Class
+            && matches!(entry.target, Target::Class { .. })
             && let Some(class) = classes.all().get(entry.class)
         {
             pages.push_str(&class_page(classes, class));
@@ -138,12 +139,20 @@ pub(super) fn search(classes: &Classes, index: &Index, input: &SearchInput) -> A
 
 impl Index {
     pub(super) fn new(classes: &Classes) -> Self {
+        let mut classes_by_name: HashMap<String, usize> = HashMap::new();
+        for class in classes.all() {
+            *classes_by_name
+                .entry(class.name.to_lowercase())
+                .or_default() += 1;
+        }
         let mut entries = Vec::new();
         for (class_index, class) in classes.all().iter().enumerate() {
+            let key = class.name.to_lowercase();
+            let shared_name = classes_by_name.get(&key).is_some_and(|count| *count > 1);
             entries.push(Entry {
-                key: class.name.to_lowercase(),
+                key,
                 class: class_index,
-                target: Target::Class,
+                target: Target::Class { shared_name },
             });
             for (group, (_, methods)) in class.method_groups().iter().enumerate() {
                 for (method_index, method) in methods.iter().enumerate() {
@@ -205,7 +214,7 @@ struct Entry {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Target {
-    Class,
+    Class { shared_name: bool },
 
     Method { group: usize, index: usize },
 }
@@ -220,7 +229,7 @@ impl Entry {
 
     fn kind(&self) -> Kind {
         match self.target {
-            Target::Class => Kind::Class,
+            Target::Class { .. } => Kind::Class,
             Target::Method { .. } => Kind::Method,
         }
     }
@@ -254,7 +263,11 @@ impl Entry {
             }
             return text;
         }
-        let mut text = format!("{} (class)\n", class.name);
+        let mut text = if let Target::Class { shared_name: true } = self.target {
+            format!("{} ({} class)\n", class.name, class.source.label())
+        } else {
+            format!("{} (class)\n", class.name)
+        };
         if let Some(parent) = class.parents.first() {
             let _ = writeln!(text, "   Inherits from: {parent}");
         }
