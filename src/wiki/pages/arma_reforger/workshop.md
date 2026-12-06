@@ -48,7 +48,7 @@ Click on the tile's centre, enter the Mod Details page and click "Download", or 
 
 **Consoles:** Due to console restrictions, download speed is limited to around 25 Mbps / **~3.125 MB/s**
 (see e.g [XR-133: Local Storage Write Limitations](https://learn.microsoft.com/en-us/gaming/gdk/_content/gc/policies/console/certification-requirements#xr-133-local-storage-write-limitations-)).<br>
-Storage is also limited to **25 GB** on consoles.
+Storage is limited to **25 GB** on PlayStation 5 and **50 GB** on Xbox (was *25 GB* until Arma Reforger 1.7.0).
 
 ### Enable/Disable
 

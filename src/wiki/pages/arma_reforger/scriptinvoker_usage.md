@@ -118,7 +118,7 @@ class TAG_EventHolder
 
 class TAG_Subscriber
 {
-	protected TAG_EventHolder m_EventHolder;
+	protected ref TAG_EventHolder m_EventHolder;
 
 	protected void WarnOfScoreChange(int newScore)	// note the similarity with ScriptInvokerIntMethod's signature
 	{
@@ -130,7 +130,7 @@ class TAG_Subscriber
 		if (m_EventHolder)
 			UnSubscribe();
 
-		eventHolder.Insert(WarnOfScoreChange);		// if the method signature were not matching, the compiler would warn here
+		eventHolder.GetOnScoreChanged().Insert(WarnOfScoreChange);		// if the method signature were not matching, the compiler would warn here
 		m_EventHolder = eventHolder;
 	}
 
@@ -139,7 +139,7 @@ class TAG_Subscriber
 		if (!m_EventHolder)
 			return;
 
-		m_EventHolder.Remove(WarnOfScoreChange);
+		m_EventHolder.GetOnScoreChanged().Remove(WarnOfScoreChange);
 		m_EventHolder = null;
 	}
 

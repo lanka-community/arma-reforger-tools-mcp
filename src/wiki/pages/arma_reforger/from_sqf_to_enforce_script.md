@@ -140,7 +140,7 @@ See Enforce Script's example below for `Callqueue`'s usage.
 
 | SQF | Enforce Script |
 | --- | --- |
-| `hint "Thread A 1/2";`<br>`[] spawn {`<br>`hint "Thread B 1/2";`<br>`sleep 1;`<br>`hint "Thread B 2/2";`<br>`};`<br>`hint "Thread A 2/2";` | `class MyClass`<br>`{`<br>`void PrintMessage()`<br>`{`<br>`Print("Thread A 1/2");`<br>`GetGame().GetCallqueue().CallLater(PrintOtherMessage, 1000); // in milliseconds`<br>`// thread Thread_PrintOtherMessage(); // thread usage is not recommended`<br>`Print("Thread A 2/2");`<br>`}`<br>`void PrintOtherMessage()`<br>`{`<br>`Print("CallQueue later");`<br>`}`<br>`void Thread_PrintOtherMessage()`<br>`{`<br>`Print("Thread B 1/2");`<br>`Sleep(1000);`<br>`Print("Thread B 2/2");`<br>`}`<br>`}`<br>`// further in code`<br>`MyClass myInstance = new MyClass();`<br>`myInstance.PrintMessage();` |
+| `hint "Thread A 1/2";`<br>`0 spawn {`<br>`hint "Thread B 1/2";`<br>`sleep 1;`<br>`hint "Thread B 2/2";`<br>`};`<br>`hint "Thread A 2/2";` | `class MyClass`<br>`{`<br>`void PrintMessage()`<br>`{`<br>`Print("Thread A 1/2");`<br>`GetGame().GetCallqueue().CallLater(PrintOtherMessage, 1000); // in milliseconds`<br>`// thread Thread_PrintOtherMessage(); // thread usage is not recommended`<br>`Print("Thread A 2/2");`<br>`}`<br>`void PrintOtherMessage()`<br>`{`<br>`Print("CallQueue later");`<br>`}`<br>`void Thread_PrintOtherMessage()`<br>`{`<br>`Print("Thread B 1/2");`<br>`Sleep(1000);`<br>`Print("Thread B 2/2");`<br>`}`<br>`}`<br>`// further in code`<br>`MyClass myInstance = new MyClass();`<br>`myInstance.PrintMessage();` |
 
 ## See Also
 

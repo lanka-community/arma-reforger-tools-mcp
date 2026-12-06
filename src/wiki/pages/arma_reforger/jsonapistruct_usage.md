@@ -3,14 +3,14 @@ title: Arma Reforger:JsonApiStruct Usage
 url: https://community.bistudio.com/wiki/Arma_Reforger:JsonApiStruct_Usage
 ---
 
-**`JsonApiStruct`** is scripted object with support to:
+**`JsonApiStruct`** is an object able to:
 
 - Encode script object/variable to JSON format
 - Decode data from JSON format onto script object/ variable
 - Import/export from/to file
 - Import/export from/to string
 
-It can also be used as callback object when handling responses from Backend API (script) where incoming data are automatically expanded.
+It can also be used as callback object when handling responses from the Backend API where incoming data are automatically expanded.
 
 **Note:** `JsonApiStruct` is primarily meant for automatic data "conversion" from JSON to script - but it is also possible to assemble JSON using object's API:
 1. by using the variable registration system - based upon additional variable registering *via* the `RegV()` (Register Variable) method
@@ -18,8 +18,8 @@ It can also be used as callback object when handling responses from Backend API 
 
 ## How To
 
-- Create your own class by inheriting `JsonApiStruct`
-- Register all variables you require in constructor of object
+- Create your own class by inheriting from `JsonApiStruct`
+- Register all variables you require in its constructor
 - Create hierarchy from objects if you need more complex structures
 
 ### Simple Declaration
@@ -87,29 +87,9 @@ class MyParent : JsonApiStruct
 
 ## File Operations
 
-You can store your object into file (ie. invoke Pack + Save to file) or you can just save already packed JSON (Save to File).
+You can store your object into file (i.e invoke Pack + Save to file) or you can just save already packed JSON (Save to File).
 
 ### File Import
-
-```enforce
-// unpack from RAW data - either put data there manually (JSON!) or its callback result
-void UnpackFromRAW(string data)
-{
-	Dummy dummy = new Dummy(); // Dummy extends JsonApiStruct
-	dummy.ExpandFromRAW(data);
-
-	// pack + create file at once
-	dummy.SaveToFile("dummy_test.json");
-}
-
-// call OnPack() and save result into file
-void PackAndSaveLocally()
-{
-	dummy.PackToFile("dummy_test.json");
-}
-```
-
-### File Export
 
 ```enforce
 void LoadJSON()
@@ -124,9 +104,29 @@ void LoadJSON()
 }
 ```
 
+### File Export
+
+```enforce
+// unpack from RAW data - either put data there manually (JSON!) or its callback result
+void UnpackFromRAW(string data)
+{
+	Dummy dummy = new Dummy(); // Dummy extends JsonApiStruct
+	dummy.ExpandFromRAW(data);
+
+	// pack + create file at once
+	dummy.SaveToFile("dummy_test.json");
+}
+
+// call PackToFile() (that triggers OnPack()) and save result into file
+void PackAndSaveLocally()
+{
+	dummy.PackToFile("dummy_test.json");
+}
+```
+
 ## Packing
 
-Packing is fairly easy, when object is either asked by thread/callback or invoked manually to pack its data, the `OnPack()` event method is called.
+Packing is fairly easy; when the object is either asked manually or by the thread/callback to pack its data, the `OnPack()` event method is called.
 
 **Note:** See the JSON Validation chapter below for a simple way to check JSON structure.
 
@@ -136,7 +136,7 @@ To make things easier, it is possible to work with a JSON object just by registe
 
 | What Works | What Does not |
 | --- | --- |
-| - If JSON is expanded onto given object or hierarchy and variable name and format match, variables are filled with appropriate data<br>- If JSON is assembled from given object or hierarchy, variable content is used to create JSON structures<br>- float, int, bool, string, array, object and array of objects are supported<br>- automatic allocation of object<br>- getting JSON as string | - Even though the JSON format does support it, multi-type arrays (like combined strings and integers) are not supported by Enforce Script<br>- Declaration of variables or objects - if there is no adequate variable present on during expand, it is ignored - if an object type is missing, it cannot be expanded |
+| - If JSON is expanded into a given object or hierarchy and variable name and format match, variables are filled with appropriate data<br>- If JSON is assembled from a given object or hierarchy, variable content is used to create JSON structures<br>- float, int, bool, string, array, object and array of objects are supported<br>- automatic allocation of object<br>- getting JSON as string | - Even though the JSON format does support it, multi-type arrays (like combined strings and integers) are not supported by Enforce Script<br>- Declaration of variables or objects - if there is no adequate variable present on during expand, it is ignored; if an object type is missing, it cannot be expanded |
 
 ```enforce
 // Child
@@ -188,7 +188,7 @@ void LoadAndExpandExample()
 	dummy.LoadFromFile("dummy_test.json");
 
 	// now json is upon dummy object
-	// note that Expand is called automatically upon object and all variables registered!
+	// note that Expand is automatically called on the object and all its variables are registered!
 	// no additional scripting required unless you want to handle something specific or debug perhaps
 
 	// you can also use its data as string
@@ -199,10 +199,10 @@ void LoadAndExpandExample()
 ### Variables
 
 ```enforce
-// assuming you have variables declared upon JsonApiStruct itself!
+// assuming variables are declared upon JsonApiStruct itself
 float m_fMyFloat;
 
-// add simple variable
+// add a simple variable
 void OnPack()
 {
 	StoreFloat("MyFloat", m_fMyFloat);
@@ -240,39 +240,40 @@ void OnPack()
 	{
 		ItemString(item);
 	}
+
 	EndArray();
 }
 ```
 
 ## Error Handling
 
-If you use object as a callback and an error happen during JSON processing, it generates events upon that very object:
+If you use an object as a callback and an error happen during JSON processing, it generates events upon that very object:
 
 ```enforce
 class Dummy : JsonApiStruct
 {
 	void OnExpand()
 	{
-		// Event when expand (unpack) process starts
+		// event called when expand (unpack) process starts
 		// if you want to handle something before process starts (init/clear variables for example)
 	}
 
 	void OnBufferReady()
 	{
-		// this is called after successfull JSON pakc process
+		// this is called after successfull JSON pack process
 		// if you want the buffer's finalised string for any purpose
 	}
 
 	void OnSuccess(int errorCode)
 	{
 		// errorCode is EJsonApiError
-		// Event called when pending store operation is finished - callback when all went as expected
+		// event called when pending store operation is finished - callback when all went as expected
 	}
 
 	void OnError(int errorCode)
 	{
 		// errorCode is EJsonApiError
-		// Event called when pending store operation is finished - callback when error happened
+		// event called when pending store operation is finished - callback when error happened
 	}
 }
 ```
@@ -286,21 +287,21 @@ As defined in `EJsonApiError`:
 | Code Enum | Description |
 | --- | --- |
 | `ETJSON_UNKNOWN` | General error - not implemented |
-| `ETJSON_OK` | This is generated upon sucessfull processing at onSuccess() event |
+| `ETJSON_OK` | This is generated upon sucessful processing at `OnSuccess()` event |
 | `ETJSON_COMMSEND` | Sending of object failed (callback got error code) |
 | `ETJSON_COMMRECV` | Receiving of object failed (callback got error code) |
 | `ETJSON_PARSERERROR` | Parsing process failed - invalid data or corrupted format? |
 | `ETJSON_PACKNOSTART` | Packing process cannot start - invalid state or other problems |
-| `ETJSON_TIMEOUT` | Failed to send data due to timeout (when JsonStruct data is sent via RestApi or BackendApi |
+| `ETJSON_TIMEOUT` | Failed to send data due to timeout (when JsonStruct data is sent *via* RestApi or BackendApi |
 | `ETJSON_NOBUFFERS` | Too many objects processed at once! |
-| `ETJSON_FAILFILELOAD` | Could not load file with JSON data |
-| `ETJSON_FAILFILESAVE` | Could not save file with JSON data |
+| `ETJSON_FAILFILELOAD` | Cannot load file with JSON data |
+| `ETJSON_FAILFILESAVE` | Cannot save file with JSON data |
 
 ## JSON Validation
 
 JSON validation allows to test the input/output values.
 
-Result structure can be used as input as well and it should match in the end, similar process can be used for verifying already existing structures.
+The result structure can be used as input as well and it should match in the end, similar process can be used for verifying already existing structures.
 
 ```enforce
 // root structure example

@@ -230,6 +230,7 @@ An **enum** is a value that offers a choice between defined options.
 Examples:
 
 ```enforce
+[EnumLinear()]
 enum EHealthState
 {
 	ALIVE,
@@ -239,8 +240,8 @@ enum EHealthState
 }
 
 EHealthState healthState;				// healthState is ALIVE (0)
-healthState = EHealthState.UNCONSCIOUS;	// healthState is UNCONSCIOUS (4)
-int myValue = EHealthState.ALIVE;		// valid
+healthState = EHealthState.UNCONSCIOUS;	// healthState is UNCONSCIOUS (2)
+int myValue = EHealthState.DEAD;		// valid (3)
 ```
 
 By default, the first value is equal to 0 and the next values are incremented by 1.

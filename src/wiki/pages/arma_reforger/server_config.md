@@ -297,80 +297,80 @@ Official scenarios (20 entries)
 
 Arma Reforger 1.2.1
 ```
-: --------------------------------------------------
-: Official scenarios (17 entries)
-: --------------------------------------------------
-: {ECC61978EDCC2B5A}Missions/23_Campaign.conf (Conflict - Everon)
-: {59AD59368755F41A}Missions/21_GM_Eden.conf (Game Master - Everon)
-: {002AF7323E0129AF}Missions/Tutorial.conf (Training)
-: {2BBBE828037C6F4B}Missions/22_GM_Arland.conf (Game Master - Arland)
-: {C700DB41F0C546E1}Missions/23_Campaign_NorthCentral.conf (Conflict - Northern Everon)
-: {28802845ADA64D52}Missions/23_Campaign_SWCoast.conf (Conflict - Southern Everon)
-: {DAA03C6E6099D50F}Missions/24_CombatOps.conf (Combat Ops - Arland)
-: {C41618FD18E9D714}Missions/23_Campaign_Arland.conf (Conflict - Arland)
-: {DFAC5FABD11F2390}Missions/26_CombatOpsEveron.conf (Combat Ops - Everon)
-: {3F2E005F43DBD2F8}Missions/CAH_Briars_Coast.conf (Capture & Hold: Briars )
-: {F1A1BEA67132113E}Missions/CAH_Castle.conf (Capture & Hold: Montfort Castle)
-: {589945FB9FA7B97D}Missions/CAH_Concrete_Plant.conf (Capture & Hold: Concrete Plant)
-: {9405201CBD22A30C}Missions/CAH_Factory.conf (Capture & Hold: Almara Factory)
-: {1CD06B409C6FAE56}Missions/CAH_Forest.conf (Capture & Hold: Simon's Wood)
-: {7C491B1FCC0FF0E1}Missions/CAH_LeMoule.conf (Capture & Hold: Le Moule)
-: {6EA2E454519E5869}Missions/CAH_Military_Base.conf (Capture & Hold: Camp Blake)
-: {2B4183DF23E88249}Missions/CAH_Morton.conf (Capture & Hold: Morton)
+--------------------------------------------------
+Official scenarios (17 entries)
+--------------------------------------------------
+{ECC61978EDCC2B5A}Missions/23_Campaign.conf (Conflict - Everon)
+{59AD59368755F41A}Missions/21_GM_Eden.conf (Game Master - Everon)
+{002AF7323E0129AF}Missions/Tutorial.conf (Training)
+{2BBBE828037C6F4B}Missions/22_GM_Arland.conf (Game Master - Arland)
+{C700DB41F0C546E1}Missions/23_Campaign_NorthCentral.conf (Conflict - Northern Everon)
+{28802845ADA64D52}Missions/23_Campaign_SWCoast.conf (Conflict - Southern Everon)
+{DAA03C6E6099D50F}Missions/24_CombatOps.conf (Combat Ops - Arland)
+{C41618FD18E9D714}Missions/23_Campaign_Arland.conf (Conflict - Arland)
+{DFAC5FABD11F2390}Missions/26_CombatOpsEveron.conf (Combat Ops - Everon)
+{3F2E005F43DBD2F8}Missions/CAH_Briars_Coast.conf (Capture & Hold: Briars)
+{F1A1BEA67132113E}Missions/CAH_Castle.conf (Capture & Hold: Montfort Castle)
+{589945FB9FA7B97D}Missions/CAH_Concrete_Plant.conf (Capture & Hold: Concrete Plant)
+{9405201CBD22A30C}Missions/CAH_Factory.conf (Capture & Hold: Almara Factory)
+{1CD06B409C6FAE56}Missions/CAH_Forest.conf (Capture & Hold: Simon's Wood)
+{7C491B1FCC0FF0E1}Missions/CAH_LeMoule.conf (Capture & Hold: Le Moule)
+{6EA2E454519E5869}Missions/CAH_Military_Base.conf (Capture & Hold: Camp Blake)
+{2B4183DF23E88249}Missions/CAH_Morton.conf (Capture & Hold: Morton)
 ```
 
 Arma Reforger 1.1.0
 ```
-: --------------------------------------------------
-: Official scenarios (9 entries)
-: --------------------------------------------------
-: {ECC61978EDCC2B5A}Missions/23_Campaign.conf (Conflict - Everon)
-: {59AD59368755F41A}Missions/21_GM_Eden.conf (Game Master - Everon)
-: {94FDA7451242150B}Missions/103_Arland_Tutorial.conf (Training)
-: {2BBBE828037C6F4B}Missions/22_GM_Arland.conf (Game Master - Arland)
-: {C700DB41F0C546E1}Missions/23_Campaign_NorthCentral.conf (Conflict - Northern Everon)
-: {28802845ADA64D52}Missions/23_Campaign_SWCoast.conf (Conflict - Southern Everon)
-: {DAA03C6E6099D50F}Missions/24_CombatOps.conf (Combat Ops - Arland)
-: {C41618FD18E9D714}Missions/23_Campaign_Arland.conf (Conflict - Arland)
-: {DFAC5FABD11F2390}Missions/26_CombatOpsEveron.conf (Combat Ops - Everon)
+--------------------------------------------------
+Official scenarios (9 entries)
+--------------------------------------------------
+{ECC61978EDCC2B5A}Missions/23_Campaign.conf (Conflict - Everon)
+{59AD59368755F41A}Missions/21_GM_Eden.conf (Game Master - Everon)
+{94FDA7451242150B}Missions/103_Arland_Tutorial.conf (Training)
+{2BBBE828037C6F4B}Missions/22_GM_Arland.conf (Game Master - Arland)
+{C700DB41F0C546E1}Missions/23_Campaign_NorthCentral.conf (Conflict - Northern Everon)
+{28802845ADA64D52}Missions/23_Campaign_SWCoast.conf (Conflict - Southern Everon)
+{DAA03C6E6099D50F}Missions/24_CombatOps.conf (Combat Ops - Arland)
+{C41618FD18E9D714}Missions/23_Campaign_Arland.conf (Conflict - Arland)
+{DFAC5FABD11F2390}Missions/26_CombatOpsEveron.conf (Combat Ops - Everon)
 ```
 
 ```
-: --------------------------------------------------
-: Workshop scenarios (8 entries)
-: --------------------------------------------------
-: {6EA2E454519E5869}Missions/CAH_Military_Base.conf
-: {7C491B1FCC0FF0E1}Missions/CAH_LeMoule.conf
-: {F1A1BEA67132113E}Missions/CAH_Castle.conf
-: {589945FB9FA7B97D}Missions/CAH_Concrete_Plant.conf
-: {2B4183DF23E88249}Missions/CAH_Morton.conf
-: {3F2E005F43DBD2F8}Missions/CAH_Briars_Coast.conf
-: {9405201CBD22A30C}Missions/CAH_Factory.conf
-: {1CD06B409C6FAE56}Missions/CAH_Forest.conf
+--------------------------------------------------
+Workshop scenarios (8 entries)
+--------------------------------------------------
+{6EA2E454519E5869}Missions/CAH_Military_Base.conf
+{7C491B1FCC0FF0E1}Missions/CAH_LeMoule.conf
+{F1A1BEA67132113E}Missions/CAH_Castle.conf
+{589945FB9FA7B97D}Missions/CAH_Concrete_Plant.conf
+{2B4183DF23E88249}Missions/CAH_Morton.conf
+{3F2E005F43DBD2F8}Missions/CAH_Briars_Coast.conf
+{9405201CBD22A30C}Missions/CAH_Factory.conf
+{1CD06B409C6FAE56}Missions/CAH_Forest.conf
 ```
 
 Arma Reforger 1.0.0
 ```
-: {ECC61978EDCC2B5A}Missions/23_Campaign.conf (Conflict - Everon)
-: {59AD59368755F41A}Missions/21_GM_Eden.conf (Game Master - Everon)
-: {94FDA7451242150B}Missions/103_Arland_Tutorial.conf (Training)
-: {2BBBE828037C6F4B}Missions/22_GM_Arland.conf (Game Master - Arland)
-: {C700DB41F0C546E1}Missions/23_Campaign_NorthCentral.conf (Conflict - Northern Everon)
-: {28802845ADA64D52}Missions/23_Campaign_SWCoast.conf (Conflict - Southern Everon)
-: {DAA03C6E6099D50F}Missions/24_CombatOps.conf (Combat Ops - Arland)
-: {C41618FD18E9D714}Missions/23_Campaign_Arland.conf (Conflict - Arland)
+{ECC61978EDCC2B5A}Missions/23_Campaign.conf (Conflict - Everon)
+{59AD59368755F41A}Missions/21_GM_Eden.conf (Game Master - Everon)
+{94FDA7451242150B}Missions/103_Arland_Tutorial.conf (Training)
+{2BBBE828037C6F4B}Missions/22_GM_Arland.conf (Game Master - Arland)
+{C700DB41F0C546E1}Missions/23_Campaign_NorthCentral.conf (Conflict - Northern Everon)
+{28802845ADA64D52}Missions/23_Campaign_SWCoast.conf (Conflict - Southern Everon)
+{DAA03C6E6099D50F}Missions/24_CombatOps.conf (Combat Ops - Arland)
+{C41618FD18E9D714}Missions/23_Campaign_Arland.conf (Conflict - Arland)
 ```
 
 Arma Reforger 0.9.9
 ```
-: {ECC61978EDCC2B5A}Missions/23_Campaign.conf (Conflict - Everon)
-: {59AD59368755F41A}Missions/21_GM_Eden.conf (Game Master - Everon)
-: {90F086877C27B6F6}Missions/99_Tutorial.conf (Tutorial)
-: {2BBBE828037C6F4B}Missions/22_GM_Arland.conf (Game Master - Arland)
-: {C700DB41F0C546E1}Missions/23_Campaign_NorthCentral.conf (Conflict - Northern Everon)
-: {28802845ADA64D52}Missions/23_Campaign_SWCoast.conf (Conflict - Southern Everon)
-: {DAA03C6E6099D50F}Missions/24_CombatOps.conf (Combat Ops - Arland)
-: {C41618FD18E9D714}Missions/23_Campaign_Arland.conf (Conflict - Arland)
+{ECC61978EDCC2B5A}Missions/23_Campaign.conf (Conflict - Everon)
+{59AD59368755F41A}Missions/21_GM_Eden.conf (Game Master - Everon)
+{90F086877C27B6F6}Missions/99_Tutorial.conf (Tutorial)
+{2BBBE828037C6F4B}Missions/22_GM_Arland.conf (Game Master - Arland)
+{C700DB41F0C546E1}Missions/23_Campaign_NorthCentral.conf (Conflict - Northern Everon)
+{28802845ADA64D52}Missions/23_Campaign_SWCoast.conf (Conflict - Southern Everon)
+{DAA03C6E6099D50F}Missions/24_CombatOps.conf (Combat Ops - Arland)
+{C41618FD18E9D714}Missions/23_Campaign_Arland.conf (Conflict - Arland)
 ```
 
 ### maxPlayers
@@ -536,41 +536,45 @@ This property overwrites the scenario's header, allowing to e.g change the scena
 
 Generic scenario properties (from `SCR_MissionHeader`):
 
-| `"missionHeader": {`<br>`"m_sName": "My Very Own Hosted Conflict",`<br>`"m_sAuthor": "Bohemia and I",`<br>`"m_sDescription": "Play Conflict here!",`<br>`"m_sDetails": "Here are the rules: have fun!",`<br>`"m_iPlayerCount": 64,`<br>`"m_bIsSavingEnabled": true,`<br>`"m_sSaveFileName": "MyConflict_Save",`<br>`"m_sBriefingConfig": "{0123456789ABCDEF}Configs/MyBriefingConfig.conf",`<br>`"m_bOverrideScenarioTimeAndWeather": true,`<br>`"m_iStartingHours": 7,`<br>`"m_iStartingMinutes": 30,`<br>`"m_bRandomStartingDaytime": false,`<br>`"m_fDayTimeAcceleration": 6,`<br>`"m_fNightTimeAcceleration": 12,`<br>`"m_bRandomStartingWeather": true,`<br>`"m_bRandomWeatherChanges": false,`<br>`"m_fXpMultiplier": 10,`<br>`"m_bMapMarkerEnableDeleteByAnyone": false,`<br>`"m_iMapMarkerLimitPerPlayer": 99`<br>`}` | - **m_sName**: scenario name<br>- **m_sAuthor**: scenario author<br>- **m_sDescription**: brief description of this scenario's purpose<br>- **m_sDetails**: detailed description of this scenario (i.e. rules)<br>- **m_iPlayerCount**: The count of players for this scenario<br>- **m_bIsSavingEnabled**: enable saving scenario state<br>- **m_sSaveFileName**: name of save file for this scenario; when undefined, the name of associated world file will be used<br>- **m_sBriefingConfig**: configuration file for briefing screen<br>- **m_bOverrideScenarioTimeAndWeather**: if the scenario allows it, its daytime and weather will use values from this header<br>- **m_iStartingHours**: starting time of day (hours)<br>- **m_iStartingMinutes**: starting time of day (minutes)<br>- **m_bRandomStartingDaytime**: randomise the start time (overrides above parameters)<br>- **m_fDayTimeAcceleration**: time acceleration during the day (1 = 100%, 2 = 200% etc)<br>- **m_fNightTimeAcceleration**: time acceleration during the night (1 = 100%, 2 = 200% etc)<br>- **m_bRandomStartingWeather**: the weather is randomised on start<br>- **m_bRandomWeatherChanges**: weather can change during gameplay<br>- **m_fXpMultiplier**: player XP multiplier (when enabled in gamemode; 1 for default)<br>- **m_bMapMarkerEnableDeleteByAnyone**: determines whether map markers can be deleted only by player who placed them or by anyone within faction<br>- **m_iMapMarkerLimitPerPlayer**: how many map markers per player can exist at a time |
+| `"missionHeader": {`<br>`"m_sName": "My Very Own Hosted Conflict",`<br>`"m_sAuthor": "Bohemia and I",`<br>`"m_sDescription": "Play Conflict here!",`<br>`"m_sDetails": "Here are the rules: have fun!",`<br>`"m_iPlayerCount": 64,`<br>`"m_bIsSavingEnabled": true,`<br>`"m_sSaveFileName": "MyConflict_Save",`<br>`"m_sBriefingConfig": "{0123456789ABCDEF}Configs/MyBriefingConfig.conf",`<br>`"m_bOverrideScenarioTimeAndWeather": true,`<br>`"m_iStartingHours": 7,`<br>`"m_iStartingMinutes": 30,`<br>`"m_bRandomStartingDaytime": false,`<br>`"m_fDayTimeAcceleration": 6,`<br>`"m_fNightTimeAcceleration": 12,`<br>`"m_bRandomStartingWeather": true,`<br>`"m_bRandomWeatherChanges": false,`<br>`"m_fXpMultiplier": 10,`<br>`"m_bMapMarkerEnableDeleteByAnyone": false,`<br>`"m_iMapMarkerLimitPerPlayer": 99,`<br>`"m_aFactionLimits": [`<br>`{`<br>`"m_sFactionKey": "US",`<br>`"m_iFactionLimit": 5`<br>`},`<br>`{`<br>`"m_sFactionKey": "FIA",`<br>`"m_iFactionLimit": -1`<br>`},`<br>`{`<br>`"m_sFactionKey": "USSR",`<br>`"m_iFactionLimit": 0`<br>`}`<br>`],`<br>`"m_sMagazineRepackingRulesOverride": "CAN_WITH_SAME_CALIBER",`<br>`"m_sHydrationRulesOverride": "DISABLED"`<br>`}` | - **m_sName**: scenario name<br>- **m_sAuthor**: scenario author<br>- **m_sDescription**: brief description of this scenario's purpose<br>- **m_sDetails**: detailed description of this scenario (i.e. rules)<br>- **m_iPlayerCount**: The count of players for this scenario<br>- **m_bIsSavingEnabled**: enable saving scenario state<br>- **m_sSaveFileName**: name of save file for this scenario; when undefined, the name of associated world file will be used<br>- **m_sBriefingConfig**: configuration file for briefing screen<br>- **m_bOverrideScenarioTimeAndWeather**: if the scenario allows it, its daytime and weather will use values from this header<br>- **m_iStartingHours**: starting time of day (hours)<br>- **m_iStartingMinutes**: starting time of day (minutes)<br>- **m_bRandomStartingDaytime**: randomise the start time (overrides above parameters)<br>- **m_fDayTimeAcceleration**: time acceleration during the day (1 = 100%, 2 = 200% etc)<br>- **m_fNightTimeAcceleration**: time acceleration during the night (1 = 100%, 2 = 200% etc)<br>- **m_bRandomStartingWeather**: the weather is randomised on start<br>- **m_bRandomWeatherChanges**: weather can change during gameplay<br>- **m_fXpMultiplier**: player XP multiplier (when enabled in gamemode; 1 for default)<br>- **m_bMapMarkerEnableDeleteByAnyone**: determines whether map markers can be deleted only by player who placed them or by anyone within faction<br>- **m_iMapMarkerLimitPerPlayer**: how many map markers per player can exist at the same time<br>- Arma Reforger 1.7.0 **m_aFactionLimits**: how many players can there be per faction (0 = disabled, -1 = no limit)<br>- Arma Reforger 1.9.0 **m_sMagazineRepackingRulesOverride**: magazine repacking rules - see `SCR_EMagazineRepackingRulesOverride`; can be:<br>- NO_OVERRIDE<br>- CANNOT<br>- CAN_WITH_SAME_CALIBER<br>- CAN_WITH_SAME_MAGAZINE<br>- CAN_WITH_SAME_AMMO_CONFIG<br>- CAN_WITH_SAME_AMMO_COMPOSITION<br>- CAN_WHEN_OTHER_CONTAINS_THIS_AMMO_TYPES<br>- Arma Reforger 1.9.0 **m_sHydrationRulesOverride**: hydration rules - see `SCR_EHydrationRulesOverride`; can be:<br>- NO_OVERRIDE<br>- DISABLED<br>- ENABLED |
 | --- | --- |
 
 Conflict-specific properties (from `SCR_MissionHeaderCampaign`):
 
-| `"missionHeader": {`<br>`"m_iControlPointsCap": 42,`<br>`"m_fVictoryTimeout": -1,`<br>`"m_iStartingHQSupplies": 9001,`<br>`"m_iMinimumBaseSupplies": 500,`<br>`"m_iMaximumBaseSupplies": 10000,`<br>`"m_bCustomBaseWhitelist": true,`<br>`"m_bIgnoreMinimumVehicleRank": true,`<br>`"m_fSupplyOffloadAssistanceReward": 0.25,`<br>`"m_aCampaignCustomBaseList": {`<br>`{`<br>`"m_sBaseName": "MajorBaseMorton",`<br>`"m_bIsControlPoint": false,`<br>`"m_bCanBeHQ": true,`<br>`"m_bDisableWhenUnusedAsHQ": true,`<br>`"m_fRadioRange": 500`<br>`}`<br>`}`<br>`}` | - **m_iControlPointsCap**: how many control points are required to win (-1 = default)<br>- **m_fVictoryTimeout**: how long a faction needs to hold a control point, in seconds (-1 = default)<br>- **m_iStartingHQSupplies**: how much supplies should the main HQ start with (-1 = default)<br>- **m_iMinimumBaseSupplies**: minimum starting amount of supplies in small bases (-1 = default)<br>- **m_iMaximumBaseSupplies**: maximum starting amount of supplies in small bases (-1 = default)<br>- **m_bCustomBaseWhitelist**: use custom base list whitelist instead of blacklist<br>- **m_bIgnoreMinimumVehicleRank**: disable rank requirements for vehicle spawning<br>- **m_fSupplyOffloadAssistanceReward**: fraction of XP awarded to players unloading supplies which they have not loaded themselves (-1 = default)<br>- **m_aCampaignCustomBaseList**: array of custom bases (from `SCR_CampaignCustomBase`):<br>- **m_sBaseName**: base entity name as set up in World Editor<br>- **m_bIsControlPoint**: whether or not the base is a control point<br>- **m_bCanBeHQ**: whether or not the base can be a headquarter<br>- **m_bDisableWhenUnusedAsHQ**: whether or not the base is disabled if not used as HQ<br>- **m_fRadioRange**: base's radio range in metres (-1 = default) |
+| `"missionHeader": {`<br>`"m_iControlPointsCap": 42,`<br>`"m_fVictoryTimeout": -1,`<br>`"m_iStartingHQSupplies": 9001,`<br>`"m_iMinimumBaseSupplies": 500,`<br>`"m_iMaximumBaseSupplies": 10000,`<br>`"m_bCustomBaseWhitelist": true,`<br>`"m_bIgnoreMinimumVehicleRank": true,`<br>`"m_fSupplyOffloadAssistanceReward": 0.25,`<br>`"m_aCampaignCustomBaseList": [`<br>`{`<br>`"m_sBaseName": "MajorBaseMorton",`<br>`"m_bIsControlPoint": false,`<br>`"m_bCanBeHQ": true,`<br>`"m_bDisableWhenUnusedAsHQ": true,`<br>`"m_fRadioRange": 500`<br>`}`<br>`],`<br>`"m_bCommanderRoleEnabled": true,`<br>`"m_bEstablishingBasesEnabled": true,`<br>`"m_bSuppliesAutoRegenerationEnabled": true,`<br>`"m_bSpawnRandomCaches": true,`<br>`"m_iContestingCharactersNeeded": 2,`<br>`"m_bRandomSpawnpointsEnabled": true,`<br>`"m_bINDFORCanSpawnOnBases": false,`<br>`"m_bINDFORCanSpawnOnDistantBases": true;`<br>`"m_eStartingRank": 3`<br>`}` | - **m_iControlPointsCap**: how many control points are required to win (-1 = default)<br>- **m_fVictoryTimeout**: how long a faction needs to hold a control point, in seconds (-1 = default)<br>- **m_iStartingHQSupplies**: how much supplies should the main HQ start with (-1 = default)<br>- **m_iMinimumBaseSupplies**: minimum starting amount of supplies in small bases (-1 = default)<br>- **m_iMaximumBaseSupplies**: maximum starting amount of supplies in small bases (-1 = default)<br>- **m_bCustomBaseWhitelist**: use custom base list whitelist instead of blacklist (false = default)<br>- **m_bIgnoreMinimumVehicleRank**: disable rank requirements for vehicle spawning (false = default)<br>- **m_fSupplyOffloadAssistanceReward**: fraction of XP awarded to players unloading supplies which they have not loaded themselves (-1 = default)<br>- **m_aCampaignCustomBaseList**: array of custom bases (from `SCR_CampaignCustomBase`):<br>- **m_sBaseName**: base entity name as set up in World Editor ("" = default)<br>- **m_bIsControlPoint**: whether or not the base is a control point (false = default)<br>- **m_bCanBeHQ**: whether or not the base can be a headquarter (false = default)<br>- **m_bDisableWhenUnusedAsHQ**: whether or not the base is disabled if not used as HQ (true = default)<br>- **m_fRadioRange**: base's radio range in metres (-1 = default)<br>- **m_bCommanderRoleEnabled**: players can volunteer for Commander role (false = default)<br>- **m_bEstablishingBasesEnabled**: players can establish bases. If disabled, the game starts with existing FOBs (false = default)<br>- **m_bSuppliesAutoRegenerationEnabled**: FOBs automatically regenerate supplies (true = default)<br>- **m_bSpawnRandomCaches**: random caches will spawn around the map (false = default)<br>- Arma Reforger 1.7.0 **m_iContestingCharactersNeeded**: number of needed characters before a base starts contesting (3 = default, -1 = contesting disabled)<br>- Arma Reforger 1.7.0 **m_bRandomSpawnpointsEnabled**: randomised spawn point (false = default)<br>- Arma Reforger 1.7.0 **m_bINDFORCanSpawnOnBases**: INDFOR players can spawn on bases at the start of the game (true = default)<br>- Arma Reforger 1.7.0 **m_bINDFORCanSpawnOnDistantBases**: INDFOR players can spawn on distant bases at the start of the game (false = default)<br>- **m_eStartingRank**: see `SCR_ECharacterRank` for possible values (1 = default)<br>**Important:** Beware: 0 means `SCR_ECharacterRank.RENEGADE`! |
 | --- | --- |
 
 ### persistence
 
 Arma Reforger 1.6.0
 
-Configuration values for the [Arma Reforger:Persistence System](https://community.bistudio.com/wiki/Arma_Reforger:Persistence_System) that can be optionally defined. The system is setup to automatically work for most use cases by default.
+Configuration values for the [Arma Reforger:Persistence System](https://community.bistudio.com/wiki/Arma_Reforger:Persistence_System) that can be optionally defined. The system is set up to automatically work for most use cases by default.
 
 ```json
 "persistence": {
-	"autoSaveInterval": 15,
-	"hiveId": 1337,
-	"databases": {
-		"webapi": {
-			"preset": "{0123456789ABCDEF}Configs/Systems/Persistence/Database/JsonWebApi.conf",
-			"options": {
-				"url": "https://persistence-db.armareforger.local:5539/api/v1?query=parameter&and=more",
-				"headers": {
-					"X-API-KEY": "4rm4R3f0rg3r",
-					"Content-Type": "application/json"
-				}
-			}
-		}
-	},
-	"storages": {
-		"session": {
-			"database": "webapi"
-		}
-	}
+    "autoSaveInterval": 10,
+    "saveRetention": 10,
+    "loadSessionSave": true,
+    "keepSessionSave": false,
+    "hiveId": 0,
+    "databases": {
+        "MyCustomDb": {
+            "preset": "{F128A4430B15EE4F}Configs/Systems/Persistence/Database/JsonSaveGame.conf"
+        }
+    },
+    "storages": {
+        "session": {
+            "database": "MyCustomDb"
+        }
+    }
+}
+```
+
+To disable persistence entirely, set the enabled save types in `game->gameProperties->missionHeader` to 0 as shown below:
+
+```json
+"missionHeader": {
+    "m_eSaveTypes": 0
 }
 ```
 
@@ -580,6 +584,24 @@ number value, range 0..60, default: 10
 
 Interval (in minutes) at which automatic saves are created, if possible for the current mission. Disabled if set to 0.
 
+#### saveRetention
+
+number value, range 1..128, default: 10
+
+Number of save points to keep for the current mission.
+
+#### loadSessionSave
+
+boolean value, true/false, default: true
+
+Automatically load the latest available save point on first startup.
+
+#### keepSessionSave
+
+boolean value, true/false, default: false
+
+Keep the playthrough save points after the mission is finished.
+
 #### hiveId
 
 number value, range 0..16383, default: 0
@@ -588,15 +610,13 @@ Number identifying each hive (server) when they share the same persistence datab
 
 #### databases
 
-(Case-insensitive) named objects representing an override of the system configuration provided databases or the addition of a new one.
-Optional child properties:
+(Case-insensitive) named objects representing an override of the system configuration provided databases or the addition of a new one. Optional child properties:
 - "preset" - refers to database config presets that are defined in game/mod data. Full resource name.
 - "options" - a complex object which corresponds to the individual database type of the preset. Usually, a key-value collection
 
 #### storages
 
-(Case-insensitive) named objects representing an override of the system configuration-provided storages.
-Optional child properties:
+(Case-insensitive) named objects representing an override of the system configuration-provided storages. Optional child properties:
 - "database" - changes the storage to use a different database than the default configured. Must match the name given in the databases object or "main".
 
 ## operating
@@ -748,6 +768,11 @@ Sets maximum size of how many people can be at one time in join queue to the ser
 			"VONCanTransmitCrossFaction": false
 		},
 		"mods": []
+	}
+	"operating": {
+		"joinQueue": {
+			"maxSize": 0
+		}
 	}
 }
 ```

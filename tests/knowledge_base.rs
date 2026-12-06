@@ -17,7 +17,7 @@ fn has_every_wiki_page_and_engine_page_with_a_title_and_a_url() {
     let (
         pages_in_export_xml_without_the_empty_material_editor,
         pages_in_the_pages_html_list_of_the_workbench_docs,
-    ) = (252, 24);
+    ) = (253, 24);
 
     let files = markdown_files(&root().join("src/wiki/pages"));
 

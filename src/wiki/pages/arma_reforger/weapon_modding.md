@@ -333,7 +333,7 @@ are assigned to **Body FP** & **Body Mid** banks and
 
 are assigned to **Body Far** bank.
 
-Once that action is complete, it is possible to preview the firing sound by selecting **SOUND_SHOT** in **Routing and Mixing** group and then pressing once . This should result in the playback of the whole mix with signals being set to some default values.
+Once that action is complete, it is possible to preview the firing sound by selecting **SOUND_SHOT** in **Routing and Mixing** group and then pressing [Space] once. This should result in the playback of the whole mix with signals being set to some default values.
 
 **Important:** Keep in mind that wav files have to be registered first! This means that each wav should have meta file next to it.
 

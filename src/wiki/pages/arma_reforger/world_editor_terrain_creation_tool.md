@@ -159,6 +159,26 @@ A specific terrain tool used for painting surface materials on terrain ground.
 | **Basic Painting** |  |  |
 | **Extra Surface Layer Operations** | <br> | - **Change layer's material...** – Change surface material to a one not included in the list.<br>- **Clear surface layer** – selected surface layer's mask will be cleared with default surface layer.<br>- **Fill surface layer (clear other)** – selected surface layer will fill the entire terrain ground, replacing every other surface layer.<br>- **Remove surface layer** – removes surface layer from the list.<br>- **Priority surface mask import** – will automatically import mask of a selected surface layer.<br>- **Priority surface mask import...** – will import a specific surface layer mask.<br>- **Export surface mask** – will automatically export mask of a selected surface layer.<br>- **Export surface mask...** – will export a specific surface layer mask.<br>- A simple batch import and export feature for surface masks is also available – these options work with masks from all surfaces at once.<br>*All surface masks are in a .png format and for the best results a predetermined sizing should be followed – this information can be found in the Info & Diags tab (section below).* |
 
+## Holes
+
+Arma Reforger 1.7
+
+Holes are a way to **hide** the terrain. One can create a hole or disable a block for that.
+
+### Options
+
+- **Show terrain in holes and disabled blocks:** the terrain in holes and disabled blocks will appear
+- **Show holes diag:** highlight the holes
+- **Show disabled blocks diag:** highlight the disabled blocks
+
+### Add/Remove Hole
+
+Create holes in blocks.
+
+### Enable/Disable Block
+
+Disable blocks.
+
 ## Info & Diags
 
 This tab contains useful info about blocks and their surface layers. These diagnostics also allow either manual merging or replacing of surface layers in specific blocks.

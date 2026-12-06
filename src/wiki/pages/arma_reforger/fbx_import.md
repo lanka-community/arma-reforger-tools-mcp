@@ -198,7 +198,9 @@ Once that is done, Reimport resource button can be pressed. After resource was r
   - create them **as mesh part (mesh element)** of the volume (BOXVOL or SPHVOL) objects. In other words, after you created the planes for a particular volume, merge them with the volume object.
   - planes create **infinitely large cutting planes** in the engine
   - orient them with **vertex normals pointing towards the area you want to cut out**
-  - you can create **4 cutting planes per volume as maximum. These influence only the volume they are merged with.**
+  - you can create **8 cutting planes** per volume as maximum. These influence only the volume they are merged with.
+**Note:** Before Arma Reforger 1.7.0 the limit was **4**.
+
 - **we can set how hard or smooth the border of the volume is** by:
   - legacy support **should not be used on new assets**
   - correct way - setting it in Enfusion workbench, in building *.xob import settings in **Visual/Volume Params**

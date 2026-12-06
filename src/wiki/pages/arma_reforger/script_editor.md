@@ -141,7 +141,7 @@ If the window needs to be re-opened, it can be done so *via* the ***Menu Bar** â
 To undock a window from its position, either ***Click ***on the button or hover the mouse cursor over the window title bar and hold the ***Left Mouse Button ***while dragging the window out.
 
 To dock a window into a different position, keep dragging the **windows title** by holding the ***Left Mouse Button ***.
-Valid positions where the window can be docked will be visualised by the **highlighted area.** Release the ***Left Mouse Button *** and the window will dock itself.
+Valid positions where the window can be docked will be visualised by the **highlighted area**. Release the ***Left Mouse Button *** and the window will dock itself.
 
 ### Projects
 
@@ -198,7 +198,7 @@ The following icons may appear during Text Editor usage:
 The Script Editor can help fill in code through symbols suggestion with its **Auto Completion** feature. Simply start writing any code and the ***Auto Completion Dialog (1)*** will appear.
 
 Its dialog can browsed through using the **Up** and **Down** arrows, confirming selection using **Enter** or simply by using mouse **Click **on the desired option.
-The ***Auto Completion Dialog (1) can*** reappear by using the **Left Control + Spacebar** ( **+** ) key combination.
+The ***Auto Completion Dialog (1) can*** reappear by using the [Ctrl+Space] key combination.
 
 ### Bookmarks
 

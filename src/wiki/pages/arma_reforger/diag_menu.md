@@ -2280,7 +2280,7 @@ Enable/disable drawing of camera collision solver.
 
 ## Enable Debug UI
 
-Enable/disable character debug UI.
+Enable/disable character debug UI shows character movement, stance and camera debugs.
 
 **Available Options**: false, true
 

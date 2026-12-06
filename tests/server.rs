@@ -67,7 +67,7 @@ async fn cuts_a_very_long_page_at_100_000_characters_and_says_so() {
 
     let page = read_page(&client, "Arma Reforger:Diag Menu").await;
 
-    let (page_text, title_line, source_line, empty_line_after_the_source) = (164_467, 27, 86, 2);
+    let (page_text, title_line, source_line, empty_line_after_the_source) = (164_518, 27, 86, 2);
     let counted_by_hand = page_text + title_line + source_line + empty_line_after_the_source;
     page.assert_ok().assert_text_ends_with(format!(
         "\n\n(Cut at 100,000 of {},{:03} characters.)",

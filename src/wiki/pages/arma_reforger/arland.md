@@ -8,7 +8,7 @@ url: https://community.bistudio.com/wiki/Arma_Reforger:Arland
 - **defaultDateTime**: 1989-08-20 12:00:00
 - **season**: Summer
 - **coords**: [47.411 N<br>27.184 W](https://www.google.com/maps/?q=47.411%20N%2027.184%20W)
-- **landArea**: 6.38 km² (1 m step)
+- **landArea**: 6.46 km²
 - **totalArea**: 16.78 km²
 - **minMaxAltitude**: min. -163 m<br>max. 148.38 m
 - **dimensions**: 4096 m × 4096 m

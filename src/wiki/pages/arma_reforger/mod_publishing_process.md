@@ -72,7 +72,8 @@ The editable data set is called the **source files**. Once packaged, this is cal
 
 Depending on the size of the project, bundling process can take from few seconds to couple minutes.
 
-After bundling is completed, a new pop up window will appear showing how much data is going to be uploaded to Workshop and asking you if you want to continue. After clicking yes, uploading process itself begins.
+After bundling is completed, a new pop up window will appear showing how much data is going to be uploaded to Workshop and asking you if you want to continue.
+After clicking yes, uploading process itself begins.
 
 ## Update
 
@@ -127,7 +128,7 @@ This issue can be ignored if the published mod is not a terrain. Otherwise, make
 DEFAULT (E): Addon processing on Workshop side failed! Error UID: "" Error Message : "Unknown Error"
 ```
 
-- Make sure that your mod contains some content - it is not allowed to publish empty mods. See https://feedback.bistudio.com/T193526
+- Make sure that your mod contains some content - it is not allowed to publish empty mods; see [T193526](https://feedback.bistudio.com/T193526).
 
 ### Workshop timeout
 
