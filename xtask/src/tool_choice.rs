@@ -5,6 +5,7 @@ use std::thread;
 
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
+use tempfile::TempDir;
 
 use crate::cmd::ToolChoiceArgs;
 use crate::{Error, Result};
@@ -54,7 +55,7 @@ pub fn run(args: &ToolChoiceArgs) -> Result<()> {
         let results: Vec<Result<Trial>> = thread::scope(|scope| {
             let handles: Vec<_> = chunk
                 .iter()
-                .map(|case| scope.spawn(|| ask_claude(&work, &args.model, &case.question)))
+                .map(|case| scope.spawn(|| ask_claude(work.path(), &args.model, &case.question)))
                 .collect();
             handles
                 .into_iter()
@@ -149,9 +150,15 @@ fn build_server(root: &Path) -> Result<()> {
     Ok(())
 }
 
-fn prepare_folder(root: &Path) -> Result<PathBuf> {
-    let base = std::env::temp_dir().join("reforger-tool-choice");
-    let project = base.join("project");
+fn prepare_folder(root: &Path) -> Result<TempDir> {
+    let work = tempfile::Builder::new()
+        .prefix("reforger-tool-choice-")
+        .tempdir()
+        .map_err(|source| Error::Write {
+            path: std::env::temp_dir(),
+            source,
+        })?;
+    let project = work.path().join("project");
     fs::create_dir_all(&project).map_err(|source| Error::Write {
         path: project.clone(),
         source,
@@ -170,22 +177,21 @@ fn prepare_folder(root: &Path) -> Result<PathBuf> {
     let server = root.join("target/release/reforger");
     let mcp = json!({ "mcpServers": { "reforger": { "command": server } } });
     for (name, value) in [("settings.json", settings), ("mcp.json", mcp)] {
-        let path = base.join(name);
+        let path = work.path().join(name);
         fs::write(&path, value.to_string()).map_err(|source| Error::Write { path, source })?;
     }
-    Ok(project)
+    Ok(work)
 }
 
-fn ask_claude(project: &Path, model: &str, question: &str) -> Result<Trial> {
-    let base = project.parent().unwrap_or(project);
+fn ask_claude(work: &Path, model: &str, question: &str) -> Result<Trial> {
     let output = Command::new("claude")
         .arg("-p")
         .arg(question)
         .args(["--model", model, "--setting-sources", ""])
         .arg("--settings")
-        .arg(base.join("settings.json"))
+        .arg(work.join("settings.json"))
         .arg("--mcp-config")
-        .arg(base.join("mcp.json"))
+        .arg(work.join("mcp.json"))
         .args([
             "--strict-mcp-config",
             "--max-turns",
@@ -194,7 +200,7 @@ fn ask_claude(project: &Path, model: &str, question: &str) -> Result<Trial> {
             "stream-json",
             "--verbose",
         ])
-        .current_dir(project)
+        .current_dir(work.join("project"))
         .output()
         .map_err(|source| Error::ClaudeNotStarted { source })?;
     Ok(read_trial(&String::from_utf8_lossy(&output.stdout)))
