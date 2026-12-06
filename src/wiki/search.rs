@@ -158,62 +158,64 @@ struct Hit {
 struct Bm25 {
     texts: Vec<Counts>,
 
-    texts_with: HashMap<String, u32>,
+    texts_with: HashMap<String, f64>,
+    total: f64,
     average_len: f64,
 }
 
 struct Counts {
-    counts: HashMap<String, u32>,
+    counts: HashMap<String, f64>,
 
-    len: u32,
+    len: f64,
 }
 
 impl Bm25 {
     fn new(texts: &[Vec<String>]) -> Self {
-        let mut texts_with: HashMap<String, u32> = HashMap::new();
+        let mut texts_with: HashMap<String, f64> = HashMap::new();
+        let mut total = 0.0;
         let texts: Vec<Counts> = texts
             .iter()
             .map(|words| {
-                let mut counts: HashMap<String, u32> = HashMap::new();
+                total += 1.0;
+                let mut counts: HashMap<String, f64> = HashMap::new();
+                let mut len = 0.0;
                 for word in words {
-                    *counts.entry(word.clone()).or_insert(0) += 1;
+                    *counts.entry(word.clone()).or_insert(0.0) += 1.0;
+                    len += 1.0;
                 }
                 for word in counts.keys() {
-                    *texts_with.entry(word.clone()).or_insert(0) += 1;
+                    *texts_with.entry(word.clone()).or_insert(0.0) += 1.0;
                 }
-                Counts {
-                    counts,
-                    len: to_u32(words.len()),
-                }
+                Counts { counts, len }
             })
             .collect();
-        let total_len: f64 = texts.iter().map(|text| f64::from(text.len)).sum();
-        let average_len = total_len / f64::from(to_u32(texts.len()).max(1));
+        let total_len: f64 = texts.iter().map(|text| text.len).sum();
+        let average_len = total_len / f64::max(total, 1.0);
         Self {
             texts,
             texts_with,
+            total,
             average_len,
         }
     }
 
     fn scores(&self, query: &HashSet<String>) -> Vec<(usize, f64)> {
-        let total = f64::from(to_u32(self.texts.len()));
         let weights: Vec<(&String, f64)> = query
             .iter()
             .filter_map(|word| {
-                let with = f64::from(*self.texts_with.get(word)?);
-                Some((word, ((total - with + 0.5) / (with + 0.5) + 1.0).ln()))
+                let with = *self.texts_with.get(word)?;
+                Some((word, ((self.total - with + 0.5) / (with + 0.5) + 1.0).ln()))
             })
             .collect();
         self.texts
             .iter()
             .enumerate()
             .map(|(index, text)| {
-                let len_factor = 1.0 - B + B * f64::from(text.len) / self.average_len;
+                let len_factor = 1.0 - B + B * text.len / self.average_len;
                 let score: f64 = weights
                     .iter()
                     .map(|(word, weight)| {
-                        let count = f64::from(text.counts.get(*word).copied().unwrap_or(0));
+                        let count = text.counts.get(*word).copied().unwrap_or(0.0);
                         weight * count * (K1 + 1.0) / (count + K1 * len_factor)
                     })
                     .sum();
@@ -222,10 +224,6 @@ impl Bm25 {
             .filter(|(_, score)| *score > 0.0)
             .collect()
     }
-}
-
-fn to_u32(len: usize) -> u32 {
-    u32::try_from(len).unwrap_or(u32::MAX)
 }
 
 fn words(text: &str) -> Vec<String> {
