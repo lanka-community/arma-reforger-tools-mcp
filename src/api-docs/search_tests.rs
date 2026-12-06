@@ -24,6 +24,38 @@ async fn gives_a_class_with_its_parent_classes_and_methods_for_its_full_name() {
 }
 
 #[tokio::test]
+async fn gives_the_page_of_each_class_that_has_the_full_name() {
+    let client = connect().await;
+
+    let answer = search(&client, json!({ "query": "RplComponent" })).await;
+
+    answer
+        .assert_ok()
+        .assert_text_starts_with("## RplComponent\nEnfusion engine class")
+        .assert_text_contains("## RplComponent\nArma Reforger class")
+        .assert_text_contains("GiveExt")
+        .assert_text_contains("DeleteRplEntity");
+}
+
+#[tokio::test]
+async fn names_the_source_in_the_list_only_for_a_class_whose_name_another_class_has() {
+    let client = connect().await;
+
+    let answer = search(
+        &client,
+        json!({ "query": "RplComponent", "type": "class", "limit": 50 }),
+    )
+    .await;
+
+    answer
+        .assert_ok()
+        .assert_text_contains(". RplComponentClass (Enfusion engine class)\n")
+        .assert_text_contains(". RplComponentClass (Arma Reforger class)\n")
+        .assert_text_missing(". RplComponentClass (class)\n")
+        .assert_text_contains(". BaseRplComponentClass (class)\n");
+}
+
+#[tokio::test]
 async fn finds_the_expected_class_or_method_in_the_first_10_results_for_real_searches() {
     let searches_claude_sent_to_the_old_server: [(&str, Option<&str>, &[&str]); 12] = [
         ("SCR_BaseGameMode", None, &["## SCR_BaseGameMode\n"]),
