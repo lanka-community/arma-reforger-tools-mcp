@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 use super::pages::{Page, Pages};
 use super::sections::Section;
-use crate::server::Answer;
+use crate::mcp::Answer;
 
 const K1: f64 = 1.2;
 const B: f64 = 0.75;
@@ -316,7 +316,7 @@ fn snippet(page: &Page, section: &Section, query: &HashSet<String>) -> String {
 mod tests {
     use serde_json::json;
 
-    use crate::test_support::{self, Answer, TestClient};
+    use crate::mcp::test_support::{self, Answer, TestClient};
 
     #[tokio::test]
     async fn finds_server_config_near_the_top_for_server_config() {
@@ -324,7 +324,7 @@ mod tests {
 
         let answer = search(&client, json!({ "query": "server config" })).await;
 
-        assert!(!answer.is_error);
+        answer.assert_ok();
         assert!(
             titles(&answer)
                 .iter()
@@ -396,9 +396,9 @@ mod tests {
         let titles = titles(&answer);
         let unique: std::collections::HashSet<&String> = titles.iter().collect();
         assert_eq!(unique.len(), titles.len());
-        assert!(answer.text.contains(
-            "Arma Reforger:Server Config\n   Section: game > mods > modID\n   GUID of the mod."
-        ));
+        answer.assert_text_contains(
+            "Arma Reforger:Server Config\n   Section: game > mods > modID\n   GUID of the mod.",
+        );
     }
 
     #[tokio::test]
@@ -407,9 +407,10 @@ mod tests {
 
         let answer = search(&client, json!({ "query": "airbase" })).await;
 
-        assert!(answer.text.contains(
-            "1. Arma Reforger:Arland\n   Section: (the top of the page: read the page without `section`)\n   Although remote"
-        ), "{}", answer.text);
+        answer
+            .assert_text_contains(
+                "1. Arma Reforger:Arland\n   Section: (the top of the page: read the page without `section`)\n   Although remote",
+            );
     }
 
     #[tokio::test]
@@ -427,12 +428,9 @@ mod tests {
 
         let answer = search(&client, json!({ "query": "xyzzy99999qqq" })).await;
 
-        assert!(!answer.is_error);
-        assert!(
-            answer
-                .text
-                .starts_with("No wiki page matches \"xyzzy99999qqq\". Try fewer words")
-        );
+        answer
+            .assert_ok()
+            .assert_text_starts_with("No wiki page matches \"xyzzy99999qqq\". Try fewer words");
     }
 
     #[tokio::test]
@@ -441,7 +439,7 @@ mod tests {
 
         let answer = search(&client, json!({ "query": "alidation" })).await;
 
-        assert!(answer.text.starts_with("No wiki page matches"));
+        answer.assert_text_starts_with("No wiki page matches");
     }
 
     #[tokio::test]
@@ -450,8 +448,9 @@ mod tests {
 
         let answer = search(&client, json!({ "query": " - " })).await;
 
-        assert!(answer.is_error);
-        assert!(answer.text.contains("for example \"server config\""));
+        answer
+            .assert_error()
+            .assert_text_contains("for example \"server config\"");
     }
 
     async fn connect() -> TestClient {
@@ -464,7 +463,7 @@ mod tests {
 
     fn titles(answer: &Answer) -> Vec<String> {
         answer
-            .text
+            .text()
             .lines()
             .filter_map(|line| line.split_once(". "))
             .filter(|(number, _)| number.parse::<usize>().is_ok())

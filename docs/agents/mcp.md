@@ -32,7 +32,7 @@ Every Tool has a title and all four Tool labels: read-only, destructive, safe to
 
 ## Answer size
 
-Claude Code cuts a Tool answer at about 25,000 tokens. That is about 100,000 characters. The server cuts every answer at 100,000 characters before Claude Code gets it (`src/answer_size.rs`). It counts the text of all blocks together. A cut answer ends with "(Cut at 100,000 of N characters.)". Example: `wiki_read` of `Arma Reforger:Diag Menu` ends with "(Cut at 100,000 of 164,582 characters.)".
+Claude Code cuts a Tool answer at about 25,000 tokens. That is about 100,000 characters. The server cuts every answer at 100,000 characters before Claude Code gets it (`src/mcp/answer_size.rs`). It counts the text of all blocks together. A cut answer ends with "(Cut at 100,000 of N characters.)". Example: `wiki_read` of `Arma Reforger:Diag Menu` ends with "(Cut at 100,000 of 164,582 characters.)".
 
 A Tool that returns a list keeps the list short with a limit, so that the server does not cut it. Example: `wiki_search` returns at most 10 pages.
 

@@ -23,13 +23,9 @@ async fn deletes_only_a_recorded_mod_that_no_list_has_without_workbench() {
 
     let answer = setup.sync().await;
 
-    assert!(!answer.is_error, "{}", answer.text);
-    assert_eq!(
-        answer.text,
-        format!(
-            "tvtLobby ({KEPT}), license MIT: present\nOldMod ({DROPPED}), license APL-SA: deleted"
-        )
-    );
+    answer.assert_ok().assert_text(format!(
+        "tvtLobby ({KEPT}), license MIT: present\nOldMod ({DROPPED}), license APL-SA: deleted"
+    ));
     assert_eq!(
         setup.addons_names(),
         vec![
@@ -64,11 +60,9 @@ async fn gives_a_listed_mod_that_is_on_disk_and_not_recorded_an_unknown_license(
 
     let answer = setup.sync().await;
 
-    assert!(!answer.is_error, "{}", answer.text);
-    assert_eq!(
-        answer.text,
-        format!("handMod ({BY_HAND}), license unknown: present")
-    );
+    answer
+        .assert_ok()
+        .assert_text(format!("handMod ({BY_HAND}), license unknown: present"));
     assert!(setup.addons().join(format!("ByHand_{BY_HAND}")).is_dir());
 }
 
@@ -86,11 +80,9 @@ async fn keeps_a_mod_that_one_of_two_lists_has_and_skips_a_repo_with_no_list() {
 
     let answer = setup.sync().await;
 
-    assert!(!answer.is_error, "{}", answer.text);
-    assert_eq!(
-        answer.text,
-        format!("tvtLobby ({KEPT}), license MIT: present")
-    );
+    answer
+        .assert_ok()
+        .assert_text(format!("tvtLobby ({KEPT}), license MIT: present"));
     assert!(setup.addons().join(format!("tvtLobby_{KEPT}")).is_dir());
 }
 
@@ -106,8 +98,8 @@ async fn gives_a_missing_mod_the_message_of_the_bridge_when_workbench_is_not_run
 
     let answer = setup.sync().await;
 
-    assert!(!answer.is_error, "{}", answer.text);
-    let (first, second) = answer.text.split_once('\n').unwrap();
+    answer.assert_ok();
+    let (first, second) = answer.text().split_once('\n').unwrap();
     assert!(
         first.starts_with(&format!(
             "S3C_CameraFix ({MISSING}), license unknown: failed: Workbench is not running: \
@@ -133,15 +125,10 @@ async fn stops_before_any_delete_at_a_line_that_is_not_valid() {
 
     let answer = setup.sync().await;
 
-    assert!(answer.is_error, "{}", answer.text);
-    assert!(
-        answer
-            .text
-            .starts_with(&format!("Line 2 of {} is not valid:", file.display())),
-        "{}",
-        answer.text
-    );
-    assert!(answer.text.contains("16 hex digits"), "{}", answer.text);
+    answer
+        .assert_error()
+        .assert_text_starts_with(format!("Line 2 of {} is not valid:", file.display()))
+        .assert_text_contains("16 hex digits");
     assert!(setup.addons().join(format!("OldMod_{DROPPED}")).is_dir());
 }
 
@@ -157,14 +144,9 @@ async fn stops_at_a_line_with_another_field_or_an_empty_name() {
 
         let answer = setup.sync().await;
 
-        assert!(answer.is_error, "{line}: {}", answer.text);
-        assert!(
-            answer
-                .text
-                .starts_with(&format!("Line 1 of {} is not valid:", file.display())),
-            "{line}: {}",
-            answer.text
-        );
+        answer
+            .assert_error()
+            .assert_text_starts_with(format!("Line 1 of {} is not valid:", file.display()));
     }
 }
 
@@ -181,12 +163,9 @@ async fn stops_before_any_delete_when_the_mods_path_is_not_set_or_not_a_folder()
 
         let answer = setup.sync_with(settings).await;
 
-        assert!(answer.is_error, "{mods:?}: {}", answer.text);
-        assert!(
-            answer.text.contains("REFORGER_MODS_PATH"),
-            "{mods:?}: {}",
-            answer.text
-        );
+        answer
+            .assert_error()
+            .assert_text_contains("REFORGER_MODS_PATH");
         assert!(setup.addons().join(format!("OldMod_{DROPPED}")).is_dir());
     }
 }
@@ -208,10 +187,8 @@ async fn reads_the_sample_mods_list_of_the_create_mod_skill_as_the_folders_workb
 
     let answer = setup.sync().await;
 
-    assert!(!answer.is_error, "{}", answer.text);
-    assert_eq!(
-        answer.text,
+    answer.assert_ok().assert_text(
         "SampleMod-MainAddon (5614E48162D7B84F), license unknown: present\n\
-         SampleMod-ModdedScript (5614E482B37103E5), license unknown: present"
+         SampleMod-ModdedScript (5614E482B37103E5), license unknown: present",
     );
 }

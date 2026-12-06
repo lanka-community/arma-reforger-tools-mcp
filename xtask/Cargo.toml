@@ -24,6 +24,8 @@ indexing_slicing = "warn"
 string_slice = "warn"
 allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
+redundant_clone = "warn"
+format_push_string = "warn"
 
 [dependencies]
 # -- Async

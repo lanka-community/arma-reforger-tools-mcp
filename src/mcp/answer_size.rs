@@ -126,7 +126,7 @@ mod tests {
 
     #[test]
     fn keeps_the_error_flag_of_a_cut_answer() {
-        let answer = crate::server::answer(Err::<String, _>("a".repeat(100_001)));
+        let answer = crate::mcp::answer(Err::<String, _>("a".repeat(100_001)));
 
         let cut_answer = cut(answer);
 

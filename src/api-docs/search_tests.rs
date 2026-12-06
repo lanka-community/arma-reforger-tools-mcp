@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use crate::test_support::{self, Answer, TestClient};
+use crate::mcp::test_support::{self, Answer, TestClient};
 
 #[tokio::test]
 async fn gives_a_class_with_its_parent_classes_and_methods_for_its_full_name() {
@@ -12,26 +12,15 @@ async fn gives_a_class_with_its_parent_classes_and_methods_for_its_full_name() {
     )
     .await;
 
-    assert!(!answer.is_error);
-    assert!(
-        answer
-            .text
-            .starts_with("## SCR_CharacterCameraHandlerComponent\n"),
-        "{}",
-        answer.text
-    );
-    assert!(
-        answer
-            .text
-            .contains("Inherits from: CameraHandlerComponent > ScriptComponent > GenericComponent")
-    );
-    assert!(answer.text.contains("- override void OnCameraActivate ()"));
-    assert!(answer.text.contains("- bool CanUseOverlayCameraFOV ()"));
-    assert!(
-        answer
-            .text
-            .contains("- static void SetOverlayCameraFOV (float fov)")
-    );
+    answer
+        .assert_ok()
+        .assert_text_starts_with("## SCR_CharacterCameraHandlerComponent\n")
+        .assert_text_contains(
+            "Inherits from: CameraHandlerComponent > ScriptComponent > GenericComponent",
+        )
+        .assert_text_contains("- override void OnCameraActivate ()")
+        .assert_text_contains("- bool CanUseOverlayCameraFOV ()")
+        .assert_text_contains("- static void SetOverlayCameraFOV (float fov)");
 }
 
 #[tokio::test]
@@ -106,8 +95,8 @@ async fn finds_the_expected_class_or_method_in_the_first_10_results_for_real_sea
         }
         let answer = search(&client, arguments).await;
         for part in expected {
-            if !answer.text.contains(part) {
-                misses.push(format!("{query}: expected {part} in\n{}", answer.text));
+            if !answer.text().contains(part) {
+                misses.push(format!("{query}: expected {part} in\n{}", answer.text()));
             }
         }
     }
@@ -121,21 +110,12 @@ async fn gives_a_method_with_the_class_that_owns_it_for_its_full_name() {
 
     let answer = search(&client, json!({ "query": "GetFocusFOVScale" })).await;
 
-    assert!(!answer.is_error);
-    assert!(
-        answer
-            .text
-            .starts_with("1 class or method matches \"GetFocusFOVScale\".\n"),
-        "{}",
-        answer.text
-    );
-    assert!(
-        answer.text.contains(
-            "1. PlayerCamera.GetFocusFOVScale (method)\n   proto external float GetFocusFOVScale (float baseFOV, float scalar)\n"
-        ),
-        "{}",
-        answer.text
-    );
+    answer
+        .assert_ok()
+        .assert_text_starts_with("1 class or method matches \"GetFocusFOVScale\".\n")
+        .assert_text_contains(
+            "1. PlayerCamera.GetFocusFOVScale (method)\n   proto external float GetFocusFOVScale (float baseFOV, float scalar)\n",
+        );
 }
 
 #[tokio::test]
@@ -187,14 +167,10 @@ async fn gives_every_class_whose_name_has_a_part_of_a_name_with_the_names_that_s
     first.sort();
     let mut last = last.to_vec();
     last.sort();
-    assert_eq!(first, starts_with, "{}", answer.text);
+    assert_eq!(first, starts_with, "{}", answer.text());
     assert_eq!(last, has_it_inside);
-    assert!(
-        answer
-            .text
-            .contains("CharacterCameraBase (class)\n   Inherits from: ScriptedCameraItem\n"),
-        "{}",
-        answer.text
+    answer.assert_text_contains(
+        "CharacterCameraBase (class)\n   Inherits from: ScriptedCameraItem\n",
     );
 }
 
@@ -205,14 +181,10 @@ async fn cuts_a_long_list_at_the_limit_and_says_how_to_narrow_the_search() {
     let answer = search(&client, json!({ "query": "CharacterCamera" })).await;
 
     assert_eq!(results(&answer).len(), 10);
-    assert!(
-        answer.text.starts_with(
-            "50 classes and methods match \"CharacterCamera\". This list shows the first 10. \
+    answer.assert_text_starts_with(
+        "50 classes and methods match \"CharacterCamera\". This list shows the first 10. \
          To narrow the search, give a longer name, or set `type` to \"class\" or \"method\". \
-         To see more, set `limit` up to 50.\n"
-        ),
-        "{}",
-        answer.text
+         To see more, set `limit` up to 50.\n",
     );
 }
 
@@ -248,18 +220,13 @@ async fn gives_the_names_that_are_spelled_almost_the_same_when_no_name_matches()
 
     for (query, expected, kind) in names_with_one_missing_letter {
         let answer = search(&client, json!({ "query": query })).await;
-        assert!(!answer.is_error);
-        assert!(
-            answer.text.starts_with(&format!(
+        answer.assert_ok().assert_text_starts_with(format!(
                 "No class or method has \"{query}\" in its name. These names are spelled almost the same."
-            )),
-            "{}",
-            answer.text
-        );
+            ));
         let found = results(&answer).into_iter().any(|(name, found_kind)| {
             found_kind == kind && name.rsplit('.').next() == Some(expected)
         });
-        assert!(found, "{query}: no {kind} {expected} in {}", answer.text);
+        assert!(found, "{query}: no {kind} {expected} in {}", answer.text());
     }
 }
 
@@ -269,12 +236,10 @@ async fn says_what_to_try_next_when_no_name_matches_or_is_spelled_almost_the_sam
 
     let answer = search(&client, json!({ "query": "xyz123nonexistent" })).await;
 
-    assert!(!answer.is_error);
-    assert_eq!(
-        answer.text,
+    answer.assert_ok().assert_text(
         "No class or method has \"xyz123nonexistent\" in its name, and no name is spelled almost \
          the same. Give a shorter part of the name, for example \"Camera\" for \
-         \"CharacterCameraBase\". To search the wiki by words, use wiki_search."
+         \"CharacterCameraBase\". To search the wiki by words, use wiki_search.",
     );
 }
 
@@ -284,11 +249,9 @@ async fn asks_for_a_name_when_the_query_is_empty() {
 
     let answer = search(&client, json!({ "query": "  " })).await;
 
-    assert!(answer.is_error);
-    assert_eq!(
-        answer.text,
+    answer.assert_error().assert_text(
         "The query is empty. Give the name or a part of the name of a class or a method, \
-         for example \"SCR_BaseGameMode\" or \"GetFocusFOVScale\"."
+         for example \"SCR_BaseGameMode\" or \"GetFocusFOVScale\".",
     );
 }
 
@@ -302,7 +265,7 @@ async fn search(client: &TestClient, arguments: serde_json::Value) -> Answer {
 
 fn results(answer: &Answer) -> Vec<(String, String)> {
     answer
-        .text
+        .text()
         .lines()
         .filter_map(|line| line.split_once(". "))
         .filter(|(number, _)| number.parse::<usize>().is_ok())

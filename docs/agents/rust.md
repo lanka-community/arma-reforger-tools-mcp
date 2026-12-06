@@ -14,7 +14,7 @@ The `rmcp` API changes between versions. Copy from the working code here before 
 - A Capability that gives its Tools: `src/wiki/tools.rs`.
 - A test with an in-memory client: the tests in `src/wiki/read.rs`.
 - A test that starts the real program over stdio: `tests/server.rs`.
-- An in-memory server and client for the tests of every Capability: `src/test_support.rs`.
+- An in-memory server and client for the tests of every Capability: `src/mcp/test_support.rs`.
 
 ## Comments
 
@@ -35,10 +35,11 @@ The `no-comment` rule in `lint/ast-grep/` checks it in `cargo xtask ci`.
 
 ## Errors
 
-- A Tool turns its result into the answer with `server::answer`: `Ok` gives a normal answer, and `Err` gives an error answer with the `Display` text of the error. The `tool-answer` check of ast-grep stops an error answer that is built in another way.
-- A wrong input from Claude is not a Rust error. Answer it as a Tool error with a hint (see `mcp.md`): the Tool returns `server::Answer`, and its `Err` is the hint text. When the logic below the Tool finds the wrong input, it returns its own type with a `Display` hint, not a case of `Error`. Example: `WrongMod` in `src/workbench/mod_lookup.rs`. The `input-error-case` check of ast-grep stops an error enum case with a field `wanted`.
-- A failure inside a Tool, for example a missing file or a setting that is not set, is a case of the Capability's `Error` enum (shared `errors.md`). `server::answer` gives it as an error answer, and the error's `Display` text is the hint for Claude.
+- A Tool turns its result into the answer with `mcp::answer`: `Ok` gives a normal answer, and `Err` gives an error answer with the `Display` text of the error. The `tool-answer` check of ast-grep stops an error answer that is built in another way.
+- A wrong input from Claude is not a Rust error. Answer it as a Tool error with a hint (see `mcp.md`): the Tool returns `mcp::Answer`, and its `Err` is the hint text. When the logic below the Tool finds the wrong input, it returns its own type with a `Display` hint, not a case of `Error`. Example: `WrongMod` in `src/workbench/mod_lookup.rs`. The `input-error-case` check of ast-grep stops an error enum case with a field `wanted`.
+- A failure inside a Tool, for example a missing file or a setting that is not set, is a case of the Capability's `Error` enum (shared `errors.md`). `mcp::answer` gives it as an error answer, and the error's `Display` text is the hint for Claude.
 - A Tool whose job is to report a state answers each state as a normal answer, also when another Tool gives that state as an error. Example: `workbench_status` answers "Workbench is not running" with `Ok`.
+- Error enums derive with `thiserror`: `#[derive(Debug, thiserror::Error)]`, the text of each case in `#[error("...")]`, and `#[from]`, `#[source]`, or `#[error(transparent)]` for an inner error. When a text needs logic, call a named function in `error.rs`: `#[error("{}", log_errors(.errors))]`. Example: `src/workbench/error.rs`. When a conversion is a decision and not a plain wrap, write it as a named function, not as a `From` impl (shared `errors.md`).
 - A Capability's `mod.rs` brings in `Error` and `Result` with `use error::{Error, Result};`, not `pub use`: ADR 0004 lets a Capability make only its `tools()` function public (and `Bridge` in `workbench`). This rule wins over "Its parent re-exports both" in the shared `errors.md`.
 - Use `#[expect]` only for code that a macro writes, and say which macro in the reason.
 
@@ -55,6 +56,7 @@ The `no-comment` rule in `lint/ast-grep/` checks it in `cargo xtask ci`.
 
 ## Tests
 
-- Test a Capability through its public `tools()` function: serve it with `test_support::connect`, call the Tool with `test_support::call`, and check the text and `is_error`. Example: the tests in `src/wiki/read.rs`.
+- Test a Capability through its public `tools()` function: serve it with `mcp::test_support::connect`, call the Tool with `mcp::test_support::call`, and check the answer with its chained checks: `assert_ok()`, `assert_error()`, `assert_text(expected)`, `assert_text_contains(part)`, `assert_text_missing(part)`, `assert_text_starts_with(part)`, `assert_text_ends_with(part)`. Example: `answer.assert_error().assert_text_starts_with("The path is empty.");`. Each check has `#[track_caller]`, so a failure names the line in the test. The `answer-check` check of ast-grep stops an `assert!` on the text of an answer. Example: the tests in `src/wiki/read.rs`.
+- A new check of the answer goes in `src/mcp/test_support/answer.rs`, with `#[track_caller]`, and returns the answer, so that checks chain.
 - `tests/server.rs` starts the real program. It calls one Tool from each Capability, and it tests the work of the server for all Tools, for example the cut of long answers.
 - A Port keeps the expected answers of the old TypeScript tests. Take other expected values from the wiki text.

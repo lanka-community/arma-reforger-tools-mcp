@@ -3,9 +3,9 @@ use std::fs;
 use serde_json::json;
 
 use super::*;
+use crate::mcp::test_support::{self};
 use crate::steam::SteamSearch;
 use crate::steam::sample_steam::write_sample_steam;
-use crate::test_support::{self};
 
 #[tokio::test]
 async fn finds_the_script_of_a_class_by_a_part_of_its_name() {
@@ -20,19 +20,14 @@ async fn finds_the_script_of_a_class_by_a_part_of_its_name() {
     )
     .await;
 
-    assert!(!answer.is_error, "{}", answer.text);
-    assert!(
-        answer.text.starts_with(
-            "2 Game files match \"CharacterCameraHandler\":\n\
+    answer.assert_ok().assert_text_starts_with(
+        "2 Game files match \"CharacterCameraHandler\":\n\
              - scripts/Game/Character/CharacterCameraHandlerComponent.c (game)\n\
              - scripts/Game/Plugins/Persistence/System/Serializers/Components/Character/\
              SCR_CharacterCameraHandlerComponentSerializer.c (game)\n\n\
              REFORGER_WORKBENCH_DOCUMENTS_PATH is not set and the Tool found no Workbench \
              folder in Documents, so the search covered the game only. To also search the \
-             Workshop mods that Workbench downloaded, set REFORGER_WORKBENCH_DOCUMENTS_PATH"
-        ),
-        "{}",
-        answer.text
+             Workshop mods that Workbench downloaded, set REFORGER_WORKBENCH_DOCUMENTS_PATH",
     );
 }
 
@@ -46,7 +41,7 @@ async fn finds_the_script_of_a_class_by_its_full_name_with_the_scr_prefix() {
     let query = json!({ "query": "SCR_CharacterCameraHandlerComponent" });
     let answer = find_in(settings(&game, None), query).await;
 
-    let first = answer.text.lines().nth(1).unwrap_or_default();
+    let first = answer.text().lines().nth(1).unwrap_or_default();
     assert_eq!(
         first,
         "- scripts/Game/Character/CharacterCameraHandlerComponent.c (game)"
@@ -69,10 +64,9 @@ async fn names_the_mod_of_a_file_in_a_downloaded_workshop_mod() {
     )
     .await;
 
-    assert_eq!(
-        answer.text,
+    answer.assert_text(
         "1 Game files match \"tvtLobby_AIGroup\":\n\
-         - Scripts/Game/tvtLobby/Adapters/tvtLobby_AIGroup.c (mod tvtLobby)"
+         - Scripts/Game/tvtLobby/Adapters/tvtLobby_AIGroup.c (mod tvtLobby)",
     );
 }
 
@@ -96,15 +90,10 @@ async fn finds_a_mod_that_workbench_downloaded_to_documents_after_the_first_call
     );
     let after = test_support::call(&client, "game_find", query()).await;
 
-    assert!(
-        before.text.starts_with("No Game file has"),
-        "{}",
-        before.text
-    );
-    assert_eq!(
-        after.text,
+    before.assert_text_starts_with("No Game file has");
+    after.assert_text(
         "1 Game files match \"tvtLobby_AIGroup\":\n\
-         - Scripts/Game/tvtLobby/Adapters/tvtLobby_AIGroup.c (mod tvtLobby)"
+         - Scripts/Game/tvtLobby/Adapters/tvtLobby_AIGroup.c (mod tvtLobby)",
     );
 }
 
@@ -129,15 +118,10 @@ async fn finds_a_mod_whose_pak_file_comes_after_its_folder() {
     );
     let after = test_support::call(&client, "game_find", query()).await;
 
-    assert!(
-        before.text.starts_with("No Game file has"),
-        "{}",
-        before.text
-    );
-    assert_eq!(
-        after.text,
+    before.assert_text_starts_with("No Game file has");
+    after.assert_text(
         "1 Game files match \"tvtLobby_AIGroup\":\n\
-         - Scripts/Game/tvtLobby/Adapters/tvtLobby_AIGroup.c (mod tvtLobby)"
+         - Scripts/Game/tvtLobby/Adapters/tvtLobby_AIGroup.c (mod tvtLobby)",
     );
 }
 
@@ -153,16 +137,12 @@ async fn names_the_profile_setting_when_it_has_no_addons_folder() {
     )
     .await;
 
-    assert!(
-        answer.text.contains(&format!(
-            "REFORGER_WORKBENCH_PROFILE_PATH is \"{}\", but {} is not a folder, so the search \
+    answer.assert_text_contains(format!(
+        "REFORGER_WORKBENCH_PROFILE_PATH is \"{}\", but {} is not a folder, so the search \
              covered the game only. Set it to a folder of Workshop mods that holds addons",
-            profile.display(),
-            profile.join("addons").display()
-        )),
-        "{}",
-        answer.text
-    );
+        profile.display(),
+        profile.join("addons").display()
+    ));
 }
 
 #[tokio::test]
@@ -186,10 +166,9 @@ async fn lists_a_mod_in_the_profile_and_in_documents_once_from_documents() {
 
     let answer = find_in(settings, json!({ "query": "Scripts/Game/tvtLobby/" })).await;
 
-    assert_eq!(
-        answer.text,
+    answer.assert_text(
         "1 Game files match \"Scripts/Game/tvtLobby/\":\n\
-         - Scripts/Game/tvtLobby/New.c (mod tvtLobby)"
+         - Scripts/Game/tvtLobby/New.c (mod tvtLobby)",
     );
 }
 
@@ -197,14 +176,9 @@ async fn lists_a_mod_in_the_profile_and_in_documents_once_from_documents() {
 async fn names_the_setting_when_the_game_folder_is_not_set() {
     let answer = find_in(Settings::default(), json!({ "query": "Camera" })).await;
 
-    assert!(answer.is_error);
-    assert!(
-        answer
-            .text
-            .starts_with("REFORGER_GAME_PATH is not set. Set it to the game folder"),
-        "{}",
-        answer.text
-    );
+    answer
+        .assert_error()
+        .assert_text_starts_with("REFORGER_GAME_PATH is not set. Set it to the game folder");
 }
 
 #[tokio::test]
@@ -217,16 +191,11 @@ async fn names_the_setting_when_the_game_folder_has_no_pak_files() {
 
     let answer = find_in(settings, json!({ "query": "Camera" })).await;
 
-    assert!(answer.is_error);
-    assert!(
-        answer.text.starts_with(&format!(
-            "REFORGER_GAME_PATH is \"{}\", but {} has no addons folder with .pak files.",
-            folder.display(),
-            folder.display()
-        )),
-        "{}",
-        answer.text
-    );
+    answer.assert_error().assert_text_starts_with(format!(
+        "REFORGER_GAME_PATH is \"{}\", but {} has no addons folder with .pak files.",
+        folder.display(),
+        folder.display()
+    ));
 }
 
 #[tokio::test]
@@ -241,16 +210,12 @@ async fn names_the_game_folder_of_steam_when_the_game_folder_is_not_set() {
 
     let answer = find_in(settings, json!({ "query": "Camera" })).await;
 
-    assert!(answer.is_error);
-    assert_eq!(
-        answer.text,
-        format!(
-            "REFORGER_GAME_PATH is not set. Found the game at {}. Set REFORGER_GAME_PATH to it, \
+    answer.assert_error().assert_text(format!(
+        "REFORGER_GAME_PATH is not set. Found the game at {}. Set REFORGER_GAME_PATH to it, \
              or ask the user to run the setup in a terminal: {}. Then restart Claude Code.",
-            found.display(),
-            crate::setup::command()
-        )
-    );
+        found.display(),
+        crate::setup::command()
+    ));
 }
 
 #[tokio::test]
@@ -267,17 +232,12 @@ async fn names_the_game_folder_of_steam_when_the_game_folder_is_wrong() {
 
     let answer = find_in(settings, json!({ "query": "Camera" })).await;
 
-    assert!(answer.is_error);
-    assert!(
-        answer.text.ends_with(&format!(
-            "has no addons folder with .pak files. Found the game at {}. Set REFORGER_GAME_PATH \
+    answer.assert_error().assert_text_ends_with(format!(
+        "has no addons folder with .pak files. Found the game at {}. Set REFORGER_GAME_PATH \
              to it, or ask the user to run the setup in a terminal: {}. Then restart Claude Code.",
-            found.display(),
-            crate::setup::command()
-        )),
-        "{}",
-        answer.text
-    );
+        found.display(),
+        crate::setup::command()
+    ));
 }
 
 #[tokio::test]
@@ -293,13 +253,9 @@ async fn names_no_other_folder_when_steam_names_the_same_wrong_game_folder() {
 
     let answer = find_in(settings, json!({ "query": "Camera" })).await;
 
-    assert!(
-        answer.text.ends_with(
-            "Set REFORGER_GAME_PATH to the game folder, the folder that holds ArmaReforger.exe \
-             and addons. Then restart Claude Code."
-        ),
-        "{}",
-        answer.text
+    answer.assert_text_ends_with(
+        "Set REFORGER_GAME_PATH to the game folder, the folder that holds ArmaReforger.exe \
+             and addons. Then restart Claude Code.",
     );
 }
 
@@ -316,14 +272,10 @@ async fn lists_only_the_limit_and_says_how_many_files_match() {
     )
     .await;
 
-    assert!(
-        answer.text.starts_with(
-            "3 Game files match \"Character\". The first 1 come below. Give a longer part of the \
+    answer.assert_text_starts_with(
+        "3 Game files match \"Character\". The first 1 come below. Give a longer part of the \
              name to narrow the search, or a larger limit (at most 100).\n\
-             - Prefabs/Characters/Core/Character_Base.et (game)\n\n"
-        ),
-        "{}",
-        answer.text
+             - Prefabs/Characters/Core/Character_Base.et (game)\n\n",
     );
 }
 
@@ -343,14 +295,9 @@ async fn says_how_many_files_it_searched_when_no_file_matches() {
     )
     .await;
 
-    assert!(!answer.is_error);
-    assert!(
-        answer.text.starts_with(
-            "No Game file has \"Helicopter\" in its name or path. Searched 5 files in the game \
-             and 1 mod (tvtLobby)."
-        ),
-        "{}",
-        answer.text
+    answer.assert_ok().assert_text_starts_with(
+        "No Game file has \"Helicopter\" in its name or path. Searched 5 files in the game \
+             and 1 mod (tvtLobby).",
     );
 }
 
@@ -366,19 +313,12 @@ async fn skips_a_damaged_pak_file_and_names_it() {
     )
     .await;
 
-    assert!(
-        answer.text.starts_with("2 Game files match"),
-        "{}",
-        answer.text
-    );
-    assert!(
-        answer.text.contains(&format!(
+    answer
+        .assert_text_starts_with("2 Game files match")
+        .assert_text_contains(format!(
             "Skipped {}: it has no FILE table. The file may be damaged",
             damaged.display()
-        )),
-        "{}",
-        answer.text
-    );
+        ));
 }
 
 #[tokio::test]
@@ -387,12 +327,9 @@ async fn asks_for_a_name_when_the_query_is_empty() {
 
     let answer = find_in(settings(&game, None), json!({ "query": "  " })).await;
 
-    assert!(answer.is_error);
-    assert!(
-        answer.text.contains("\"CharacterCameraHandler\""),
-        "{}",
-        answer.text
-    );
+    answer
+        .assert_error()
+        .assert_text_contains("\"CharacterCameraHandler\"");
 }
 
 #[tokio::test]
@@ -413,11 +350,12 @@ async fn finds_the_camera_handler_script_in_the_installed_game_by_a_windows_and_
             ..Settings::default()
         };
         let answer = find_in(settings, json!({ "query": "CharacterCameraHandler" })).await;
-        let first = answer.text.lines().nth(1).unwrap_or_default();
+        let first = answer.text().lines().nth(1).unwrap_or_default();
         assert_eq!(
-            first, "- scripts/Game/Character/CharacterCameraHandlerComponent.c (game)",
+            first,
+            "- scripts/Game/Character/CharacterCameraHandlerComponent.c (game)",
             "{game}: {}",
-            answer.text
+            answer.text()
         );
     }
 }

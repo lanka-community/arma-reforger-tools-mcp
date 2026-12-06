@@ -4,7 +4,7 @@ severity: error
 message: A case of an error enum holds a wrong input from Claude
 note: |
   docs/agents/rust.md, Errors: "A wrong input from Claude is not a Rust error." The Tool returns
-  `crate::server::Answer`, and its `Err` is the hint text. Keep the input error out of the error
+  `crate::mcp::Answer`, and its `Err` is the hint text. Keep the input error out of the error
   enum: return it as its own type, for example `WrongMod` in src/workbench/mod_lookup.rs, and turn
   it into the hint text in the Tool. A case of the error enum is a failure inside the Tool.
   This check finds an input error by a field `wanted`, the name of a Tool input value in this repo.

@@ -1,12 +1,11 @@
 use std::fs;
-use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::json;
 
 use super::*;
-use crate::test_support::fake_workbench::{Reload, Reply, Workshop, fake_workbench, free_port};
-use crate::test_support::{self};
+use crate::mcp::test_support::fake_workbench::{Workshop, free_port};
+use crate::mcp::test_support::{self};
 
 #[tokio::test]
 async fn reports_a_running_download_then_records_it_on_the_next_call_without_a_second_start() {
@@ -17,11 +16,7 @@ async fn reports_a_running_download_then_records_it_on_the_next_call_without_a_s
     );
     let workshop = Workshop::new(setup.addons());
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 40);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
-            .with_workshop(Arc::clone(&workshop)),
-    )
-    .await;
+    let port = workshop.start_workbench().await;
     let client = setup.client(port).await;
 
     let first = test_support::call(&client, "reference_sync", json!({})).await;
@@ -29,17 +24,13 @@ async fn reports_a_running_download_then_records_it_on_the_next_call_without_a_s
     workshop.finish(MISSING);
     let second = test_support::call(&client, "reference_sync", json!({})).await;
 
-    assert!(!first.is_error, "{}", first.text);
-    assert_eq!(
-        first.text,
-        format!("S3C_CameraFix ({MISSING}), license unknown: downloading 40%")
-    );
+    first.assert_ok().assert_text(format!(
+        "S3C_CameraFix ({MISSING}), license unknown: downloading 40%"
+    ));
     assert_eq!(record_after_first, started_line(MISSING, "S3C_CameraFix"));
-    assert!(!second.is_error, "{}", second.text);
-    assert_eq!(
-        second.text,
-        format!("S3C_CameraFix ({MISSING}), license APL-SA: downloaded")
-    );
+    second.assert_ok().assert_text(format!(
+        "S3C_CameraFix ({MISSING}), license APL-SA: downloaded"
+    ));
     assert_eq!(workshop.starts(MISSING), 1);
     assert_eq!(
         setup.record_text(),
@@ -60,23 +51,15 @@ async fn gives_an_id_that_the_workshop_does_not_know_a_failed_line_and_downloads
     );
     let workshop = Workshop::new(setup.addons());
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 100);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
-            .with_workshop(Arc::clone(&workshop)),
-    )
-    .await;
+    let port = workshop.start_workbench().await;
     let client = setup.client(port).await;
 
     let answer = test_support::call(&client, "reference_sync", json!({})).await;
 
-    assert!(!answer.is_error, "{}", answer.text);
-    assert_eq!(
-        answer.text,
-        format!(
-            "NoSuchMod ({DROPPED}), license unknown: failed: the Workshop has no mod with this \
+    answer.assert_ok().assert_text(format!(
+        "NoSuchMod ({DROPPED}), license unknown: failed: the Workshop has no mod with this \
              ID\nS3C_CameraFix ({MISSING}), license APL-SA: downloaded"
-        )
-    );
+    ));
 }
 
 #[tokio::test]
@@ -86,11 +69,7 @@ async fn records_a_download_that_outlives_the_server_and_deletes_it_when_its_lin
     setup.list("TvtMission", &list_line);
     let workshop = Workshop::new(setup.addons());
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 40);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
-            .with_workshop(Arc::clone(&workshop)),
-    )
-    .await;
+    let port = workshop.start_workbench().await;
 
     let first = setup.call_on_new_server(port).await;
     workshop.finish(MISSING);
@@ -98,19 +77,16 @@ async fn records_a_download_that_outlives_the_server_and_deletes_it_when_its_lin
     setup.list("TvtMission", "");
     let after_line_goes = setup.call_on_new_server(port).await;
 
-    assert_eq!(
-        first.text,
-        format!("S3C_CameraFix ({MISSING}), license unknown: downloading 40%")
-    );
-    assert_eq!(
-        after_restart.text,
-        format!("S3C_CameraFix ({MISSING}), license APL-SA: downloaded")
-    );
+    first.assert_text(format!(
+        "S3C_CameraFix ({MISSING}), license unknown: downloading 40%"
+    ));
+    after_restart.assert_text(format!(
+        "S3C_CameraFix ({MISSING}), license APL-SA: downloaded"
+    ));
     assert_eq!(workshop.starts(MISSING), 1);
-    assert_eq!(
-        after_line_goes.text,
-        format!("S3C_CameraFix ({MISSING}), license APL-SA: deleted")
-    );
+    after_line_goes.assert_text(format!(
+        "S3C_CameraFix ({MISSING}), license APL-SA: deleted"
+    ));
     assert!(
         !setup
             .addons()
@@ -129,21 +105,16 @@ async fn records_a_started_download_that_workbench_forgot_when_its_folder_is_on_
     );
     let workshop = Workshop::new(setup.addons());
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 40);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
-            .with_workshop(Arc::clone(&workshop)),
-    )
-    .await;
+    let port = workshop.start_workbench().await;
     setup.call_on_new_server(port).await;
     workshop.finish(MISSING);
     workshop.forget();
 
     let answer = setup.call_on_new_server(port).await;
 
-    assert_eq!(
-        answer.text,
-        format!("S3C_CameraFix ({MISSING}), license unknown: downloaded")
-    );
+    answer.assert_text(format!(
+        "S3C_CameraFix ({MISSING}), license unknown: downloaded"
+    ));
     assert_eq!(workshop.starts(MISSING), 1);
     assert_eq!(
         setup.record_text(),
@@ -162,20 +133,15 @@ async fn starts_a_started_download_again_when_workbench_forgot_it_and_no_folder_
     );
     let workshop = Workshop::new(setup.addons());
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 40);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
-            .with_workshop(Arc::clone(&workshop)),
-    )
-    .await;
+    let port = workshop.start_workbench().await;
     setup.call_on_new_server(port).await;
     workshop.forget();
 
     let answer = setup.call_on_new_server(port).await;
 
-    assert_eq!(
-        answer.text,
-        format!("S3C_CameraFix ({MISSING}), license unknown: downloading 40%")
-    );
+    answer.assert_text(format!(
+        "S3C_CameraFix ({MISSING}), license unknown: downloading 40%"
+    ));
     assert_eq!(workshop.starts(MISSING), 2);
     assert_eq!(setup.record_text(), started_line(MISSING, "S3C_CameraFix"));
 }
@@ -189,24 +155,17 @@ async fn fails_a_complete_download_with_no_folder_and_does_not_record_it() {
     );
     let workshop = Workshop::new(setup.addons());
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 40);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
-            .with_workshop(Arc::clone(&workshop)),
-    )
-    .await;
+    let port = workshop.start_workbench().await;
     setup.call_on_new_server(port).await;
     workshop.finish(MISSING);
     fs::remove_dir_all(setup.addons().join(format!("S3C_CameraFix_{MISSING}"))).unwrap();
 
     let answer = setup.call_on_new_server(port).await;
 
-    assert_eq!(
-        answer.text,
-        format!(
-            "S3C_CameraFix ({MISSING}), license unknown: failed: Workbench says that the \
+    answer.assert_text(format!(
+        "S3C_CameraFix ({MISSING}), license unknown: failed: Workbench says that the \
              download is complete, but addons has no folder <Name>_{MISSING}"
-        )
-    );
+    ));
     assert_eq!(setup.record_text(), "");
 }
 
@@ -223,14 +182,8 @@ async fn never_records_or_deletes_a_listed_mod_that_the_user_downloaded_by_hand(
 
     let unlisted = setup.sync().await;
 
-    assert_eq!(
-        listed.text,
-        format!("handMod ({BY_HAND}), license unknown: present")
-    );
-    assert_eq!(
-        unlisted.text,
-        "No list has a Reference mod, and the record has no mod to delete."
-    );
+    listed.assert_text(format!("handMod ({BY_HAND}), license unknown: present"));
+    unlisted.assert_text("No list has a Reference mod, and the record has no mod to delete.");
     assert!(setup.addons().join(format!("ByHand_{BY_HAND}")).is_dir());
     assert!(!setup.addons().join(".reference-mods.jsonl").exists());
 }
@@ -246,21 +199,16 @@ async fn stops_a_progress_question_at_the_end_of_the_wait() {
     workshop.add(MISSING, "S3C_CameraFix", "1.0.2", "APL-SA", 40);
     let after_the_100_ms_wait_and_inside_the_300_ms_bridge_limit = Duration::from_millis(250);
     workshop.answer_progress_after(after_the_100_ms_wait_and_inside_the_300_ms_bridge_limit);
-    let port = fake_workbench(
-        Reply::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
-            .with_workshop(Arc::clone(&workshop)),
-    )
-    .await;
+    let port = workshop.start_workbench().await;
     let client = setup.client(port).await;
 
     let begin = std::time::Instant::now();
     let answer = test_support::call(&client, "reference_sync", json!({})).await;
     let took = begin.elapsed();
 
-    assert_eq!(
-        answer.text,
-        format!("S3C_CameraFix ({MISSING}), license unknown: downloading 0%")
-    );
+    answer.assert_text(format!(
+        "S3C_CameraFix ({MISSING}), license unknown: downloading 0%"
+    ));
     assert!(took < Duration::from_millis(200), "the call took {took:?}");
     assert_eq!(setup.record_text(), started_line(MISSING, "S3C_CameraFix"));
 }

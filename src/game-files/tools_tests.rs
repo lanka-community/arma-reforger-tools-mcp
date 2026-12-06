@@ -5,8 +5,8 @@ use rmcp::handler::server::router::tool::ToolRouter;
 
 use super::*;
 use crate::game_files::test_pak::PakBuilder;
+use crate::mcp::test_support::{self, Answer};
 use crate::server::Server;
-use crate::test_support::{self, Answer};
 
 #[path = "tools_tests_find.rs"]
 mod find;

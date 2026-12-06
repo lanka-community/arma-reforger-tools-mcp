@@ -1,0 +1,13 @@
+id: answer-check
+valid:
+  - "fn t() { answer.assert_ok().assert_text_contains(\"modID\"); }"
+  - "fn t() { assert!(answer.text().len() < 5_000); }"
+  - "fn t() { assert_ne!(first.text(), second.text()); }"
+  - "fn t() { assert!(found, \"{}\", answer.text()); }"
+  - "fn t() { assert!(stderr.contains(\"Service\")); }"
+invalid:
+  - "fn t() { assert!(answer.text().contains(\"modID\")); }"
+  - "fn t() { assert!(!answer.text().contains(\"modID\"), \"{}\", answer.text()); }"
+  - "fn t() { assert!(answer.text().starts_with(\"The path\")); }"
+  - "fn t() { assert!(page.text().ends_with(\"characters.)\")); }"
+  - "fn t() { assert_eq!(answer.text(), \"No such page.\"); }"

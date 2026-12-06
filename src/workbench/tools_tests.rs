@@ -10,11 +10,12 @@ use serde_json::{Value, json};
 use tokio::net::TcpListener;
 
 use super::*;
+use crate::mcp::test_support::fake_workbench::{Reply, free_port, serve};
+use crate::mcp::test_support::{self, Answer};
 use crate::server::Server;
-use crate::test_support::fake_workbench::{Reply, free_port, serve};
-use crate::test_support::{self, Answer};
 use crate::workbench::launch::{FakeWindows, StartCommand};
 use crate::workbench::settings::{Port, Starter};
+use crate::workbench::steam::FakeSteam;
 
 const NEXT_STEP: &str = "The Workbench Tools can use it now. Before you pack or publish the mod, \
                          call workbench_cleanup to delete its folder \
@@ -122,10 +123,35 @@ impl Setup {
         test_support::call(&client, "workbench_status", json!({})).await
     }
 
-    async fn launch(
+    async fn launch(&self, steam: &FakeSteam, input: Value) -> (Answer, Starts) {
+        self.launch_to(free_port().await, steam, input).await
+    }
+
+    async fn launch_to(&self, port: u16, steam: &FakeSteam, input: Value) -> (Answer, Starts) {
+        let starts = Starts::default();
+        let record = starts.clone();
+        let start = move |command: &StartCommand| record.push(command);
+        let answer = self.launch_with(port, steam, start, input).await;
+        (answer, starts)
+    }
+
+    async fn launch_starting(
+        &self,
+        steam: &FakeSteam,
+        reply: Reply,
+        input: Value,
+    ) -> (Answer, Starts) {
+        let port = free_port().await;
+        let starts = Starts::default();
+        let start = start_fake_workbench(port, reply, &starts);
+        let answer = self.launch_with(port, steam, start, input).await;
+        (answer, starts)
+    }
+
+    async fn launch_with(
         &self,
         port: u16,
-        steam: &Path,
+        steam: &FakeSteam,
         start: impl Fn(&StartCommand) + Send + Sync + 'static,
         input: Value,
     ) -> Answer {
@@ -136,13 +162,13 @@ impl Setup {
     async fn launch_on(
         &self,
         port: u16,
-        steam: &Path,
+        steam: &FakeSteam,
         windows: Arc<FakeWindows>,
         input: Value,
     ) -> Answer {
         let settings = self.settings(
             Port::Valid(port),
-            Some(steam.to_str().unwrap().to_owned()),
+            Some(steam.path().to_str().unwrap().to_owned()),
             Starter::Test(windows),
         );
         let client = test_support::connect(router::<Server>(settings)).await;
@@ -206,15 +232,32 @@ fn fake_windows(
     }
 }
 
+#[derive(Clone, Default)]
+struct Starts(Arc<Mutex<Vec<String>>>);
+
+impl Starts {
+    fn push(&self, command: &StartCommand) {
+        self.0.lock().unwrap().push(format!("{command:?}"));
+    }
+
+    fn commands(&self) -> Vec<String> {
+        self.0.lock().unwrap().clone()
+    }
+
+    fn count(&self) -> usize {
+        self.0.lock().unwrap().len()
+    }
+}
+
 fn start_fake_workbench(
     port: u16,
     reply: Reply,
-    started: &Arc<Mutex<Vec<String>>>,
+    starts: &Starts,
 ) -> impl Fn(&StartCommand) + Send + Sync + 'static {
     let reply = Arc::new(reply);
-    let started = Arc::clone(started);
+    let starts = starts.clone();
     move |command: &StartCommand| {
-        started.lock().unwrap().push(format!("{command:?}"));
+        starts.push(command);
         let listener = std::net::TcpListener::bind(("127.0.0.1", port)).unwrap();
         listener.set_nonblocking(true).unwrap();
         serve(TcpListener::from_std(listener).unwrap(), Arc::clone(&reply));

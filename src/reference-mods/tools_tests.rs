@@ -6,9 +6,9 @@ use serde_json::json;
 use tempfile::TempDir;
 
 use super::*;
+use crate::mcp::test_support::fake_workbench::free_port;
+use crate::mcp::test_support::{self, Answer};
 use crate::server::Server;
-use crate::test_support::fake_workbench::free_port;
-use crate::test_support::{self, Answer};
 use crate::workbench::Bridge;
 
 const KEPT: &str = "6AA81EE549F50CB7";
