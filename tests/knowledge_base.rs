@@ -88,7 +88,7 @@ fn no_page_has_the_text_of_a_wiki_comment() {
 #[test]
 fn has_every_api_class_of_both_folders_without_params_or_empty_fields() {
     let (class_pages_in_the_enfusion_docs_folder, class_pages_in_the_arma_docs_folder) =
-        (963, 8156);
+        (963, 8160);
 
     let classes: Vec<Value> = read("src/api-docs/classes.jsonl")
         .lines()
