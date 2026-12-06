@@ -170,3 +170,21 @@ async fn labels_workbench_cleanup_as_destructive_and_safe_to_call_again() {
     assert_eq!(labels.idempotent_hint, Some(true));
     assert_eq!(labels.open_world_hint, Some(false));
 }
+
+#[tokio::test]
+async fn names_a_listed_gproj_with_no_id_line_instead_of_only_saying_not_listed() {
+    let setup = Setup::with_projects(&[]).with_gproj(
+        "NoId",
+        Some(b"GameProject {\n GUID \"8888888888888888\"\n TITLE \"NoId\"\n}"),
+    );
+
+    let answer = setup.cleanup(json!({ "mod": "NoId" })).await;
+
+    answer.assert_error().assert_text(format!(
+        "The project list of Workbench has no mod \"NoId\": it has no mods. The project list \
+         names files that the bridge could not use: {}: it has no ID line. If your mod is one \
+         of them, fix that file, then call again. Call workbench_launch without a mod to open \
+         the Workbench launcher, and create the mod there.",
+        setup.project("NoId").join("addon.gproj").display()
+    ));
+}
