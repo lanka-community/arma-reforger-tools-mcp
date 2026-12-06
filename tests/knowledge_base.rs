@@ -17,7 +17,7 @@ fn has_every_wiki_page_and_engine_page_with_a_title_and_a_url() {
     let (
         pages_in_export_xml_without_the_empty_material_editor,
         pages_in_the_pages_html_list_of_the_workbench_docs,
-    ) = (252, 24);
+    ) = (253, 24);
 
     let files = markdown_files(&root().join("src/wiki/pages"));
 
@@ -88,7 +88,7 @@ fn no_page_has_the_text_of_a_wiki_comment() {
 #[test]
 fn has_every_api_class_of_both_folders_without_params_or_empty_fields() {
     let (class_pages_in_the_enfusion_docs_folder, class_pages_in_the_arma_docs_folder) =
-        (963, 8156);
+        (963, 8160);
 
     let classes: Vec<Value> = read("src/api-docs/classes.jsonl")
         .lines()

@@ -209,11 +209,11 @@ Print("=== End of Report ===");
 
 | Incorrect | Correct | Explanation |
 | --- | --- | --- |
-| `print("hello")` | `Print("hello")` | Capital P in Print |
+| `print("hello");` | `Print("hello");` | Capital P in Print |
 | `int x = 5` | `int x = 5;` | Missing semicolon |
 | `if (x = 5)` | `if (x == 5)` | Use == for comparison, = for assignment |
 | `int firstElement = myArray[1];` | `int firstElement = myArray[0];` | Arrays start at 0, not 1 |
-| `string name = John` | `string name = "John"` | Text needs quotes |
+| `string name = John;` | `string name = "John";` | Text needs quotes |
 
 **Note:** Follow professional coding standards: [Scripting Conventions](https://community.bistudio.com/wiki/Arma_Reforger:Scripting:_Conventions).
 

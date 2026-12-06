@@ -3,11 +3,15 @@ title: Arma Reforger:Weapon Stats-Modifing Attachments
 url: https://community.bistudio.com/wiki/Arma_Reforger:Weapon_Stats-Modifing_Attachments
 ---
 
-# Overview
+Some attachments, like Bayonets and Silencers, change vital internal stats of a weapon they are attached to.
+These changes are maintained and controlled by the weapon stats manager.
+The basic variant is **SCR_WeaponStatsManagerComponent** and needs to be put on a weapon in order to make it "modifiable".
+The class can be overridden/inherited by a mod in order to introduce more moddable weapon attributes.
 
-Some attachments, like Bayonets and Silencers, change vital internal stats of a weapon they are attached to. These changes are maintained and controlled by the weapon stats manager. The basic variant is **SCR_WeaponStatsManagerComponent** and needs to be put on a weapon in order to make it "modifiable".  The class can be overridden/inherited by a mod in order to introduce more moddable weapon attributes.
-
-There are a number of rules that need to be followed to make this work. I'll go over them below. Every attachment is its own entity, and must have an **InventoryItemComponent**. The latter has a list of custom attributes which we use as a basis for modification. If an attachment adds muzzles, like an UGL, it also ***must have*** its own **SCR_WeaponStatsManagerComponent** or subclass thereof.
+There are a number of rules that need to be followed to make this work. I'll go over them below.
+Every attachment is its own entity, and must have an **InventoryItemComponent**.
+The latter has a list of custom attributes which we use as a basis for modification.
+If an attachment adds muzzles, like an UGL, it also ***must have*** its own **SCR_WeaponStatsManagerComponent** or subclass thereof.
 
 # Weapon Stats that can be modified
 
@@ -19,8 +23,6 @@ There are a number of stats on a weapon that can be modified without resorting t
 Any attachment can have any number of global attributes it modifies, but only muzzle attachments can have extra muzzle specific attributes.
 
 The following table lists all stats that can currently be modified, their data type, and whether they are global or muzzle specific:
-
-****
 
 | Parameter | Scope | Data Type | Purpose |
 | --- | --- | --- | --- |
@@ -65,7 +67,7 @@ This gives a total velocity factor of:
 
 Likewise, both barrels would have a muzzle effect attached that has an exaggerated muzzle flash which is set to be overridden by attachment. A typical basket-type muzzle brake would have an effect with the typical "bloom".-effect. Finally a silencer would have its own, subdued effect. The muzzle brake must be removed (at least on the M4/M16) in order to attach a silencer, so any attachment would always override the barrel's effect.
 
-More details about relations between barrel length and velocity can be found on [Weapon Creation](https://community.bistudio.com/wiki/Arma_Reforger:Weapon_Creation/Prefab_Configuration#Barrel_Length_vs_Muzzle_Velocity) page
+More details about relations between barrel length and velocity can be found on the [Weapon Creation](https://community.bistudio.com/wiki/Arma_Reforger:Weapon_Creation/Prefab_Configuration#Barrel_Length_vs_Muzzle_Velocity) page.
 
 ### Attaching/Detaching Hierarchies
 
@@ -97,38 +99,38 @@ If an attachment doesn't fit in the above categories, a subclass of **SCR_Weapon
 ```enforce
 class SCR_WeaponAttachmentAttributes : WeaponAttachmentAttributes
 {
-    /*! Apply Modifiers to weapon on attach
-     
-    This is called when an attachment has been attached to a weapon.
-    \param statsManager The stats manager that called this function. All modifiers should be set through this
-    \param muzzleIndex The index of the muzzle, if applicable. This has no real meaning to this function except
-    that it should be passed on to muzzle related functions. Can be -1 (which indicates that this attachment
-    was done on a non-muzzle attachment slot) or a non-zero integer. See below
-    \param attachedEntity The entity being attached
-     
-    The muzzle index can be interpreted only as a far as -1 means that the attachment was not attached to
-    a muzzle. Other than that, the index should be passed on to functions without modification.
-     
-    */
-    bool ApplyModifiers(BaseWeaponStatsManagerComponent statsManager, int muzzleIndex, IEntity attachedEntity)
-    {
-        return false;
-    }
-     
-    /*! Clear the modifiers from a weapon on detach
-    This is called before an attachment is removed from a weapon.
-    \param statsManager The stats manager that called this function. All modifiers should be set through this
-    \param muzzleIndex The index of the muzzle, if applicable. This has no real meaning to this function except
-    that it should be passed on to muzzle related functions. Can be -1 (which indicates that this attachment
-    was done on a non-muzzle attachment slot) or a non-zero integer.
-    \param attachedEntity The entity being detached
-     
-    See also ApplyModifiers
-     
-    */
-    void ClearModifiers(BaseWeaponStatsManagerComponent statsManager, int muzzleIndex, IEntity attachedEntity)
-    {
-    }
+	/*! Apply Modifiers to weapon on attach
+
+	This is called when an attachment has been attached to a weapon.
+	\param statsManager The stats manager that called this function. All modifiers should be set through this
+	\param muzzleIndex The index of the muzzle, if applicable. This has no real meaning to this function except
+	that it should be passed on to muzzle related functions. Can be -1 (which indicates that this attachment
+	was done on a non-muzzle attachment slot) or a non-zero integer. See below
+	\param attachedEntity The entity being attached
+
+	The muzzle index can be interpreted only as a far as -1 means that the attachment was not attached to
+	a muzzle. Other than that, the index should be passed on to functions without modification.
+
+	*/
+	bool ApplyModifiers(BaseWeaponStatsManagerComponent statsManager, int muzzleIndex, IEntity attachedEntity)
+	{
+		return false;
+	}
+
+	/*! Clear the modifiers from a weapon on detach
+	This is called before an attachment is removed from a weapon.
+	\param statsManager The stats manager that called this function. All modifiers should be set through this
+	\param muzzleIndex The index of the muzzle, if applicable. This has no real meaning to this function except
+	that it should be passed on to muzzle related functions. Can be -1 (which indicates that this attachment
+	was done on a non-muzzle attachment slot) or a non-zero integer.
+	\param attachedEntity The entity being detached
+
+	See also ApplyModifiers
+
+	*/
+	void ClearModifiers(BaseWeaponStatsManagerComponent statsManager, int muzzleIndex, IEntity attachedEntity)
+	{
+	}
 }
 ```
 
@@ -137,94 +139,102 @@ As an example, here is the scripting of the **SCR_WeaponAttachmentSuppresorAttri
 ```enforce
 class SCR_WeaponAttachmentSuppressorAttributes : SCR_WeaponAttachmentAttributes
 {
-    [Attribute("1.0", UIWidgets.EditBox, "Muzzle Velocity Coefficient. Values >1 speed up the bullet, values below slow it down")]
-    protected float m_fMuzzleSpeedCoefficient;
-    [Attribute("1", UIWidgets.CheckBox, "Override sound for shots")]
-    protected bool m_bOverrideShot;
-    [Attribute("1", UIWidgets.CheckBox, "Override muzzle effects")]
-    protected bool m_bOverrideMuzzleEffects;
-    [Attribute("1.0", UIWidgets.EditBox, "Muzzle Dispersion Factor. Affects the radius of impact at the given range in the weapon. Smaller than 1.0 makes the weapon more accurate")]
-    protected float m_fMuzzleDispersionFactor;
- 
-    [Attribute("0.0", UIWidgets.EditBox, "Extra Obstruction Length")]
-    protected float m_fExtraObstructionLength;
- 
-             
-    [Attribute("1 1 1", "Linear Recoil Factors for X/Y/Z Direction. Smaller values reduce recoil.")]
-    protected vector m_vLinearFactors;
-    [Attribute("1 1 1", "Angular Recoil Factors for X/Y/Z Direction. Smaller values reduce recoil.")]
-    protected vector m_vAngularFactors;
-    [Attribute("1 1 1", "Turning Recoil Factors for X/Y/Z Direction. Smaller values reduce recoil.")]
-    protected vector m_vTurnFactors;
-         
-    override bool ApplyModifiers(BaseWeaponStatsManagerComponent statsManager, int muzzleIndex, IEntity attachedEntity)
-    {
-        if (muzzleIndex == -1)
-            return false; // Should not happen
-         
-        if (!statsManager.SetMuzzleVelocityCoefficient(attachedEntity, muzzleIndex, m_fMuzzleSpeedCoefficient))
-            return false;
-         
-        if (!statsManager.SetMuzzleDispersionFactor(attachedEntity, muzzleIndex, m_fMuzzleDispersionFactor))
-            return false;
-         
-        if (m_bOverrideShot)
-            if (!statsManager.SetShotSoundOverride(attachedEntity, muzzleIndex, true))
-                return false;
-         
-        if (m_bOverrideMuzzleEffects)
-        {
-            if (!statsManager.SetMuzzleEffectOverride(attachedEntity, muzzleIndex, true))
-                return false;
-            array<Managed> comArray = {};
-            attachedEntity.FindComponents(MuzzleEffectComponent, comArray);
-            foreach (Managed component : comArray)
-            {
-                MuzzleEffectComponent muzzleEffect = MuzzleEffectComponent.Cast(component);
-                if (muzzleEffect)
-                    statsManager.AddMuzzleEffectOverride(attachedEntity, muzzleIndex, muzzleEffect);
-            }
-        }
-         
-        if (!statsManager.SetExtraObstructionLength(attachedEntity, m_fExtraObstructionLength))
-            return false;
-         
-        if (!statsManager.SetRecoilLinearFactors(attachedEntity, muzzleIndex, m_vLinearFactors))
-            return false;
-         
-        if (!statsManager.SetRecoilAngularFactors(attachedEntity, muzzleIndex, m_vAngularFactors))
-            return false;
-         
-        if (!statsManager.SetRecoilTurnFactors(attachedEntity, muzzleIndex, m_vTurnFactors))
-            return false;
-         
-        return true;
-    }
-     
-    override void ClearModifiers(BaseWeaponStatsManagerComponent statsManager, int muzzleIndex, IEntity attachedEntity)
-    {
-        if (muzzleIndex == -1)
-            return;
-        statsManager.ClearMuzzleVelocityCoefficient(attachedEntity, muzzleIndex);
-        statsManager.ClearMuzzleDispersionFactor(attachedEntity, muzzleIndex);
-         
-        if (m_bOverrideShot)
-            statsManager.ClearShotSoundOverride(attachedEntity, muzzleIndex);
-         
-        if (m_bOverrideMuzzleEffects)
-            statsManager.ClearMuzzleEffectOverride(attachedEntity, muzzleIndex);
-         
-        statsManager.ClearExtraObstructionLength(attachedEntity);
-        statsManager.ClearRecoilLinearFactors(attachedEntity, muzzleIndex);
-        statsManager.ClearRecoilAngularFactors(attachedEntity, muzzleIndex);
-        statsManager.ClearRecoilTurnFactors(attachedEntity, muzzleIndex);
-    }
+	[Attribute("1.0", UIWidgets.EditBox, "Muzzle Velocity Coefficient. Values >1 speed up the bullet, values below slow it down")]
+	protected float m_fMuzzleSpeedCoefficient;
+
+	[Attribute("1", UIWidgets.CheckBox, "Override sound for shots")]
+	protected bool m_bOverrideShot;
+
+	[Attribute("1", UIWidgets.CheckBox, "Override muzzle effects")]
+	protected bool m_bOverrideMuzzleEffects;
+
+	[Attribute("1.0", UIWidgets.EditBox, "Muzzle Dispersion Factor. Affects the radius of impact at the given range in the weapon. Smaller than 1.0 makes the weapon more accurate")]
+	protected float m_fMuzzleDispersionFactor;
+
+	[Attribute("0.0", UIWidgets.EditBox, "Extra Obstruction Length")]
+	protected float m_fExtraObstructionLength;
+
+	[Attribute("1 1 1", "Linear Recoil Factors for X/Y/Z Direction. Smaller values reduce recoil.")]
+	protected vector m_vLinearFactors;
+
+	[Attribute("1 1 1", "Angular Recoil Factors for X/Y/Z Direction. Smaller values reduce recoil.")]
+	protected vector m_vAngularFactors;
+
+	[Attribute("1 1 1", "Turning Recoil Factors for X/Y/Z Direction. Smaller values reduce recoil.")]
+	protected vector m_vTurnFactors;
+
+	override bool ApplyModifiers(BaseWeaponStatsManagerComponent statsManager, int muzzleIndex, IEntity attachedEntity)
+	{
+		if (muzzleIndex == -1)
+			return false; // Should not happen
+
+		if (!statsManager.SetMuzzleVelocityCoefficient(attachedEntity, muzzleIndex, m_fMuzzleSpeedCoefficient))
+			return false;
+
+		if (!statsManager.SetMuzzleDispersionFactor(attachedEntity, muzzleIndex, m_fMuzzleDispersionFactor))
+			return false;
+
+		if (m_bOverrideShot)
+			if (!statsManager.SetShotSoundOverride(attachedEntity, muzzleIndex, true))
+				return false;
+
+		if (m_bOverrideMuzzleEffects)
+		{
+			if (!statsManager.SetMuzzleEffectOverride(attachedEntity, muzzleIndex, true))
+				return false;
+			array<Managed> comArray = {};
+			attachedEntity.FindComponents(MuzzleEffectComponent, comArray);
+			foreach (Managed component : comArray)
+			{
+				MuzzleEffectComponent muzzleEffect = MuzzleEffectComponent.Cast(component);
+				if (muzzleEffect)
+					statsManager.AddMuzzleEffectOverride(attachedEntity, muzzleIndex, muzzleEffect);
+			}
+		}
+
+		if (!statsManager.SetExtraObstructionLength(attachedEntity, m_fExtraObstructionLength))
+			return false;
+
+		if (!statsManager.SetRecoilLinearFactors(attachedEntity, muzzleIndex, m_vLinearFactors))
+			return false;
+
+		if (!statsManager.SetRecoilAngularFactors(attachedEntity, muzzleIndex, m_vAngularFactors))
+			return false;
+
+		if (!statsManager.SetRecoilTurnFactors(attachedEntity, muzzleIndex, m_vTurnFactors))
+			return false;
+
+		return true;
+	}
+
+	override void ClearModifiers(BaseWeaponStatsManagerComponent statsManager, int muzzleIndex, IEntity attachedEntity)
+	{
+		if (muzzleIndex == -1)
+			return;
+
+		statsManager.ClearMuzzleVelocityCoefficient(attachedEntity, muzzleIndex);
+		statsManager.ClearMuzzleDispersionFactor(attachedEntity, muzzleIndex);
+
+		if (m_bOverrideShot)
+			statsManager.ClearShotSoundOverride(attachedEntity, muzzleIndex);
+
+		if (m_bOverrideMuzzleEffects)
+			statsManager.ClearMuzzleEffectOverride(attachedEntity, muzzleIndex);
+
+		statsManager.ClearExtraObstructionLength(attachedEntity);
+		statsManager.ClearRecoilLinearFactors(attachedEntity, muzzleIndex);
+		statsManager.ClearRecoilAngularFactors(attachedEntity, muzzleIndex);
+		statsManager.ClearRecoilTurnFactors(attachedEntity, muzzleIndex);
+	}
 }
 ```
 
 ## SCR_WeaponStatsManagerComponent
 
-Each entity that has a modifiable attributes must have its own **SCR_WeaponStatsManagerComponent**. This usually only affects attachments that have their own muzzle, like an under barrel grenade launcher, and only if that muzzle can be modified. If a weapon doesn't have a stats manager, it will function normally but any attachment will not cause any stats modification. Likewise, an attached grenade launcher (for example) would not support changing any attributes if there is no stats manager component on it.
+Each entity that has a modifiable attributes must have its own `SCR_WeaponStatsManagerComponent`.
+This usually only affects attachments that have their own muzzle, like an under barrel grenade launcher, and only if that muzzle can be modified.
+If a weapon doesn't have a stats manager, it will function normally but any attachment will not cause any stats modification.
+Likewise, an attached grenade launcher (for example) would not support changing any attributes if there is no stats manager component on it.
 
 If an attachment has its own stats manager, then muzzle specific attributes are handled by that stats manager, while global attributes are passed along to the parent.
 
@@ -261,24 +271,26 @@ They usually come with one or two arguments:
 
 ### GetXXX
 
-While the **SetXXX** and **ClearXXX** calls are usually only used while attaching/detaching, Get calls are used within the components that can be modified. For example, the **WeaponSoundsComponent** will check if the weapon is suppressed using this call type and issue the appropriate sound event.
+While the **SetXXX** and **ClearXXX** calls are usually only used while attaching/detaching, Get calls are used within the components that can be modified.
+For example, the **WeaponSoundsComponent** will check if the weapon is suppressed using this call type and issue the appropriate sound event.
 
 The usually have only one or two arguments:
 
 1. The first argument is the muzzle index, passed in only for stats of the Muzzle category.
 1. The second argument is a reference to a variable where the result is stored.
 
-The return value of the function is true if the stat is overridden, and the variable reference is updated with the value of the override. If the value is not overridden, the function returns false.
+The return value of the function is true if the stat is overridden, and the variable reference is updated with the value of the override.
+If the value is not overridden, the function returns false.
 
 **Example of using a Getter**
 ```enforce
-if (m_statsManager)                                         // If we have a stats manager for our component...
+if (m_statsManager)											// if we have a stats manager for our component...
 {
-    float fDamageFactor;
-    if (m_statsManager.GetMeleeDamageFactor(fDamageFactor)) // If melee damage was overriden
-        return fDamageFactor * m_fDamage;                   // Apply the damage modifier and return the result
+	float fDamageFactor;
+	if (m_statsManager.GetMeleeDamageFactor(fDamageFactor))	// if melee damage was overriden
+		return fDamageFactor * m_fDamage;					// apply the damage modifier and return the result
 }
-return m_fDamage;                                           // return the result if no stats manager
+return m_fDamage;											// return the result if no stats manager
 ```
 
 ## API

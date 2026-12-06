@@ -8,7 +8,7 @@ url: https://community.bistudio.com/wiki/Arma_Reforger:Everon
 - **defaultDateTime**: 1989-08-14 12:00:00
 - **season**: Summer
 - **coords**: [47.685 N<br>27.311 W](https://www.google.com/maps/?q=47.685%20N%2027.311%20W)
-- **landArea**: 51.59 km² (1 m step)
+- **landArea**: 51.41 km²
 - **totalArea**: 163.84 km²
 - **minMaxAltitude**: min. -204.78 m<br>max. 375.53 m
 - **dimensions**: 12.8 km × 12.8 km

@@ -18,14 +18,21 @@ On the negative side, it is open to the cyclic reference problem, described in t
 
 Enfusion has an internal counter of strong references to objects; when this counter reaches 0, the object is released from memory.
 
+**Warning:** Reference only makes sense with `Managed` objects; using `ref` with a *value type* (e.g `ref vector` or `ref int`) is incorrect!
+
 ### Strong Reference
 
 A strong reference is a reference to an object that increments the reference counter.
 The referenced object **cannot** become null during the referencing object's lifetime unless manually deleted (with the `delete` keyword).
 
-Strong references:
+**Important:** Strong references:
 - using the `ref` keyword
 - scope lifetime's script reference
+References to local variables in methods are already strong, so using `ref` in methods is redundant:
+
+| Do | Don't |
+| --- | --- |
+| `void Method(int a, int b, int c)`<br>`{`<br>`array<int> numbers = { a, b, c }; // yes`<br>`foreach (int number : numbers)`<br>`{`<br>`Print(number);`<br>`}`<br>`}` | `void Method(int a, int b, int c)`<br>`{`<br>`ref array<int> numbers = { a, b, c }; // no`<br>`foreach (int number : numbers)`<br>`{`<br>`Print(number);`<br>`}`<br>`}` |
 
 ### Weak Reference
 
@@ -54,8 +61,8 @@ class ExampleClass
 	// maps and sets work the same
 	ref map<string, ReferencedClass> m_mWeakRefMap;
 	ref map<string, ref ReferencedClass> m_mStrongRefMap;
-	ref set<ReferencedClass> m_sWeakRefSet;
-	ref set<ref ReferencedClass> m_sStrongRefSet;
+	ref set<ReferencedClass> m_WeakRefSet;
+	ref set<ref ReferencedClass> m_StrongRefSet;
 
 	void Method()
 	{
@@ -103,7 +110,7 @@ class Child
 	ref Parent m_Parent;
 }
 
-void main()
+void Function()
 {
 	Parent a = new Parent();	// 'a' has 1 reference
 	Child b = new Child();		// 'b' has 1 reference
@@ -130,7 +137,7 @@ class Child
 	Parent m_Parent;
 }
 
-void main()
+void Function()
 {
 	Parent a = new Parent();	// 'a' has 1 strong (scope) reference
 	Child b = new Child();		// 'b' has 1 strong (scope) reference

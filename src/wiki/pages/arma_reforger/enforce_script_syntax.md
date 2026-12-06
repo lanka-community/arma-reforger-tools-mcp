@@ -28,7 +28,7 @@ There are many types of data, the most common being:
 | static array | a **static** array of elements (of *a* type) - it cannot contain a mix of types.<br>**Important:** Arrays (dynamic or static) are the only list type that can be initialised in line. | `string helloThereWords[] = { "Hello", "there" };` | see [Array](https://en.wikipedia.org/wiki/Array_(data_type)) |
 | `array<x>` | a **dynamic** array of elements (of *a* type) - it cannot contain a mix of types.<br>**Important:** Arrays (dynamic or static) are the only list type that can be initialised in line. | `array<string> helloThereWords = { "Hello", "there" };` | see [Array](https://en.wikipedia.org/wiki/Array_(data_type)) |
 | `set<x>` | a set of ***unique*** elements, it can only contain one type of elements.<br>**Important:** Values are **not** stored in insertion order. | `set<string> helloThereWords = new set<string>();`<br>`helloThereWords.Insert("Hello");`<br>`helloThereWords.Insert("there");`<br>`helloThereWords.Insert("Hello");	// ignored`<br>`Print(helloThereWords.Count());		// prints '2'` | see [Set](https://en.wikipedia.org/wiki/Set_(abstract_data_type)) |
-| `map<x, y>` | a map constituted of key-value pairs, where the key aspect is used to obtain the value.<br>**Important:** Values are **not** stored in insertion order. | `map<string, int> wordsAndLength = new map<string, int>();`<br>`wordsAndLength.Insert("General", 7);`<br>`wordsAndLength.Insert("Kenobi", 6);`<br>`Print(replyWordsAndLength.Get("Kenobi")); // prints '6'` | see [Map](https://en.wikipedia.org/wiki/Map_%28higher-order_function%29) |
+| `map<x, y>` | a map constituted of key-value pairs, where the key aspect is used to obtain the value.<br>**Important:** Values are **not** stored in insertion order. | `map<string, int> wordsAndLength = new map<string, int>();`<br>`wordsAndLength.Insert("General", 7);`<br>`wordsAndLength.Insert("Kenobi", 6);`<br>`wordsAndLength.Insert("Kenobi", 3);			// ignored`<br>`Print(replyWordsAndLength.Get("Kenobi"));	// prints '6'`<br>`Print(replyWordsAndLength.Get("kenobi"));	// prints '0'` | see [Map](https://en.wikipedia.org/wiki/Map_%28higher-order_function%29) |
 
 ## Object-Oriented Programming
 
@@ -42,14 +42,14 @@ Assignation operations convert the value to the expected type; see below:
 
 ```enforce
 // adding int and int
-int result = 1 + 2;			// result == 3
+int result = 1 + 2;				// result == 3
 
 // adding float and float
-float result = 1.25 + 2.75;	// result == 4
+float result = 1.25 + 2.75;		// result == 4
 
 // adding int and float
-int result = 1 + 0.9;			// result == 1 - int ''truncates'' a float result
-int result = 0.9 + 0.9 + 0.9;	// result == 2 - 2.7 truncated to 2
+int result = 1 + 0.9;			// result == 1; int ''truncates'' a float result
+int result = 0.9 + 0.9 + 0.9;	// result == 2; 2.7 truncated to 2
 float result = 0.9 + 0.9 + 0.9;	// result == 2.7
 float result = 1 + 1.9;			// result == 2.9
 float result = 1.9 + 1;			// result == 2.9
@@ -76,10 +76,10 @@ else
 	Print("Text is empty");
 
 int val = 42;	// same with float
-if (val)		// identical to "val != 0"
-	Print("Val is not zero");
-else
+if (val == 0)
 	Print("Val is zero");
+else
+	Print("Val is not zero");
 ```
 
 **Important:** `if (intValue)` and `if (stringValue)` are **not** recommended by [Arma Reforger:Scripting: Best Practices](https://community.bistudio.com/wiki/Arma_Reforger:Scripting:_Best_Practices).

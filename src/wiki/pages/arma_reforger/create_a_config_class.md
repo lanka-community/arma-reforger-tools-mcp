@@ -121,10 +121,10 @@ class SCR_ConfigExample
 	[Attribute(defvalue: "", uiwidget: UIWidgets.ResourcePickerThumbnail, desc: "This is an Image Resource value", params: "edds imageset")]
 	ResourceName m_sImageResourcePickerThumbnail;
 
-	[Attribute(defvalue: "", uiwidget: desc: "This is a ResourceName selection that only sees Prefabs (.et files)", params: "et")]
+	[Attribute(defvalue: "", uiwidget: UIWidgets.ResourcePickerThumbnail, desc: "This is a ResourceName selection that only sees Prefabs (.et files)", params: "et")]
 	ResourceName m_sFilteredResourceName;
 
-	[Attribute(defvalue: "", uiwidget: desc: "This is a ResourceName selection that only sees Prefabs with the Vehicle parent class", params: "et class=Vehicle")]
+	[Attribute(defvalue: "", uiwidget: UIWidgets.ResourcePickerThumbnail, desc: "This is a ResourceName selection that only sees Prefabs with the Vehicle parent class", params: "et class=Vehicle")]
 	ResourceName m_sFilteredResourceNameByClass;
 }
 ```

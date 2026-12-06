@@ -171,7 +171,9 @@ modded class SCR_ScoringSystemComponent : SCR_BaseGameModeComponent
 
 ### Using "Duplicate to..." function
 
-In **Resource Browser** you can quickly create new, duplicated file in project you are currently working on. This file is exact copy of original file and will be used from that point when any part of the game will try use asset with this **GUID**. Any changes that you are going to do to that file are going to be applied applied to that copy are not going to be propagated to it.
+In **Resource Browser** you can quickly create new, duplicated file in project you are currently working on.
+This file is exact copy of original file and will be used from that point when any part of the game will try use asset with this **GUID**.
+Any changes that you are going to do to that file are going to be applied to that copy are not going to be propagated to it.
 
 **Note:** **Duplicate to "..."** option is available only for prefabs, layouts or configs.
 

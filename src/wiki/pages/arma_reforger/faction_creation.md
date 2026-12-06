@@ -160,7 +160,7 @@ Exactly same procedure can be used to add map (`enfusion://ResourceManager/~Arma
 
 #### Creating inherited variants
 
-With base character ready, it is time to create actual units which can be used in various game modes or in-game editor. Using  **Inherit** option in **Resource Browser**, following new prefabs were prepared:
+With base character ready, it is time to create actual units which can be used in various game modes or in-game editor. Using **Inherit** option in **Resource Browser**, following new prefabs were prepared:
 
 - **Unarmed** - *Character_SampleFactionREDFOR_Unarmed.et*
 - **Grenadier** - *Character_SampleFactionREDFOR_GL.et*
@@ -204,7 +204,7 @@ In this example, one magazine is added to **Prefabs/Items/Equipment/Accessories/
 
 Creating vehicle variants is fairly simple as it can be done in two steps:
 
-1. Creating inherited variant (either through ** [Inherit in](https://community.bistudio.com/wiki/Arma_Reforger:Data_Modding_Basics#Using_.22Inherit_in....22_function)** action in **Resource Browser** in **World Editor** view port itself) of selected vehicle prefab in target addon
+1. Creating inherited variant (either through **[Inherit in](https://community.bistudio.com/wiki/Arma_Reforger:Data_Modding_Basics#Using_.22Inherit_in....22_function)** action in **Resource Browser** in **World Editor** view port itself) of selected vehicle prefab in target addon
 1. Changing **Faction affiliation** parameter in **FactionAffiliationComponent**
 
 Even if materials of vehicles are not changed, changing faction affiliation is quite important for AI systems and some of the game modes, so those extra faction specific prefabs are sort of mandatory if its planned to equip new faction with some vehicles.
@@ -247,7 +247,7 @@ First of all, it is necessary to get configs which we want to duplicate or inher
 
 Retail version of game has packed data and its content locked - that's why such workaround has to applied. In all other cases this step can be skipped
 
-Next step is creating either inherited config (in case **OPFOR.conf** was copied) through **** **Inherit** option or creating duplicated file via **Duplicate** option if **USSR.conf** was transferred to addon. In both cases, a new config will be ready to be filled with actual data relevant to new faction.
+Next step is creating either inherited config (in case **OPFOR.conf** was copied) through **Inherit** option or creating duplicated file via **Duplicate** option if **USSR.conf** was transferred to addon. In both cases, a new config will be ready to be filled with actual data relevant to new faction.
 
 | **Faction Key** | Unique identifier of the faction that was filled in i.e. **FactionAffiliationComponent** | *SampleFactionREDFOR* |
 | --- | --- | --- |
@@ -473,7 +473,7 @@ Conflict is using extended version of regular faction config, which allows to co
 
 **Important:** Currently configs have to be adjusted in text editor of your choice since Workbench doesn't offer ability to change config class!
 
-Easiest way to create such config is using **** **Inherit** option on **SampleFactionREDFOR.conf**. Once new config is created - named i.e. **SampleFactionREDFOR_Campaign.conf**. After this is complete, this file can be edited in text editor of your choice and **SCR_Faction** on first line of file
+Easiest way to create such config is using **Inherit** option on **SampleFactionREDFOR.conf**. Once new config is created - named i.e. **SampleFactionREDFOR_Campaign.conf**. After this is complete, this file can be edited in text editor of your choice and **SCR_Faction** on first line of file
 
 ```enforce
 SCR_Faction : "{C93D9F19E9F3CD97}Configs/Factions/SampleFactionREDFOR.conf" {
@@ -726,7 +726,7 @@ Conflict game mode supports only three sides in game and those are available in 
 
 - **BLUFOR** - represent first playable team, which fights for control over the island with **REDFOR** & **INDFOR** forces
 - **REDFOR** - represent second playable team, which fights for control over the island with **BLUFOR** & **INDFOR** forces
-- **INDFOR** - represent non playable independent forces which are fighting with both ****BLUFOR** & **REDFOR** forces***'. This faction holds at the beginning majority of the bases
+- **INDFOR** - represent non playable independent forces which are fighting with both **BLUFOR** & **REDFOR** forces. This faction holds at the beginning majority of the bases
 
 Actual factions linked to **BLUFOR**, **REDFOR** & **INDFOR** are defined in **CampaignMPGameMode** prefab which is placed and can be modified in Campaign world itself.
 More information about this feature can be found in chapter describing **Conflict** world.
@@ -759,7 +759,7 @@ Player characters used in Conflict game are typical characters, often derived fr
 
 #### Player Character
 
-Beginning with **Conflict player character**, a new **Campaign_SampleFactionREDFOR_Player.et** prefab can be created by inheriting from one of already existing **SampleFactionREDFOR** character - i.e. **Character_SampleFactionREDFOR_Rifleman.et** **-** using for example **** **[Inherit](https://community.bistudio.com/wiki/Arma_Reforger:Prefabs_Basics#Using_Inherit_Prefab_option)** option.
+Beginning with **Conflict player character**, a new **Campaign_SampleFactionREDFOR_Player.et** prefab can be created by inheriting from one of already existing **SampleFactionREDFOR** character - i.e. **Character_SampleFactionREDFOR_Rifleman.et** **-** using for example **[Inherit](https://community.bistudio.com/wiki/Arma_Reforger:Prefabs_Basics#Using_Inherit_Prefab_option)** option.
 
 In case of **SCR_ResourceComponent**, it is necessary to add new component via **"+ Add Component"** . After that, it will be still necessary to add one element to **Consumers** array of that component.
 This can be achieved by drag & dropping `enfusion://ResourceManager/~ArmaReforger:Configs/Resources/Supplies/Consumers/Generic/Consumer_Self.conf` from **Resource Browser** onto **Consumers array in SCR_ResourceComponent** in **Object Properties** window. After that, a **SCR_ResourceComponent** component should contain all necessary data for Conflict game mode**.**

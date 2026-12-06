@@ -79,7 +79,7 @@ for (int i, count = baseContainerList.Count(); i < count; ++i)
 }
 ```
 
-### Config =
+#### Config
 
 ```enforce
 // provided SCR_ConfigClass is decorated with [BaseContainerProps(configRoot: true)]

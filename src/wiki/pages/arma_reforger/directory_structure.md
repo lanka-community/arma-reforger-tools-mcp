@@ -112,8 +112,8 @@ The directories are usually well named and self-explanatory; see below for more 
 |  | Auto |  |  |  | Contains prefabs which are **automatically generated** by Workbench plugin. Don't touch it manually unless you know what you are doing! |
 | **Publishing** |  |  |  |  | Contains installation information |
 | **Scripts** |  |  |  |  | Contains scripting and logic for Arma Reforger and Workbench |
-|  | Game |  |  |  | Contains common scripts used across multiple games |
-|  | GameCode |  |  |  | Script layer (main editor work environment)<br>Specific for current project |
+|  | Game |  |  |  | Contain's game's regular script files |
+|  | GameCode |  |  |  | Contains auto-generated script files |
 |  | Workbench |  |  |  | Contains common editor plugins/tools |
 |  | WorkbenchGame |  |  |  | Editor plugins/tools<br>Specific for current project |
 | **Sounds** |  |  |  |  | Contains samples (wav) and configuration (audio configuration projects and signals) for all sounds in game |

@@ -27,6 +27,8 @@ Repetitive complex elements must be split to save on memory, allowing then to as
 
 As a point of reference, here are vanilla values for multiple common assets; be sure to aim for the general category's ballpark.
 
+**Note:** These are Arma Reforger 1.6.0 (1.6.0.119) values.
+
 | Asset | Category | LOD 0 |  |  |  |  | Last LOD |  |  |  |  |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Asset | Category | **Vertices** | **Faces** | **Materials** | **Meshes** | **Bones** | **Vertices** | **Faces** | **Materials** | **Meshes** | **Bones** |
@@ -51,8 +53,12 @@ As a point of reference, here are vanilla values for multiple common assets; be 
 | `enfusion://ResourceManager/~ArmaReforger:Assets/Characters/Uniforms/Pants_M70/Pants_M70_01.xob` | Gear (Legwear) | 6129 | 7950 | 1 | 1 | 19 | 237 | 208 | 1 | 1 | 10 |
 | `enfusion://ResourceManager/~ArmaReforger:Assets/Characters/Footwear/CombatBoots_US_01/CombatBoots_US_01.xob` | Gear (Footwear) | 2176 | 3148 | 1 | 1 | 6 | 133 | 100 | 1 | 1 | 4 |
 | `enfusion://ResourceManager/~ArmaReforger:Assets/Characters/Footwear/CombatBoots_Soviet_01/CombatBoots_Soviet_01.xob` | Gear (Footwear) | 2054 | 3140 | 1 | 1 | 9 | 122 | 100 | 1 | 1 | 4 |
-| `enfusion://ResourceManager/~ArmaReforger:Assets/Vehicles/Wheeled/M151A2/m151a2_base.xob` | Vehicle | 34709 | 36022 | 12 | 12 | 45 | 131 | 70 | 1 | 1 | 0 |
-| `enfusion://ResourceManager/~ArmaReforger:Assets/Vehicles/Wheeled/UAZ469/UAZ469_base.xob` | Vehicle | 32826 | 34755 | 13 | 13 | 37 | *2658* | *1448* | 4 | 4 | 5 |
+| `enfusion://ResourceManager/~ArmaReforger:Assets/Vehicles/Wheeled/M151A2/m151a2_base.xob` | Vehicle (Car) | 34709 | 36022 | 12 | 12 | 45 | 131 | 70 | 1 | 1 | 0 |
+| `enfusion://ResourceManager/~ArmaReforger:Assets/Vehicles/Wheeled/UAZ469/UAZ469_base.xob` | Vehicle (Car) | 32826 | 34755 | 13 | 13 | 37 | *2658* | *1448* | 4 | 4 | 5 |
+| `enfusion://ResourceManager/~ArmaReforger:Assets/Vehicles/Wheeled/BTR70/BTR70_body.xob` | Vehicle (Armored) | 148317 | 148127 | 18 | 18 | 48 | 78 | 44 | 1 | 1 | 0 |
+| `enfusion://ResourceManager/~ArmaReforger:Assets/Vehicles/Wheeled/BRDM2/BRDM2_base.xob` | Vehicle (Armored) | 186443 | 182515 | 35 | 35 | 85 | 494 | 372 | 1 | 1 | 0 |
+| `enfusion://ResourceManager/~ArmaReforger:Assets/Vehicles/Helicopters/UH1H/UH1H_base.xob` | Vehicle (Helicopter) | 142885 | 106391 | 19 | 20 | 57 | 183 | 88 | 1 | 1 | 0 |
+| `enfusion://ResourceManager/~ArmaReforger:Assets/Vehicles/Helicopters/Mi8/Mi8MT_base.xob` | Vehicle (Helicopter) | 178222 | 118897 | 23 | 23 | 67 | 118 | 60 | 2 | 2 | 1 |
 | `enfusion://ResourceManager/~ArmaReforger:Assets/Structures/Military/Houses/Barracks_01/Barracks_01.xob` | Structure | 13455 | 11036 | 4 | 4 | 0 | 194 | 98 | 1 | 1 | 0 |
 | `enfusion://ResourceManager/~ArmaReforger:Assets/Structures/Military/Houses/Barracks_E_02/Barracks_E_02.xob` | Structure | 95272 | 98776 | 15 | 15 | 0 | 178 | 94 | 1 | 1 | 0 |
 | `enfusion://ResourceManager/~ArmaReforger:Assets/Structures/Military/Houses/Barracks_E_03/Barracks_E_03.xob` | Structure | 129523 | 119760 | 14 | 14 | 0 | 168 | 92 | 1 | 1 | 0 |

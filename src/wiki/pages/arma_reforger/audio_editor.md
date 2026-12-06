@@ -48,7 +48,8 @@ They also improve workflow by moving all included nodes relative to the group's 
 
 #### Add/Remove Node from Group
 
-Nodes can easily be removed from a group by either right-clicking them and selecting "remove from group" or holding [Alt] while dragging them out of the group.
+Nodes can be added to an existing group by dragging them into it holding [Alt].
+They can be removed from a group by either right-clicking them and selecting "Ungroup" or holding [Alt] while dragging them out of it.
 
 #### Group Options
 
@@ -58,25 +59,6 @@ Nodes can easily be removed from a group by either right-clicking them and selec
 | Select All | Selects all nodes included in the group. |
 | Lock | Locks the group so that it can not be modified or moved. |
 | Color | Opens a dialog where the color of the group can be adjusted. |
-
-### Opus Ogg Import
-
-Arma Reforger 1.6.0
-
-Arma Reforger received support for the [Opus](https://en.wikipedia.org/wiki/Opus_(audio_format)) audio format in v1.6.0.
-Opus is a lossy format which trades lower quality with a significantly decreased file size and slightly increased decoding time;
-it is therefore primarily recommended for music tracks.
-
-Please note that you can **not** just drop an Ogg file into your project.
-Instead, the original `.wav` file(s) must be converted into `.snd` (Sound) file(s), a new container format which supports both wav and ogg.
-
-#### Ogg Conversion
-
-- Click on **Tools -> File Converter**
-- **Drag & Drop** the Wav files you want to convert into the conversion panel
-- Select OPUS as the file format and click Convert. This will create Snd (not Ogg!) files with the same names in the same folders as the original files
-- Replace the wav files with the snd files in your banks
-**Important:** When building/publishing an addon the original wav file will be excluded and only the snd file will be built,<br>which is why it is **very** important to make sure you replace all the original wav file references in your banks.
 
 ## Keyboard Shortcuts
 

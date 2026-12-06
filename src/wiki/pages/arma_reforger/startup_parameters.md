@@ -40,7 +40,7 @@ ArmaReforgerSteam.exe -addons 88037E46AD234C72,88037E46AD234C73
 **Example**
 
 ```
-ArmaReforgerSteam.exe -addonsDir D:\DownloadedMods
+ArmaReforgerSteam.exe -addonsDir "D:\DownloadedMods"
 ```
 
 ### addonDownloadDir
@@ -54,7 +54,7 @@ ArmaReforgerSteam.exe -addonsDir D:\DownloadedMods
 **Example**
 
 ```
-ArmaReforgerSteam.exe -addonDownloadDir D:\DownloadedMods
+ArmaReforgerSteam.exe -addonDownloadDir "D:\DownloadedMods"
 ```
 
 ### addonTempDir
@@ -243,7 +243,7 @@ ArmaReforgerSteam.exe -singleThreadedUpdate
 **Example**
 
 ```
-ArmaReforgerSteam.exe -world worlds/myworld.ent
+ArmaReforgerSteam.exe -world "worlds/myworld.ent"
 ```
 
 ## Window
@@ -492,7 +492,7 @@ ArmaReforgerWorkbenchSteamDiag.exe -publishAddonChangeNoteFile "C:\Addon\changel
 **Example**
 
 ```
-ArmaReforgerWorkbenchSteamDiag.exe -publishAddonPreviewImage "z:/mymod/my_preview_image.jpg"
+ArmaReforgerWorkbenchSteamDiag.exe -publishAddonPreviewImage "C:/mymod/my_preview_image.jpg"
 ```
 
 ### publishAddonScreenshots
@@ -502,7 +502,7 @@ ArmaReforgerWorkbenchSteamDiag.exe -publishAddonPreviewImage "z:/mymod/my_previe
 **Example**
 
 ```
-ArmaReforgerWorkbenchSteamDiag.exe -publishAddonScreenshots "Z:/mymod/screenshots"
+ArmaReforgerWorkbenchSteamDiag.exe -publishAddonScreenshots "C:/mymod/screenshots"
 ```
 
 ### rebuild-database-only
@@ -642,11 +642,16 @@ ArmaReforgerWorkbenchSteamDiag.exe -animDebugger
 
 `-build` creates runtime string tables from the opened string table.
 
-**Example: -wbModule=LocalizationEditor -run -load {C014582791ECBF24}Language/localization.st -build -saveDir C:\tmp\**
+**Example**
+
+```
+ArmaReforgerWorkbenchSteamDiag.exe-wbModule=LocalizationEditor -run -load {C014582791ECBF24}Language/localization.st -build -saveDir C:\Temp\
+```
+
 For building also hidden items from the localisation database, use `-scrDefine LOCALIZATION_BUILD_HIDDEN`:
 
 ```
-ArmaReforgerWorkbenchSteamDiag.exe -scrDefine LOCALIZATION_BUILD_HIDDEN -wbModule=LocalizationEditor -run -load {C014582791ECBF24}Language/localization.st -build -saveDir C:\tmp\
+ArmaReforgerWorkbenchSteamDiag.exe -scrDefine LOCALIZATION_BUILD_HIDDEN -wbModule=LocalizationEditor -run -load "{C014582791ECBF24}Language/localization.st" -build -saveDir "C:\Temp"
 ```
 
 ### saveDir
@@ -682,7 +687,7 @@ navmesh projects are optional and can be `ALL` to generate all projects.
 **Example**
 
 ```
-ArmaReforgerWorkbenchSteamDiag.exe -wbModule=NavmeshGeneratorMain -run -autogenerate "world/myworld.ent" -saveDir "C:/temp/output/"
+ArmaReforgerWorkbenchSteamDiag.exe -wbModule=NavmeshGeneratorMain -run -autogenerate "world/myworld.ent" -saveDir "C:/Temp/output/"
 ```
 
 ### logNavmeshGen
@@ -747,7 +752,7 @@ ArmaReforgerWorkbenchSteamDiag.exe -wbmodule=ResourceManager -buildData PC "C:\D
 **Example**
 
 ```
-ArmaReforgerWorkbenchSteamDiag.exe -wbmodule=ResourceManager -builddata PC "c:\Data\PCData" -metaFiles -includeTypes "edds,xob,emat"
+ArmaReforgerWorkbenchSteamDiag.exe -wbmodule=ResourceManager -builddata PC "C:\Data\PCData" -metaFiles -includeTypes "edds,xob,emat"
 ```
 
 ### excludeTypes
@@ -767,7 +772,7 @@ ArmaReforgerWorkbenchSteamDiag.exe -wbmodule=ResourceManager -builddata PC "C:\D
 **Example 1**
 
 ```
-ArmaReforgerWorkbenchSteamDiag.exe -wbmodule=ResourceManager -buildData -filterPath "c:\Data\ArmaReforger\worlds\Arland"
+ArmaReforgerWorkbenchSteamDiag.exe -wbmodule=ResourceManager -buildData -filterPath "C:\Data\ArmaReforger\worlds\Arland"
 ```
 
 This limits that only data from this specific folder will go to data build
@@ -775,7 +780,7 @@ This limits that only data from this specific folder will go to data build
 **Example 2**
 
 ```
-ArmaReforgerWorkbenchSteamDiag.exe -wbmodule=ResourceManager -buildData -filterPath "c:\Data\ArmaReforger\worlds\Arland\Arland.ent"
+ArmaReforgerWorkbenchSteamDiag.exe -wbmodule=ResourceManager -buildData -filterPath "C:\Data\ArmaReforger\worlds\Arland\Arland.ent"
 ```
 
 This limits that only data that belong to `Arland.ent` will go to data build (ent, smap, smd, ...)
@@ -938,7 +943,7 @@ ArmaReforgerServer.exe -bindPort 2302
 **Example**
 
 ```
-ArmaReforgerServer.exe -config myConfigFile.json
+ArmaReforgerServer.exe -config "myConfigFile.json"
 ```
 
 ### enableNightGrain
@@ -1052,9 +1057,22 @@ ArmaReforgerServer.exe -logVoting
 ArmaReforgerServer.exe -maxFPS 30
 ```
 
+### playerLimits
+
+Arma Reforger 1.7.0
+
+`-playerLimits` sets the maximum players count per faction. The format is FactionKey:Number, multiple entries are separated by a comma.
+
+**Example**
+
+```
+ArmaReforgerServer.exe -playerLimits "FIA:3"
+ArmaReforgerServer.exe -playerLimits "US:1,USSR:1,FIA:62"
+```
+
 ### server
 
-This parameter instructs the executable to launch **local** server and **load selected world**.  When this parameter is used, config is ignored. Server parameter can be combined with addons & addonsDir parameters to start a server with local mods, which can be useful when testing addon before uploading it Workshop.
+This parameter instructs the executable to launch **local** server and **load selected world**. When this parameter is used, config is ignored. Server parameter can be combined with addons & addonsDir parameters to start a server with local mods, which can be useful when testing addon before uploading it Workshop.
 
 ```
 ArmaReforgerServer.exe -server "worlds/MP/MPTest.ent" -addonsDir "C:\MyModsDir" -addons MyCustomMod
@@ -1516,7 +1534,7 @@ ArmaReforgerSteam.exe -logAppend
 
 ### logFS
 
-`-logFS` logs every *F**ile **S**ystem's read/write operation in `filesystem.log`. This option is very demanding and can produce a big file in a short time, so it is to be used with caution for debug purpose only.
+`-logFS` logs every **F**ile **S**ystem's read/write operation in `filesystem.log`. This option is very demanding and can produce a big file in a short time, so it is to be used with caution for debug purpose only.
 
 **Example**
 

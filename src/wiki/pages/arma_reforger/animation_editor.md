@@ -100,7 +100,7 @@ Right-click on any category to create a new one of it (right-click on instances 
 - **B**: animation **instances**. each one represents a unique set of animations, that are used to fill the same template. multiple **instances** allows for multiple sets of animations that will use the same logic (for example rifle locomotion animations and pistol locomotion animations)
 **Note:** See [Arma Reforger:Animation Editor: Templates and Instances Tutorial](https://community.bistudio.com/wiki/Arma_Reforger:Animation_Editor:_Templates_and_Instances_Tutorial).
 
-- **C**: Sheets. each **sheet** is a "page" containing logic nodes, visible from the **Graph Window.** Technically it is not necessary to have more than one, however as the graph grows bigger, it is better to separate into in different sheets, to stay organised.
+- **C**: Sheets. each **sheet** is a "page" containing logic nodes, visible from the **Graph Window**. Technically it is not necessary to have more than one, however as the graph grows bigger, it is better to separate into in different sheets, to stay organised.
 - **D**: Sync table, contains the different Sync events that are going to be used throughout the graph.
 **Note:** See [Arma Reforger:Animation Editor: Sync Tutorial](https://community.bistudio.com/wiki/Arma_Reforger:Animation_Editor:_Sync_Tutorial).
 
@@ -130,11 +130,11 @@ Second line, from left to right:
 
 ## Animation Graph
 
-Here is where you create ad manage the visual logic, in the form of a graph made of nodes connected together.
+Here is where you create and manage the visual logic, in the form of a graph made of nodes connected together.
 
 It displays the content of the currently selected **Sheet**.
 
-A graph is made of **State Machines**, containing **States**, and other nodes that live outside of a **State Machine.** States can only be created inside a State Machine, and need to be connected to a children.
+A graph is made of **State Machines**, containing **States**, and other nodes that live outside of a **State Machine**. States can only be created inside a State Machine, and need to be connected to a children.
 
 You can see states as empty logical containers connected together using conditions.
 

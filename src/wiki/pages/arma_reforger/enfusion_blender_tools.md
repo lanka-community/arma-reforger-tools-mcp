@@ -37,8 +37,8 @@ url: https://community.bistudio.com/wiki/Arma_Reforger:Enfusion_Blender_Tools
 - Download **Arma Reforger Tools** from Steam
 **Note:** Arma Reforger Tools only appear if Arma Reforger is in your Steam Library.
 
-- Install EBT addon from `Arma Reforger Tools\Blender\EBT-ArmaReforger.zip` (do not unzip it!)
-  - See [How to Install Add-Ons in Blender](https://www.youtube.com/watch?v=LzdoUTvAgXk&t=64s)
+- Install EBT by using included bat file
+  - Do not try to install Data zip file - it is just animation Data!
 - Open **Workbench** and in **Workbench → Options → Workbench** settings turn on **Enable net API (for communication with external applications)** option
 
 If you intend to use TXA exporter and want to use Reforger library of [animation export profiles](https://community.bistudio.com/wiki/Arma_Reforger:Animation_Export_Profiles), it is also necessary to set up **Export Profile Folder**

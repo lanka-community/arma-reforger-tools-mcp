@@ -61,17 +61,7 @@ Logs for Workbench are stored in the following directory:
 
 ## Feedback Tracker
 
-The [Bohemia Interactive Feedback Tracker](https://feedback.bistudio.com/) is a public feedback tracker available to end-users allowing them to report encountered issues.
-
-**Note:** Be sure to follow the [How-To guide](https://feedback.bistudio.com/w/ft_ar_howto/) and to use **Search** before posting.
-
-**Available Forms**
-
-|  | PC (Project: [Arma Reforger](https://feedback.bistudio.com/project/view/66/)) | Xbox Xbox (Project: [Arma Reforger Xbox](https://feedback.bistudio.com/project/view/67/)) | PlayStation Playstation (Project: [Arma Reforger PlayStation](https://feedback.bistudio.com/project/view/88/)) |
-| --- | --- | --- | --- |
-| Bug Report | [New Arma Reforger Bug Report](https://feedback.bistudio.com/maniphest/task/edit/form/36/) | [New Arma Reforger Xbox Bug Report](https://feedback.bistudio.com/maniphest/task/edit/form/37/) | [New Arma Reforger PlayStation Bug Report](https://feedback.bistudio.com/maniphest/task/edit/form/55/) |
-| **Private** Bug Report | [New Arma Reforger Private Bug Report](https://feedback.bistudio.com/maniphest/task/edit/form/38/) | [New Arma Reforger Private Xbox Bug Report](https://feedback.bistudio.com/maniphest/task/edit/form/39/) | [New Arma Reforger Private PlayStation Bug Report](https://feedback.bistudio.com/maniphest/task/edit/form/56/) |
-| [Modding](https://feedback.bistudio.com/project/view/68/) Bug Report | [New Arma Reforger Modding Bug Report](https://feedback.bistudio.com/maniphest/task/edit/form/40/) | n/a | n/a |
+The [Bohemia Interactive Feedback Tracker](https://report.bistudio.com/) is a public feedback tracker available to end-users allowing them to report encountered issues.
 
 ## See Also
 

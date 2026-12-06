@@ -12,10 +12,7 @@ A **Game Identity** is a game-related identity that is attached to the person pl
 
 A **Game Identity** can be linked to a **Bohemia Interactive account**.
 
-**Important:**
-- Two Game Identities (from two different platforms) linked to the same Bohemia Interactive count as one and the same person and can therefore not connect to the same server.
-- It is **not** possible to link the same platform type multiple times to a Bohemia Interactive account (e.g only one PC Game Identity, one Xbox Game Identity).
-- It is **not** possible for the end user to unlink identities from a Bohemia Interactive account.
+**Important:** It is **not** possible to link the same platform type multiple times to a Bohemia Interactive account (e.g only one PC Game Identity, one Xbox Game Identity).
 
 Linking example:
 
@@ -24,12 +21,12 @@ Linking example:
 | Play Arma Reforger on Xbox | A **Game Identity** is created on backend's side |
 | Link the Bohemia Interactive account | The Bohemia Interactive account is linked to the Game Identity |
 | Play Arma Reforger on PC | A **Game Identity** is created on backend's side, without BI account information |
-| Link the Bohemia Interactive account | Bohemia Interactive account identical information is detected and the **Game Identities** are now related.<br>As of now, the Arma Reforger Steam Identity takes precedence over the Xbox one for [Workshop](https://community.bistudio.com/wiki/Arma_Reforger:Workshop) publishing purpose. |
+| Link the Bohemia Interactive account | If one wants to link the same Bohemia Interactive account to a new PC game identity:<br>- first log in to the Xbox game-identity and unlink the BI account in main menu<br>- go to the [Steam](https://community.bistudio.com/wiki/Steam) game, and link the BI account there. |
 
 ## Scripting
 
 The local player's Game Identity ID can be obtained (on clients only; dedicated servers do not have identities) using `BackendApi.GetLocalIdentityId()`.
 
-A player's Game Identity's ID can be obtained **server-side** in script using `BackendApi.GetPlayerIdentityID(int iPlayerId)`.
+A player's Game Identity's ID can be obtained **server-side** in script using `BackendApi.GetPlayerIdentityId(int iPlayerId)`.
 
 **Note:** Bohemia Interactive Account ID and platformUID (SteamID, XboxUID) are **not** accessible by script.

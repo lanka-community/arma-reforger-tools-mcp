@@ -24,14 +24,13 @@ Here, you can choose from several Game Mode Templates, but for the Scenario Fram
 
 However if you do not want to use this Prefab, note that it contains the following Prefabs that are needed for an optimal functionality of your scenario:
 
-- `enfusion://ResourceManager/~ArmaReforger:Prefabs/Scenario Framework/GameModeSF.et`
-- `enfusion://ResourceManager/~ArmaReforger:Prefabs/AI/SCR_AIWorld.et`
-- `enfusion://ResourceManager/~ArmaReforger:Prefabs/MP/Managers/Factions/FactionManager_USxUSSR.et`
-- `enfusion://ResourceManager/~ArmaReforger:Prefabs/MP/Managers/Loadouts/LoadoutManager_USxUSSR.et`
-- `enfusion://ResourceManager/~ArmaReforger:Prefabs/Radio/RadioManager.et`
-- `enfusion://ResourceManager/~ArmaReforger:Prefabs/World/Game/PerceptionManager.et`
-- `enfusion://ResourceManager/~ArmaReforger:Prefabs/MP/ScriptedChatEntity.et`
-- `enfusion://ResourceManager/~ArmaReforger:Prefabs/ScenarioFramework/Tasks/TaskManager.et`
+- `{ECEEDB2D3737204B}Prefabs/Systems/ScenarioFramework/GameModeSF.et`
+- `{E0A05C76552E7F58}Prefabs/AI/SCR_AIWorld.et`
+- `{589540B35EBA8CDC}Prefabs/MP/Managers/Factions/FactionManager_USxUSSR.et`
+- `{97EF4C1A41F63DDB}Prefabs/MP/Managers/Loadouts/LoadoutManager_USxUSSR.et`
+- `{B8E09FAB91C4ECCD}Prefabs/Systems/Radio/RadioManager.et`
+- `{028DAEAD63E056BE}Prefabs/World/Game/PerceptionManager.et`
+- `{F69BC912AC8236F9}Prefabs/MP/ScriptedChatEntity.et`
 
 and in the Game Mode's Mission Header, `SCR_MissionHeaderCombatOps` is used.
 

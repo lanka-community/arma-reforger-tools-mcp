@@ -8,7 +8,7 @@ url: https://community.bistudio.com/wiki/Arma_Reforger:Kolguyev
 - **defaultDateTime**: 1989-10-09 12:00:00
 - **season**: Autumn
 - **coords**: [52.372 N<br>24.024 W](https://www.google.com/maps/?q=52.372%20N%2024.024%20W)
-- **landArea**: 39.47 km² (1 m step)
+- **landArea**: 39.79 km²
 - **totalArea**: 163.84 km²
 - **minMaxAltitude**: min. -204.78 m<br>max. 699.28 m
 - **dimensions**: 12.8 km × 12.8 km

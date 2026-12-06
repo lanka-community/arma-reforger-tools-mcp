@@ -56,7 +56,7 @@ The sentence definition is done in one place in audio project, so it should keep
 #### HandleQueryEntities()
 
 - By default `SCR_AmbientSoundsComponent` performs sphere queries over entities and stores the output into appropriate data structures. Those can be then used by any configured SCR_AmbientSoundsEffects.
-- From script, we can access counts of the `EQueryType` types
+- From script, we can access counts of the `EAmbientSoundType` types
 - On engine side references to entities of the following types are stored. There is no script API to access them directly.
 
 #### Looped Sounds System

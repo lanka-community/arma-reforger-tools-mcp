@@ -56,10 +56,6 @@ Furthermore, `.acp` files are a mandatory part of the game's audio pipeline, as 
 
 **Note:** See [Arma Reforger:Audio: Signals](https://community.bistudio.com/wiki/Arma_Reforger:Audio:_Signals).
 
-### Sound Events
-
-**Note:** See [Arma Reforger:Audio: Sound Events](https://community.bistudio.com/wiki/Arma_Reforger:Audio:_Sound_Events).
-
 ### Variables
 
 **Note:** See [Arma Reforger:Audio Editor: Variables](https://community.bistudio.com/wiki/Arma_Reforger:Audio_Editor:_Variables).
