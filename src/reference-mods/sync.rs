@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
-use super::error::BadLine;
+use super::error::{BadLine, RecordStep};
 use super::plan::{
     Action, Delete, Line, Listed, ModId, Planned, Progress, Recorded, State, answer, folder_of,
     parse_line, parse_progress, parse_record, plan, record_text, remove_started, set, unknown,
@@ -105,7 +105,7 @@ pub(super) async fn sync(
     if started_any {
         let file = addons.join(RECORD_FILE);
         let kept = record.clone();
-        blocking(move || write_record(&file, &kept)).await?;
+        blocking(move || write_record(RecordStep::Starts, &file, &kept)).await?;
     }
 
     wait_for(bridge, wait, deadline, &reference, &mut known).await;
@@ -189,7 +189,7 @@ fn clean(
         .iter()
         .any(|line| matches!(line.state, State::Deleted))
     {
-        write_record(&record_file, &record)?;
+        write_record(RecordStep::Deletes, &record_file, &record)?;
     }
     if cancel.is_cancelled() {
         return Err(Error::Cancelled);
@@ -342,7 +342,7 @@ fn settle(
         settled.insert(index, end);
     }
     if record != before {
-        write_record(&addons.join(RECORD_FILE), &record)?;
+        write_record(RecordStep::Ends, &addons.join(RECORD_FILE), &record)?;
     }
     if cancel.is_cancelled() {
         return Err(Error::Cancelled);
@@ -458,13 +458,14 @@ fn delete(folder: &Path) -> State {
     }
 }
 
-fn write_record(file: &Path, record: &[Recorded]) -> Result<()> {
+fn write_record(step: RecordStep, file: &Path, record: &[Recorded]) -> Result<()> {
     let temp = file.with_extension("jsonl.tmp");
     record_text(record)
         .map_err(std::io::Error::from)
         .and_then(|text| fs::write(&temp, text))
         .and_then(|()| fs::rename(&temp, file))
         .map_err(|err| Error::WriteRecord {
+            step,
             file: file.to_owned(),
             err,
         })
