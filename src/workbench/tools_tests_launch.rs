@@ -380,3 +380,24 @@ async fn never_offers_a_downloaded_mod_to_open() {
         .assert_ok()
         .assert_text_starts_with("Workbench started with the mod BridgeTest");
 }
+
+#[tokio::test]
+async fn skips_a_listed_gproj_that_does_not_exist_without_a_word() {
+    let setup = Setup::with_projects(&[
+        ("Alpha", "4444444444444444", &[]),
+        ("Bravo", "5555555555555555", &[]),
+    ])
+    .with_gproj("Deleted", None);
+
+    let (answer, _) = setup
+        .launch(
+            &FakeSteam::with_game_and_tools(),
+            json!({ "mod": "Deleted" }),
+        )
+        .await;
+
+    answer.assert_error().assert_text(
+        "The project list of Workbench has no mod \"Deleted\". Its mods: Alpha, Bravo. Call \
+         workbench_launch again with one of them.",
+    );
+}

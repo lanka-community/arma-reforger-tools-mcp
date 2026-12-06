@@ -88,6 +88,22 @@ impl Setup {
         )
         .unwrap();
         fs::write(folder.join("data.pak"), "").unwrap();
+        self.add_to_list(&file);
+        self
+    }
+
+    fn with_gproj(self, folder: &str, text: Option<&[u8]>) -> Self {
+        let folder = self.project(folder);
+        let file = folder.join("addon.gproj");
+        if let Some(text) = text {
+            fs::create_dir_all(&folder).unwrap();
+            fs::write(&file, text).unwrap();
+        }
+        self.add_to_list(&file);
+        self
+    }
+
+    fn add_to_list(&self, file: &Path) {
         let list = self
             .documents
             .path()
@@ -101,7 +117,6 @@ impl Setup {
         text.truncate(text.rfind(" }\n}").unwrap());
         text.push_str(&item);
         fs::write(&list, text).unwrap();
-        self
     }
 
     fn project(&self, id: &str) -> PathBuf {

@@ -296,3 +296,26 @@ async fn gives_an_error_when_the_payload_is_not_json() {
         .assert_error()
         .assert_text_contains("its payload is not JSON: \"not json\"");
 }
+
+#[tokio::test]
+async fn names_a_listed_gproj_that_is_not_utf_8_instead_of_only_saying_not_listed() {
+    let setup = Setup::new().with_gproj(
+        "Broken",
+        Some(b"GameProject {\n ID \"Broken\"\n GUID \"7777777777777777\"\n TITLE \"Caf\xe9\"\n}"),
+    );
+    let port =
+        fake_workbench(Reply::workbench(None, Reload::Loads).loading(&["ArmaReforger", "Broken"]))
+            .await;
+
+    let answer = setup.status(port).await;
+
+    answer.assert_error().assert_text(format!(
+        "Workbench has no mod of yours open: it has loaded ArmaReforger, Broken, and none of \
+         them is in the project list of Workbench. The project list names files that the \
+         bridge could not use: {}: stream did not contain valid UTF-8. If your mod is one of \
+         them, fix that file, then call again. Open your mod in Workbench. If your mod is open, \
+         add it to the project list: in the Workbench launcher, click Add Existing and pick its \
+         .gproj file. Then call again.",
+        setup.project("Broken").join("addon.gproj").display()
+    ));
+}

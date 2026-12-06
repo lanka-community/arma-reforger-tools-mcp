@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::settings::{Address, DOWNLOADS_SETTING, HOST_SETTING, PORT_SETTING};
 use super::steam::App;
@@ -143,12 +143,16 @@ pub enum NoProject {
 
     #[error(
         "Workbench has no mod of yours open: it has loaded {}, and none of them is in \
-         the project list of Workbench. Open your mod in Workbench. If your mod is open, \
+         the project list of Workbench.{} Open your mod in Workbench. If your mod is open, \
          add it to the project list: in the Workbench launcher, click Add Existing and \
          pick its .gproj file. Then call again.",
-        .loaded.join(", ")
+        .loaded.join(", "),
+        unusable_list(.unusable)
     )]
-    NotListed { loaded: Vec<String> },
+    NotListed {
+        loaded: Vec<String>,
+        unusable: Vec<Unusable>,
+    },
 
     #[error(
         "Workbench has more than one mod of yours loaded, and none of them is a \
@@ -156,6 +160,28 @@ pub enum NoProject {
         folder_list(.folders)
     )]
     Many { folders: Vec<PathBuf> },
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum Unusable {
+    #[error("{}: {err}", .path.display())]
+    Unreadable {
+        path: PathBuf,
+        #[source]
+        err: std::io::Error,
+    },
+    #[error("{}: it has no ID line", .path.display())]
+    NoId { path: PathBuf },
+    #[error("{}: it has no GUID line", .path.display())]
+    NoGuid { path: PathBuf },
+}
+
+impl Unusable {
+    pub(super) fn path(&self) -> &Path {
+        match self {
+            Self::Unreadable { path, .. } | Self::NoId { path } | Self::NoGuid { path } => path,
+        }
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -264,6 +290,18 @@ fn folder_list(folders: &[PathBuf]) -> String {
         list.push(';');
     }
     list
+}
+
+pub(super) fn unusable_list(unusable: &[Unusable]) -> String {
+    if unusable.is_empty() {
+        return String::new();
+    }
+    let files: Vec<String> = unusable.iter().map(ToString::to_string).collect();
+    format!(
+        " The project list names files that the bridge could not use: {}. If your mod is one \
+         of them, fix that file, then call again.",
+        files.join("; ")
+    )
 }
 
 fn log_errors(errors: &[String]) -> String {
