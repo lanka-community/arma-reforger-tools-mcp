@@ -25,3 +25,8 @@
 {"question":"Which Workshop mods do I have downloaded, and how big is each one?","tools":["game_list"]}
 {"question":"How many bytes of scripts does each of my downloaded Reforger mods have?","tools":["game_list"],"args":{"path":"scripts"}}
 {"question":"Show me every file of the downloaded mod tvtLobby with the size of each file.","tools":["game_list"],"args":{"source":"tvtLobby"}}
+{"question":"What did Bohemia change in SCR_BaseGameMode between game version 1.8.0.13 and 1.9.0.37?","tools":["script_diff"],"args":{"from":"1.8.0.13","to":"1.9.0.37"}}
+{"question":"Which game script files are different in Reforger 1.9.0.37 compared to 1.8.0.13?","tools":["script_diff"],"args":{"from":"1.8.0.13","to":"1.9.0.37"}}
+{"question":"In which Reforger updates was scripts/Game/Character/SCR_CharacterControllerComponent.c touched?","tools":["script_diff"],"args":{"file":"scripts/Game/Character/SCR_CharacterControllerComponent.c"}}
+{"question":"A new Reforger patch is out. Get the scripts of the new game version onto this computer so we can compare them.","tools":["script_sync"]}
+{"question":"Update my local copy of Bohemia's script history repo.","tools":["script_sync"]}

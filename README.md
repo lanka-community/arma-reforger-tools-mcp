@@ -37,9 +37,11 @@ claude plugin install reforger@reforger-local
 | `workbench_launch` | Starts Workbench with one of your mods open, finds it through Steam, and waits until the scripts are compiled. |
 | `workbench_cleanup` | Deletes the Handler script folder from one of your mods, so that Workbench does not pack it. Works when Workbench is closed. |
 | `reference_sync`   | Downloads the Reference mods that your mod repos list, and deletes the ones it downloaded that no list has.    |
+| `script_sync`      | Downloads or updates a local copy of the game scripts of every game version, from Bohemia's Script-Diff repo. |
+| `script_diff`      | Shows what changed in the game scripts between two game versions: the changed files, the diff of one file, or the versions in which a file changed. |
 | `guid_generate`    | Makes a new random GUID for the `.gproj` file of a new mod: 16 hex characters in upper case.                   |
 
-`game_find`, `game_read`, `game_list`, the Workbench tools, and `reference_sync` need settings. To find the game folder and the folder of the downloaded mods through Steam and write them to `~/.claude/settings.json`, run `target/release/reforger setup` in a terminal in the plugin folder. It shows what it found and writes only after you type `y`. Their READMEs list them: [`src/game-files/README.md`](src/game-files/README.md), [`src/workbench/README.md`](src/workbench/README.md), and [`src/reference-mods/README.md`](src/reference-mods/README.md).
+`game_find`, `game_read`, `game_list`, the Workbench tools, `reference_sync`, `script_sync`, and `script_diff` need settings. To find the game folder and the folder of the downloaded mods through Steam and write them to `~/.claude/settings.json`, run `target/release/reforger setup` in a terminal in the plugin folder. It shows what it found and writes only after you type `y`. Their READMEs list them: [`src/game-files/README.md`](src/game-files/README.md), [`src/script-diff/README.md`](src/script-diff/README.md), [`src/workbench/README.md`](src/workbench/README.md), and [`src/reference-mods/README.md`](src/reference-mods/README.md).
 
 ## Skills
 
