@@ -268,6 +268,46 @@ pub enum NoStart {
         log_errors(.errors)
     )]
     NotLoaded { id: String, errors: Vec<String> },
+
+    #[error(
+        "A Workbench window is open, but its NET API does not answer: for example the \
+         Workbench launcher. workbench_launch must add the mod to the project list of \
+         Workbench, and Workbench overwrites that list when it closes. Ask the user to close \
+         every Workbench window, then call workbench_launch again."
+    )]
+    WorkbenchOpen,
+
+    #[error(
+        "workbench_launch could not check if a Workbench window is open: tasklist.exe did not \
+         run ({err}). It must add the mod to the project list of Workbench only while \
+         Workbench is closed. Ask the user to close every Workbench window, then call \
+         workbench_launch again."
+    )]
+    NoProcessList {
+        #[source]
+        err: std::io::Error,
+    },
+
+    #[error(
+        "{} has no line \"Projects {{\", so workbench_launch did not change it. Add the mod \
+         by hand: start Arma Reforger Tools, click Add Project > Add Existing Project in the \
+         Workbench launcher, and pick the .gproj file of the mod. Close the launcher. Then \
+         call workbench_launch with `mod` set to the ID of the mod.",
+        .list.display()
+    )]
+    ListUnknown { list: PathBuf },
+
+    #[error(
+        "workbench_launch could not add the mod to the project list of Workbench, {}: {err}. \
+         Check that the file and its folder are not read-only, then call workbench_launch \
+         again.",
+        .list.display()
+    )]
+    ListWriteFailed {
+        list: PathBuf,
+        #[source]
+        err: std::io::Error,
+    },
 }
 
 #[derive(Debug, thiserror::Error)]

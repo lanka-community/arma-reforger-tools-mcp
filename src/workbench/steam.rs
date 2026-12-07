@@ -11,6 +11,19 @@ const STEAM_EXE: &str = "steam.exe";
 
 const WORKBENCH_EXE: &str = r"Workbench\ArmaReforgerWorkbenchSteamDiag.exe";
 
+const WORKBENCH_PROCESSES: &str = "ArmaReforgerWorkbench";
+
+const FIRST_STEAM_ID: u64 = 76_561_197_960_265_728;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct SteamUser(pub(super) u32);
+
+impl SteamUser {
+    pub(super) fn steam_id(self) -> u64 {
+        FIRST_STEAM_ID + u64::from(self.0)
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum App {
     Tools,
@@ -71,40 +84,54 @@ pub(super) async fn find_install(steam: Option<&str>) -> Result<Install> {
     })
 }
 
-pub(super) async fn steam_logged_in() -> bool {
-    let Ok(output) = Command::new("reg.exe")
+pub(super) async fn steam_user() -> Option<SteamUser> {
+    let output = Command::new("reg.exe")
         .args(["query", ACTIVE_PROCESS_KEY, "/v", "ActiveUser"])
         .output()
         .await
-    else {
-        return false;
-    };
-    if !active_user(&String::from_utf8_lossy(&output.stdout)) {
-        return false;
-    }
-    let Ok(output) = Command::new("tasklist.exe")
+        .ok()?;
+    let user = active_user(&String::from_utf8_lossy(&output.stdout))?;
+    let output = Command::new("tasklist.exe")
         .args(["/FI", "IMAGENAME eq steam.exe", "/FO", "CSV", "/NH"])
         .output()
         .await
-    else {
-        return false;
-    };
-    steam_process(&String::from_utf8_lossy(&output.stdout))
+        .ok()?;
+    process_listed(&String::from_utf8_lossy(&output.stdout), "steam.exe\"")
+        .then_some(SteamUser(user))
 }
 
-fn active_user(output: &str) -> bool {
+pub(super) async fn workbench_process_runs() -> std::io::Result<bool> {
+    let output = Command::new("tasklist.exe")
+        .args([
+            "/FI",
+            &format!("IMAGENAME eq {WORKBENCH_PROCESSES}*"),
+            "/FO",
+            "CSV",
+            "/NH",
+        ])
+        .output()
+        .await?;
+    Ok(process_listed(
+        &String::from_utf8_lossy(&output.stdout),
+        WORKBENCH_PROCESSES,
+    ))
+}
+
+fn active_user(output: &str) -> Option<u32> {
     output
         .lines()
         .filter(|line| line.trim_start().starts_with("ActiveUser"))
         .find_map(|line| line.split_once("REG_DWORD")?.1.trim().strip_prefix("0x"))
         .and_then(|hex| u32::from_str_radix(hex, 16).ok())
-        .is_some_and(|user| user != 0)
+        .filter(|user| *user != 0)
 }
 
-fn steam_process(output: &str) -> bool {
+fn process_listed(output: &str, name_start: &str) -> bool {
     output.lines().any(|line| {
-        line.get(..11)
-            .is_some_and(|start| start.eq_ignore_ascii_case("\"steam.exe\""))
+        line.strip_prefix('"').is_some_and(|name| {
+            name.get(..name_start.len())
+                .is_some_and(|start| start.eq_ignore_ascii_case(name_start))
+        })
     })
 }
 
@@ -180,13 +207,20 @@ mod tests {
             )
         };
 
-        assert!(active_user(&windows_11_reg_query_with_steam_2026(
-            "0x37cfa8c0"
-        )));
-        assert!(!active_user(&windows_11_reg_query_with_steam_2026("0x0")));
-        assert!(!active_user(
-            "ERROR: The system was unable to find the specified registry key or value.\r\n"
-        ));
+        assert_eq!(
+            active_user(&windows_11_reg_query_with_steam_2026("0x37cfa8c0")),
+            Some(936_356_032)
+        );
+        assert_eq!(
+            active_user(&windows_11_reg_query_with_steam_2026("0x0")),
+            None
+        );
+        assert_eq!(
+            active_user(
+                "ERROR: The system was unable to find the specified registry key or value.\r\n"
+            ),
+            None
+        );
     }
 
     #[test]
@@ -196,10 +230,39 @@ mod tests {
         let windows_11_tasklist_with_no_match =
             "INFO: No tasks are running which match the specified criteria.\r\n";
 
-        assert!(steam_process(windows_11_tasklist_with_steam));
-        assert!(!steam_process(windows_11_tasklist_with_no_match));
-        assert!(!steam_process(
-            "\"steamwebhelper.exe\",\"222\",\"Console\",\"1\",\"9 K\"\r\n"
+        assert!(process_listed(
+            windows_11_tasklist_with_steam,
+            "steam.exe\""
         ));
+        assert!(!process_listed(
+            windows_11_tasklist_with_no_match,
+            "steam.exe\""
+        ));
+        assert!(!process_listed(
+            "\"steamwebhelper.exe\",\"222\",\"Console\",\"1\",\"9 K\"\r\n",
+            "steam.exe\""
+        ));
+    }
+
+    #[test]
+    fn finds_a_workbench_window_in_the_process_list() {
+        let windows_11_tasklist_with_the_workbench_1_6_launcher =
+            "\"ArmaReforgerWorkbenchSteamDiag.exe\",\"18736\",\"Console\",\"7\",\"512 000 K\"\r\n";
+        let windows_11_tasklist_with_no_match =
+            "INFO: No tasks are running which match the specified criteria.\r\n";
+
+        assert!(process_listed(
+            windows_11_tasklist_with_the_workbench_1_6_launcher,
+            WORKBENCH_PROCESSES
+        ));
+        assert!(!process_listed(
+            windows_11_tasklist_with_no_match,
+            WORKBENCH_PROCESSES
+        ));
+    }
+
+    #[test]
+    fn gives_the_steam_id_that_names_the_project_list_of_the_user() {
+        assert_eq!(SteamUser(936_356_032).steam_id(), 76_561_198_896_621_760);
     }
 }

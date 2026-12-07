@@ -119,7 +119,7 @@ impl Listed {
     }
 }
 
-fn read_project(
+pub(super) fn read_project(
     file_path: String,
     gproj: &Path,
 ) -> core::result::Result<Option<Project>, Unusable> {

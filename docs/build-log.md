@@ -146,3 +146,10 @@
 - The shared MCP code is now in `src/mcp/`: the answer of a Tool, the cut of long answers, and the test support.
 - Tool tests check the answer with chained checks, for example `answer.assert_error().assert_text_starts_with(..)`. An ast-grep check stops the old `assert!` style. The fake Workbench and the fake Steam folder have short controls, for example `Reply::ready()` and `FakeSteam::with_game_and_tools()`.
 - The error enums derive with `thiserror`. Every error text stays the same. Clippy now also warns on a redundant `clone()` and on `push_str(&format!(..))`.
+
+## workbench_launch opens a new mod (#97)
+
+- New input `gproj` of `workbench_launch`: the path of a mod folder or of its `.gproj` file, in Windows or WSL form. A Tool-choice test showed that Claude looks for the `.gproj` file with Bash when the user names only the folder, so the Tool takes the folder too. It is not a Port: the old bridge did not add mods to the project list.
+- When the mod is not in a project list, the Tool adds one entry to the app 1874880 list of the logged-in Steam user, then starts Workbench with `-gproj` (ADR 0014). It writes only while no Workbench process runs, because Workbench overwrites the list when it closes.
+- The Steam check now gives the logged-in user, not only yes or no: the user names the list file.
+- The `create-mod` skill opens the new mod with `gproj`, so the user no longer clicks Add Existing by hand.

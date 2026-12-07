@@ -11,7 +11,7 @@ use serde_json::Map;
 use super::bridge::{Bridge, Setup};
 use super::cleanup::cleanup;
 use super::install::HANDLER_FOLDER;
-use super::launch::{Launched, launch};
+use super::launch::{Launched, Wanted, launch};
 use super::mod_lookup::find_mod;
 #[cfg(test)]
 use super::settings::Settings;
@@ -29,6 +29,15 @@ pub(super) struct LaunchInput {
     #[serde(rename = "mod")]
     #[schemars(rename = "mod")]
     wanted: Option<String>,
+
+    #[schemars(
+        description = "The path of a mod that is not in the project list of Workbench yet, for \
+                       example a new mod: its folder or its .gproj file, in Windows or WSL form, \
+                       for example `D:\\Mods\\LankaCore\\addon.gproj` or `/mnt/d/Mods/LankaCore`. \
+                       The Tool finds the .gproj file in the folder itself, adds the mod to the \
+                       project list, then opens it. Give `mod` or `gproj`, not both."
+    )]
+    gproj: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -74,7 +83,11 @@ fn router_with<S: Send + Sync + 'static>(bridge: Bridge) -> ToolRouter<S> {
          it. When Workbench already runs, it starts nothing and gives the open mod. Before the \
          start, it copies the Handler script of this plugin into the mod, like \
          workbench_status. Without a mod and with no mods in the project list of Workbench, it \
-         opens the Workbench launcher. An unknown mod name gives the names of the user's mods.",
+         opens the Workbench launcher. An unknown mod name gives the names of the user's mods. \
+         For a mod that is not in the project list yet, for example a new mod, give the path \
+         of its folder or its .gproj file in `gproj`: while Workbench is closed, the Tool adds \
+         the mod to the project list, the same as Add Existing in the Workbench launcher, then \
+         opens it.",
         schema_for_type::<LaunchInput>(),
     )
     .with_title("Start Workbench with a mod")
@@ -102,7 +115,13 @@ fn router_with<S: Send + Sync + 'static>(bridge: Bridge) -> ToolRouter<S> {
             workbench_launch,
             move |Parameters(input): Parameters<LaunchInput>| {
                 let bridge = Arc::clone(&launch_bridge);
-                async move { answer(launch_answer(&bridge, input.wanted.as_deref()).await) }
+                async move {
+                    let wanted = Wanted {
+                        name: input.wanted.as_deref(),
+                        gproj: input.gproj.as_deref(),
+                    };
+                    answer(launch_answer(&bridge, wanted).await)
+                }
             },
         ))
         .with_route((
@@ -157,20 +176,40 @@ async fn report(bridge: &Bridge) -> Result<String> {
     ))
 }
 
-async fn launch_answer(bridge: &Bridge, wanted: Option<&str>) -> Answer {
+async fn launch_answer(bridge: &Bridge, wanted: Wanted<'_>) -> Answer {
     let launched = launch(bridge, wanted)
         .await
         .map_err(|error| error.to_string())?
         .map_err(|wrong| wrong.to_string())?;
     let started = match launched {
-        Launched::AlreadyRunning => {
+        Launched::AlreadyRunning { not_opened: None } => {
             "Workbench was running already, so workbench_launch started nothing.".to_owned()
         }
-        Launched::Started { project, steam } => format!(
-            "{}Workbench started with the mod {} and compiled the scripts.",
-            steam_started(steam),
-            project.id
+        Launched::AlreadyRunning {
+            not_opened: Some(gproj),
+        } => format!(
+            "Workbench was running already, so workbench_launch started nothing and did not \
+             open {gproj}. It adds a mod to the project list only while Workbench is closed. To \
+             open the mod, ask the user to close Workbench, then call workbench_launch again."
         ),
+        Launched::Started {
+            project,
+            steam,
+            added,
+        } => {
+            let added = added.map_or_else(String::new, |list| {
+                format!(
+                    "workbench_launch added {} to the project list of Workbench ({}). ",
+                    project.gproj,
+                    list.display()
+                )
+            });
+            format!(
+                "{}{added}Workbench started with the mod {} and compiled the scripts.",
+                steam_started(steam),
+                project.id
+            )
+        }
         Launched::StartedLauncher { steam } => {
             return Ok(format!(
                 "{}Workbench started on its launcher, because the project list of Workbench has \

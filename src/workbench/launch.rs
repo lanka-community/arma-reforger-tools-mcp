@@ -1,6 +1,6 @@
 use std::fmt::Write as _;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use tokio::process::Command;
@@ -8,21 +8,30 @@ use tokio::process::Command;
 use super::bridge::Bridge;
 use super::error::NoStart;
 use super::install::install;
-use super::mod_lookup::{Lookup, choose_mod};
+use super::mod_lookup::{Choice, Lookup, choose};
 use super::project::Project;
+use super::project_list::add_to_list;
 use super::settings::{Settings, Starter};
-use super::steam::{find_install, steam_logged_in};
+use super::steam::{SteamUser, find_install, steam_user, workbench_process_runs};
 use super::{Error, Result};
 use crate::host_path::windows_path;
 
 const MAX_LOG_ERRORS: usize = 5;
 
 pub(super) enum Launched {
-    AlreadyRunning,
+    AlreadyRunning {
+        not_opened: Option<String>,
+    },
 
-    Started { project: Project, steam: bool },
+    Started {
+        project: Project,
+        steam: bool,
+        added: Option<PathBuf>,
+    },
 
-    StartedLauncher { steam: bool },
+    StartedLauncher {
+        steam: bool,
+    },
 }
 
 #[derive(Debug)]
@@ -36,19 +45,44 @@ pub(super) struct StartCommand {
     pub(super) addons: Option<String>,
 }
 
-pub(super) async fn launch(bridge: &Bridge, wanted: Option<&str>) -> Result<Lookup<Launched>> {
+pub(super) struct Wanted<'a> {
+    pub(super) name: Option<&'a str>,
+
+    pub(super) gproj: Option<&'a str>,
+}
+
+pub(super) async fn launch(bridge: &Bridge, wanted: Wanted<'_>) -> Result<Lookup<Launched>> {
+    let choice = match choose(bridge, wanted.name, wanted.gproj)? {
+        Ok(choice) => choice,
+        Err(wrong) => return Ok(Err(wrong)),
+    };
     match bridge.scripts_compiled().await {
         Err(Error::NotRunning { .. }) => {}
-        Ok(_) => return Ok(Ok(Launched::AlreadyRunning)),
+        Ok(_) => {
+            let not_opened = match choice {
+                Choice::Unlisted(project) => Some(project.gproj),
+                Choice::Listed(_) => None,
+            };
+            return Ok(Ok(Launched::AlreadyRunning { not_opened }));
+        }
         Err(error) => return Err(error),
     }
     let settings = bridge.settings();
     let install_folders = find_install(settings.steam.as_deref()).await?;
-    let project = match choose_mod(bridge, wanted)? {
-        Ok(project) => project,
-        Err(wrong) => return Ok(Err(wrong)),
+    let (steam, user) = ensure_steam(settings, &install_folders.steam).await?;
+    let (project, added) = match choice {
+        Choice::Listed(project) => (project, None),
+        Choice::Unlisted(project) => {
+            if workbench_open(&settings.starter)
+                .await
+                .map_err(|err| NoStart::NoProcessList { err })?
+            {
+                return Err(NoStart::WorkbenchOpen.into());
+            }
+            let list = add_to_list(&settings.documents()?, user, &project.gproj)?;
+            (Some(project), Some(list))
+        }
     };
-    let steam = ensure_steam(settings, &install_folders.steam).await?;
     if let Some(project) = &project {
         install(&project.folder)?;
     }
@@ -75,7 +109,11 @@ pub(super) async fn launch(bridge: &Bridge, wanted: Option<&str>) -> Result<Look
         }
         .into());
     }
-    Ok(Ok(Launched::Started { project, steam }))
+    Ok(Ok(Launched::Started {
+        project,
+        steam,
+        added,
+    }))
 }
 
 #[cfg(test)]
@@ -87,11 +125,16 @@ pub(super) struct FakeWindows {
     pub(super) steam_logs_in: bool,
 
     pub(super) steam_starts: std::sync::Mutex<Vec<String>>,
+
+    pub(super) workbench_open: bool,
 }
 
-async fn ensure_steam(settings: &Settings, exe: &str) -> Result<bool> {
-    if logged_in(&settings.starter).await {
-        return Ok(false);
+#[cfg(test)]
+pub(super) const FAKE_STEAM_USER: SteamUser = SteamUser(936_356_032);
+
+async fn ensure_steam(settings: &Settings, exe: &str) -> Result<(bool, SteamUser)> {
+    if let Some(user) = logged_in(&settings.starter).await {
+        return Ok((false, user));
     }
     start_steam(&settings.starter, exe)
         .await
@@ -99,8 +142,8 @@ async fn ensure_steam(settings: &Settings, exe: &str) -> Result<bool> {
     let deadline = Instant::now() + settings.steam_timeout;
     loop {
         tokio::time::sleep(settings.poll_interval).await;
-        if logged_in(&settings.starter).await {
-            return Ok(true);
+        if let Some(user) = logged_in(&settings.starter).await {
+            return Ok((true, user));
         }
         if Instant::now() >= deadline {
             let secs = settings.steam_timeout.as_secs();
@@ -109,13 +152,22 @@ async fn ensure_steam(settings: &Settings, exe: &str) -> Result<bool> {
     }
 }
 
-async fn logged_in(starter: &Starter) -> bool {
+async fn logged_in(starter: &Starter) -> Option<SteamUser> {
     match starter {
-        Starter::PowerShell => steam_logged_in().await,
+        Starter::PowerShell => steam_user().await,
         #[cfg(test)]
         Starter::Test(windows) => windows
             .steam_logged_in
-            .load(std::sync::atomic::Ordering::SeqCst),
+            .load(std::sync::atomic::Ordering::SeqCst)
+            .then_some(FAKE_STEAM_USER),
+    }
+}
+
+async fn workbench_open(starter: &Starter) -> std::io::Result<bool> {
+    match starter {
+        Starter::PowerShell => workbench_process_runs().await,
+        #[cfg(test)]
+        Starter::Test(windows) => Ok(windows.workbench_open),
     }
 }
 

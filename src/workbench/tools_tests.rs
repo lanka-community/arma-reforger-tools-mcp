@@ -28,8 +28,13 @@ mod status;
 #[path = "tools_tests_launch.rs"]
 mod launch;
 
+#[path = "tools_tests_launch_gproj.rs"]
+mod launch_gproj;
+
 #[path = "tools_tests_cleanup.rs"]
 mod cleanup;
+
+const LAUNCH_LIST: &str = "profile/.projectList_app1874880_user76561198896621760.conf";
 
 struct Setup {
     documents: tempfile::TempDir,
@@ -68,13 +73,8 @@ impl Setup {
             );
         }
         workbench_1_6_project_list.push_str(" }\n}\n");
-        let profile = setup.documents.path().join("profile");
-        fs::create_dir_all(&profile).unwrap();
-        fs::write(
-            profile.join(".projectList_app1874880_user1.conf"),
-            workbench_1_6_project_list,
-        )
-        .unwrap();
+        fs::create_dir_all(setup.documents.path().join("profile")).unwrap();
+        fs::write(setup.launch_list(), workbench_1_6_project_list).unwrap();
         setup
     }
 
@@ -117,6 +117,10 @@ impl Setup {
         text.truncate(text.rfind(" }\n}").unwrap());
         text.push_str(&item);
         fs::write(&list, text).unwrap();
+    }
+
+    fn launch_list(&self) -> PathBuf {
+        self.documents.path().join(LAUNCH_LIST)
     }
 
     fn project(&self, id: &str) -> PathBuf {
@@ -244,6 +248,7 @@ fn fake_windows(
         steam_logged_in: AtomicBool::new(logged_in),
         steam_logs_in: logs_in,
         steam_starts: Mutex::new(Vec::new()),
+        workbench_open: false,
     }
 }
 
