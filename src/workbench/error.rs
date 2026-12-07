@@ -129,6 +129,12 @@ pub enum Error {
         #[from]
         reason: NoStart,
     },
+
+    #[error(transparent)]
+    NoClose {
+        #[from]
+        reason: NoClose,
+    },
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -268,6 +274,32 @@ pub enum NoStart {
         log_errors(.errors)
     )]
     NotLoaded { id: String, errors: Vec<String> },
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum NoClose {
+    #[error(
+        "workbench_close could not run PowerShell to close Workbench: {err}. Ask the user \
+         to close Workbench with the X button of its window."
+    )]
+    PowerShellFailed {
+        #[source]
+        err: std::io::Error,
+    },
+
+    #[error(
+        "Workbench runs, but workbench_close found no main window of Workbench (a window \
+         whose title starts with \"Enfusion Workbench\"), so it closed nothing. Ask the user \
+         to close Workbench with the X button of its window."
+    )]
+    NoMainWindow,
+
+    #[error(
+        "workbench_close got an answer from PowerShell that it does not know: \"{output}\". \
+         Ask the user to close Workbench with the X button of its window, and report this \
+         as a bug at {ISSUES_URL}."
+    )]
+    UnknownOutput { output: String },
 }
 
 #[derive(Debug, thiserror::Error)]

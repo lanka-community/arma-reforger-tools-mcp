@@ -146,3 +146,9 @@
 - The shared MCP code is now in `src/mcp/`: the answer of a Tool, the cut of long answers, and the test support.
 - Tool tests check the answer with chained checks, for example `answer.assert_error().assert_text_starts_with(..)`. An ast-grep check stops the old `assert!` style. The fake Workbench and the fake Steam folder have short controls, for example `Reply::ready()` and `FakeSteam::with_game_and_tools()`.
 - The error enums derive with `thiserror`. Every error text stays the same. Clippy now also warns on a redundant `clone()` and on `push_str(&format!(..))`.
+
+## workbench_close (#109)
+
+- New Tool `workbench_close`. It is not a Port: the old `wb_save` saved the world of the World Editor, and `wb_stop` stopped the game mode. Neither closed Workbench.
+- It closes Workbench like the X button of its main window, and Workbench asks the user about unsaved work (ADR 0015). It never stops Workbench by force. A test on Workbench 1.9 showed that the API cannot save all open work, and that `Workbench.Exit(0)` loses unsaved work with no question.
+- The `workbench-test` skill now closes Workbench with this Tool. Its PowerShell command stopped Workbench by force after 20 seconds.

@@ -48,6 +48,9 @@ user's mods itself, so call it directly, also when the user names no mod, and do
 `mod`, before the user packs or publishes the mod. When the user wants to clean up a mod or \
 get it ready to pack or publish, call it directly. It finds the mod itself and works when \
 Workbench is closed, so do not look for files or call `workbench_status` first.
+- `workbench_close`: close Workbench, also when the user asks to save the work first. It closes \
+Workbench like its X button, and Workbench asks the user about unsaved work. Do not call \
+`workbench_status` first.
 - `reference_sync`: get, update, or clean up the Reference mods: the Workshop mods that the \
 user's mod repos list for study. It downloads the missing ones and deletes the dropped ones. It \
 finds and reads the lists itself, and they are not in the project folder, so call it directly, \

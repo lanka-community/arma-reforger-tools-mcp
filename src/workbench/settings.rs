@@ -38,6 +38,8 @@ pub(super) struct Settings {
 
     pub(super) start_timeout: Duration,
 
+    pub(super) close_timeout: Duration,
+
     pub(super) poll_interval: Duration,
 }
 
@@ -75,6 +77,7 @@ impl Settings {
             starter: Starter::PowerShell,
             steam_timeout: Duration::from_secs(120),
             start_timeout: Duration::from_secs(180),
+            close_timeout: Duration::from_secs(30),
             poll_interval: Duration::from_secs(2),
         }
     }
