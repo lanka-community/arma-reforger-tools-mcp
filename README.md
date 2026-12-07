@@ -48,6 +48,7 @@ claude plugin install reforger@reforger-local
 | Skill        | What it does                                                                                                                |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | `create-mod` | Starts a new mod from an empty folder: the `.gproj` file with a GUID from `guid_generate`, the first open in Workbench, and the download of two of Bohemia's sample mods with `reference_sync`, which Claude reads before the first script. |
+| `fix-after-update` | Checks a mod after a game update: reads the diff of the game file of each `modded class` with `script_diff`, and fixes the mod. |
 
 ## Development
 
