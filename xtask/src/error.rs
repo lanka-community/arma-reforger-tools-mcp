@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::process::ExitStatus;
 
 use crate::import_facts::TOOLS_APP;
-use crate::{call_tool, net_api, port_status, vdf, wikitext};
+use crate::{call_tool, net_api, port_status, vdf, wiki_export, wikitext};
 
 pub type Result<T> = core::result::Result<T, Error>;
 
@@ -75,17 +75,18 @@ pub enum Error {
     CallTool(call_tool::Error),
     NetApi(net_api::Error),
     PortStatus(port_status::Error),
+    WikiExport(wiki_export::Error),
     Wikitext {
         title: String,
         source: wikitext::Error,
     },
 
     Xml {
-        path: PathBuf,
+        file_name: String,
         source: quick_xml::Error,
     },
     XmlEntity {
-        path: PathBuf,
+        file_name: String,
         source: quick_xml::escape::EscapeError,
     },
     Json(serde_json::Error),
@@ -119,7 +120,7 @@ impl fmt::Display for Error {
             Self::NoWikiPages { path } => write!(
                 f,
                 "{} has no Arma Reforger page. Save it again from the wiki's Special:Export page \
-                 (run `cargo xtask import --export-list` for the steps).",
+                 with the developer skill `wiki-export`.",
                 path.display()
             ),
             Self::NoEnginePages { path } => write!(
@@ -173,12 +174,13 @@ impl fmt::Display for Error {
             Self::CallTool(err) => write!(f, "{err}"),
             Self::NetApi(err) => write!(f, "{err}"),
             Self::PortStatus(err) => write!(f, "{err}"),
+            Self::WikiExport(err) => write!(f, "{err}"),
             Self::Wikitext { title, source } => write!(f, "Page \"{title}\": {source}"),
-            Self::Xml { path, source } => {
-                write!(f, "{} is not valid XML: {source}", path.display())
+            Self::Xml { file_name, source } => {
+                write!(f, "{file_name} is not valid XML: {source}")
             }
-            Self::XmlEntity { path, source } => {
-                write!(f, "{} has a bad XML entity: {source}", path.display())
+            Self::XmlEntity { file_name, source } => {
+                write!(f, "{file_name} has a bad XML entity: {source}")
             }
             Self::Json(err) => write!(f, "{err}"),
         }
@@ -196,6 +198,7 @@ impl std::error::Error for Error {
             Self::CallTool(err) => Some(err),
             Self::NetApi(err) => Some(err),
             Self::PortStatus(err) => Some(err),
+            Self::WikiExport(err) => Some(err),
             Self::Wikitext { source, .. } => Some(source),
             Self::Xml { source, .. } => Some(source),
             Self::XmlEntity { source, .. } => Some(source),
@@ -225,6 +228,12 @@ impl From<call_tool::Error> for Error {
 impl From<net_api::Error> for Error {
     fn from(err: net_api::Error) -> Self {
         Self::NetApi(err)
+    }
+}
+
+impl From<wiki_export::Error> for Error {
+    fn from(err: wiki_export::Error) -> Self {
+        Self::WikiExport(err)
     }
 }
 
