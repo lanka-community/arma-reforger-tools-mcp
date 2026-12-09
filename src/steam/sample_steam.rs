@@ -1,6 +1,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::import_facts::TOOLS_APP;
+
 pub const LIBRARY_FOLDERS: &str = include_str!("samples/libraryfolders.vdf");
 pub const APP_MANIFEST: &str = include_str!("samples/appmanifest_1874880.acf");
 pub const TOOLS_MANIFEST: &str = include_str!("samples/appmanifest_1874910.acf");
@@ -28,7 +30,7 @@ pub fn write_sample_steam(steam: &Path, mods: &Path) -> PathBuf {
 
 pub fn write_tools_manifest(steam: &Path) {
     fs::write(
-        steam.join("steamapps/appmanifest_1874910.acf"),
+        steam.join(format!("steamapps/appmanifest_{TOOLS_APP}.acf")),
         TOOLS_MANIFEST,
     )
     .unwrap();

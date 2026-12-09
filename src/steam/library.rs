@@ -60,14 +60,8 @@ impl Libraries {
         })
     }
 
-    pub fn app_build(&self, app: u32) -> Result<u64> {
-        let manifest = self.manifest(app)?;
-        manifest
-            .state("buildid")
-            .and_then(|build| build.parse().ok())
-            .ok_or(Error::NoBuildId {
-                file: manifest.file,
-            })
+    pub fn app_build(&self, app: u32) -> Option<u64> {
+        self.manifest(app).ok()?.state("buildid")?.parse().ok()
     }
 
     fn manifest(&self, app: u32) -> Result<Manifest<'_>> {

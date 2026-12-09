@@ -77,7 +77,7 @@ The checks need `ast-grep`, `cargo-deny`, and `cargo-nextest`. Install them with
 
 `cargo xtask import` needs the Workbench docs of Arma Reforger Tools. [`src/wiki/README.md`](src/wiki/README.md) has the steps.
 
-At the start of each new session, the plugin runs `target/release/reforger check-docs`. When the installed Arma Reforger Tools has a different Steam build than the one of the last import, it shows one line: run `cargo xtask import`. It shows nothing when the builds are the same, or when Arma Reforger Tools is not installed.
+When a session starts, resumes, or is cleared, the plugin runs `target/release/reforger check-docs`. When the installed Arma Reforger Tools has a different Steam build than the one of the last import, it shows one line: run `cargo xtask import`. It shows nothing when the builds are the same, or when Arma Reforger Tools is not installed.
 
 Each Capability has its own folder in `src/`. The rules for Rust code are in [`docs/agents/rust.md`](docs/agents/rust.md), and the rules for Tools are in [`docs/agents/mcp.md`](docs/agents/mcp.md).
 
