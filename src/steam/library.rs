@@ -1,7 +1,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::vdf::{Block, parse};
+use super::vdf::{Block, app_build, parse};
+use super::vdf_walk::Walk;
 use super::{Error, Result};
 use crate::host_path::host_path;
 
@@ -61,7 +62,7 @@ impl Libraries {
     }
 
     pub fn app_build(&self, app: u32) -> Option<u64> {
-        self.manifest(app).ok()?.state("buildid")?.parse().ok()
+        app_build(&self.manifest(app).ok()?.top)
     }
 
     fn manifest(&self, app: u32) -> Result<Manifest<'_>> {
@@ -70,7 +71,7 @@ impl Libraries {
             .top
             .block("libraryfolders")
             .into_iter()
-            .flat_map(Block::blocks)
+            .flat_map(Walk::blocks)
             .find(|(_, library)| {
                 library
                     .block("apps")
