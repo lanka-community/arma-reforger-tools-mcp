@@ -52,7 +52,7 @@ The `no-comment` rule in `lint/ast-grep/` checks it in `cargo xtask ci`.
 ## Logs
 
 - The server writes logs to stderr at the INFO level (`src/main.rs`). rmcp logs the start, each notification, each cancel, and the stop. Claude Code saves the logs in `~/.cache/claude-cli-nodejs/<project>/mcp-logs-plugin-reforger-reforger/`.
-- To log from a Tool, add the `tracing` crate and use `tracing::info!` or `tracing::warn!`. Never print to stdout: it carries the MCP messages. The one exception is `reforger setup` (`src/setup/`): it is a terminal command for a person, not the MCP server, so it writes to stdout. A test in `tests/server.rs` fails when a log line goes to stdout.
+- To log from a Tool, add the `tracing` crate and use `tracing::info!` or `tracing::warn!`. Never print to stdout: it carries the MCP messages. Two commands are not the MCP server, so they write to stdout: `reforger setup` (`src/setup/`) is a terminal command for a person, and `reforger check-docs` (`src/check_docs.rs`) prints the JSON of the SessionStart hook. A test in `tests/server.rs` fails when a log line goes to stdout.
 
 ## Tests
 
