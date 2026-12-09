@@ -4,7 +4,7 @@ use std::process::ExitStatus;
 use crate::import_facts::TOOLS_APP;
 use crate::refresh_error::RefreshError;
 use crate::step::Task;
-use crate::{call_tool, net_api, port_status, vdf, wikitext};
+use crate::{call_tool, net_api, port_status, vdf, wiki_export, wikitext};
 
 pub type Result<T> = core::result::Result<T, Error>;
 
@@ -38,7 +38,7 @@ pub enum Error {
 
     #[error(
         "{} has no Arma Reforger page. Save it again from the wiki's Special:Export page \
-         (run `cargo xtask import --export-list` for the steps).",
+         with the developer skill `wiki-export`.",
         .path.display()
     )]
     NoWikiPages { path: PathBuf },
@@ -136,21 +136,24 @@ pub enum Error {
     #[error(transparent)]
     PortStatus(#[from] port_status::Error),
 
+    #[error(transparent)]
+    WikiExport(#[from] wiki_export::Error),
+
     #[error("Page \"{title}\": {source}")]
     Wikitext {
         title: String,
         source: wikitext::Error,
     },
 
-    #[error("{} is not valid XML: {source}", .path.display())]
+    #[error("{file_name} is not valid XML: {source}")]
     Xml {
-        path: PathBuf,
+        file_name: String,
         source: quick_xml::Error,
     },
 
-    #[error("{} has a bad XML entity: {source}", .path.display())]
+    #[error("{file_name} has a bad XML entity: {source}")]
     XmlEntity {
-        path: PathBuf,
+        file_name: String,
         source: quick_xml::escape::EscapeError,
     },
 

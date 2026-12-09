@@ -10,6 +10,7 @@ use crate::wikitext;
 use crate::{Error, Result};
 
 const DOCS_VAR: &str = "REFORGER_WORKBENCH_DOCS";
+pub const EXPORT_XML: &str = "src/wiki/source/export.xml";
 
 pub fn run() -> Result<()> {
     let repo = repo_root();
@@ -59,24 +60,6 @@ pub fn run() -> Result<()> {
     Ok(())
 }
 
-pub fn print_export_steps() -> Result<()> {
-    let export = export_path(&repo_root());
-    let titles = wiki_export::reforger_titles(&export)?;
-    println!(
-        "To renew {}:\n\
-         1. Open https://community.bistudio.com/wiki/Special:Export in a browser.\n\
-         2. Paste the {} titles below into the page list. To get new pages too, also add the \
-            category \"Arma Reforger\" with \"Add pages from category\".\n\
-         3. Turn on \"Include only the current revision\" and \"Save as file\", then click Export.\n\
-         4. Save the file as {}, then run `cargo xtask import`.\n",
-        export.display(),
-        titles.len(),
-        export.display()
-    );
-    println!("{}", titles.join("\n"));
-    Ok(())
-}
-
 fn add_class_lines(folder: &ApiFolder, lines: &mut String) -> Result<usize> {
     let classes = doxygen::read_classes(folder)?;
     println!("API classes from {}: {}", folder.public_name, classes.len());
@@ -93,7 +76,7 @@ pub fn repo_root() -> PathBuf {
 }
 
 pub fn export_path(repo: &Path) -> PathBuf {
-    repo.join("src/wiki/source/export.xml")
+    repo.join(EXPORT_XML)
 }
 
 pub fn docs_path() -> Result<PathBuf> {

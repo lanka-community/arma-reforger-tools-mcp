@@ -14,7 +14,7 @@ pub enum SubCmd {
     #[command(
         about = "Rebuild the Knowledge base from the Workbench docs (`REFORGER_WORKBENCH_DOCS`) and src/wiki/source/export.xml"
     )]
-    Import(ImportArgs),
+    Import,
     #[command(
         about = "Update the Knowledge base after a game update: compare the Tools build, check the age of export.xml, import, run the Knowledge base tests, build the release, and list the changed classes and pages. Stops at the first failure, and commits nothing"
     )]
@@ -36,15 +36,11 @@ pub enum SubCmd {
     )]
     #[command(subcommand)]
     PortStatus(PortStatusCmd),
-}
-
-#[derive(Args, Debug)]
-pub struct ImportArgs {
-    #[arg(
-        help = "Only print the steps and the page list to save a new export.xml from the wiki",
-        long
+    #[command(
+        about = "The steps of the wiki-export skill around the browser, which saves a new src/wiki/source/export.xml from the wiki"
     )]
-    pub export_list: bool,
+    #[command(subcommand)]
+    WikiExport(WikiExportCmd),
 }
 
 #[derive(Args, Debug)]
@@ -131,4 +127,16 @@ pub enum NewStatus {
     Ported,
     NotNeeded,
     NotYet,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum WikiExportCmd {
+    #[command(
+        about = "Write target/wiki-export/export.js: the browser script of .claude/skills/wiki-export, with the titles of the committed export.xml and the path to save the new one"
+    )]
+    Script,
+    #[command(
+        about = "Check that the new export.xml has every Arma Reforger page of the committed one. Exits with 1 and names the lost pages"
+    )]
+    Check,
 }
