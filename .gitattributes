@@ -1,3 +1,4 @@
 # cargo xtask import writes the Knowledge base (ADR-0005). check-size skips generated files.
 src/wiki/pages/** linguist-generated=true
 src/api-docs/classes.jsonl linguist-generated=true
+src/import-facts.json linguist-generated=true

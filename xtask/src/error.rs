@@ -2,13 +2,25 @@ use std::fmt;
 use std::path::PathBuf;
 use std::process::ExitStatus;
 
-use crate::{call_tool, net_api, port_status, wikitext};
+use crate::import_facts::TOOLS_APP;
+use crate::{call_tool, net_api, port_status, vdf, wikitext};
 
 pub type Result<T> = core::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub enum Error {
     DocsPathNotSet,
+
+    NoToolsManifest {
+        docs: PathBuf,
+    },
+    DamagedToolsManifest {
+        path: PathBuf,
+        damage: vdf::Damage,
+    },
+    NoToolsBuildId {
+        path: PathBuf,
+    },
 
     NoWikiPages {
         path: PathBuf,
@@ -86,6 +98,23 @@ impl fmt::Display for Error {
                 f,
                 "Set REFORGER_WORKBENCH_DOCS to the docs folder of Arma Reforger Tools, for example \
                  \"/mnt/d/Games/steamapps/common/Arma Reforger Tools/Workbench/docs\"."
+            ),
+            Self::NoToolsManifest { docs } => write!(
+                f,
+                "No folder above {} has steamapps/appmanifest_{TOOLS_APP}.acf, so the import \
+                 cannot save the build of Arma Reforger Tools. Set REFORGER_WORKBENCH_DOCS to the \
+                 docs folder of the Steam install of Arma Reforger Tools.",
+                docs.display()
+            ),
+            Self::DamagedToolsManifest { path, damage } => write!(
+                f,
+                "{} is damaged: {damage}. Let Steam verify the files of Arma Reforger Tools.",
+                path.display()
+            ),
+            Self::NoToolsBuildId { path } => write!(
+                f,
+                "{} has no number in \"buildid\". Let Steam verify the files of Arma Reforger Tools.",
+                path.display()
             ),
             Self::NoWikiPages { path } => write!(
                 f,
@@ -172,6 +201,9 @@ impl std::error::Error for Error {
             Self::XmlEntity { source, .. } => Some(source),
             Self::Json(err) => Some(err),
             Self::DocsPathNotSet
+            | Self::NoToolsManifest { .. }
+            | Self::DamagedToolsManifest { .. }
+            | Self::NoToolsBuildId { .. }
             | Self::NoWikiPages { .. }
             | Self::NoEnginePages { .. }
             | Self::SamePath { .. }

@@ -3,6 +3,7 @@ use tokio::process::Command;
 use super::Result;
 use super::error::NoStart;
 use crate::host_path::host_path;
+use crate::import_facts::TOOLS_APP;
 use crate::steam::{GAME_APP, Libraries, steam_from_registry};
 
 const ACTIVE_PROCESS_KEY: &str = r"HKCU\Software\Valve\Steam\ActiveProcess";
@@ -40,7 +41,7 @@ pub(super) struct Install {
 impl App {
     pub(super) fn id(self) -> u32 {
         match self {
-            Self::Tools => 1_874_910,
+            Self::Tools => TOOLS_APP,
             Self::Game => GAME_APP,
         }
     }
