@@ -13,7 +13,7 @@ use rmcp::{
 };
 
 use crate::mcp::answer_size;
-use crate::{api_docs, game_files, guid, reference_mods, wiki, workbench};
+use crate::{api_docs, game_files, guid, reference_mods, script_diff, wiki, workbench};
 
 const SERVER_GUIDE: &str =
     "Arma Reforger modding help. The script API, the wiki, and the game's own \
@@ -50,10 +50,17 @@ the .gproj file itself, adds the mod to the list, and opens it.
 `mod`, before the user packs or publishes the mod. When the user wants to clean up a mod or \
 get it ready to pack or publish, call it directly. It finds the mod itself and works when \
 Workbench is closed, so do not look for files or call `workbench_status` first.
+- `workbench_close`: close Workbench, also when the user asks to save the work first. It closes \
+Workbench like its X button, and Workbench asks the user about unsaved work. Do not call \
+`workbench_status` first.
 - `reference_sync`: get, update, or clean up the Reference mods: the Workshop mods that the \
 user's mod repos list for study. It downloads the missing ones and deletes the dropped ones. It \
 finds and reads the lists itself, and they are not in the project folder, so call it directly, \
 with no input, and do not look for the lists first.
+- `script_sync`: download or update the local copy of the game scripts of every game version. \
+`script_diff`: what Bohemia changed in the game scripts between two versions, `from` and `to`. \
+With `file`, a script path or a class name, the diff of one script. With `file` and no `from`, the versions in which it changed. Call `script_diff` \
+directly: when it needs `script_sync` first, its answer says so.
 - `guid_generate`: make a new GUID for the .gproj file of a new mod. It takes no input. Do not \
 make up a GUID or write a script for one.
 
@@ -108,6 +115,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
             + game_files::tools()
             + workbench::tools()
             + reference_mods::tools()
+            + script_diff::tools()
             + guid::tools(),
     );
     server.serve(stdio()).await?.waiting().await?;

@@ -10,10 +10,10 @@ use serde_json::Map;
 
 use super::bridge::{Bridge, Setup};
 use super::cleanup::cleanup;
+use super::close::{Outcome, close};
 use super::install::HANDLER_FOLDER;
 use super::launch::{Launched, Wanted, launch};
 use super::mod_lookup::find_mod;
-#[cfg(test)]
 use super::settings::Settings;
 use super::{Error, Result};
 use crate::mcp::{Answer, answer};
@@ -104,7 +104,20 @@ fn router_with<S: Send + Sync + 'static>(bridge: Bridge) -> ToolRouter<S> {
     )
     .with_title("Delete the Handler script from a mod")
     .annotate(labels());
+    let workbench_close = Tool::new(
+        "workbench_close",
+        "Close Arma Reforger Workbench, the editor for mods, the normal way, like the X button \
+         of its window, and wait until it ends (up to 30 seconds). It saves nothing itself: \
+         when an editor in Workbench has unsaved work, Workbench asks the user whether to \
+         save it, and the answer says that Workbench waits for the user. It never stops \
+         Workbench by force, so no work is lost without a question. When Workbench does not \
+         run, it closes nothing and says so.",
+        no_inputs(),
+    )
+    .with_title("Close Workbench")
+    .annotate(labels());
     let launch_bridge = Arc::clone(&bridge);
+    let close_bridge = Arc::clone(&bridge);
     let cleanup_bridge = Arc::clone(&bridge);
     ToolRouter::new()
         .with_route((workbench_status, move || {
@@ -131,6 +144,10 @@ fn router_with<S: Send + Sync + 'static>(bridge: Bridge) -> ToolRouter<S> {
                 async move { answer(cleanup_answer(&bridge, &input.wanted)) }
             },
         ))
+        .with_route((workbench_close, move || {
+            let bridge = Arc::clone(&close_bridge);
+            async move { answer(close_answer(bridge.settings()).await) }
+        }))
 }
 
 fn labels() -> ToolAnnotations {
@@ -243,6 +260,39 @@ fn cleanup_answer(bridge: &Bridge, wanted: &str) -> Answer {
              mod is ready to pack or publish."
         ))
     }
+}
+
+async fn close_answer(settings: &Settings) -> Result<String> {
+    let secs = settings.close_timeout.as_secs();
+    Ok(match close(settings).await? {
+        Outcome::NotRunning => {
+            "Workbench is not running, so workbench_close closed nothing.".to_owned()
+        }
+        Outcome::Ended => "Workbench is closed. workbench_close asked it to close the normal \
+                           way, like the X button of its window, and Workbench ended. To start \
+                           it again, call workbench_launch."
+            .to_owned(),
+        Outcome::Waiting { questions } => {
+            let waits = if questions.is_empty() {
+                "Workbench waits for the user, or it is still busy: it shows no question now."
+                    .to_owned()
+            } else {
+                format!(
+                    "Workbench waits for the user: it asks \"Do you want to save changes?\" in \
+                     these windows: {}.",
+                    questions.join("; ")
+                )
+            };
+            format!(
+                "workbench_close asked Workbench to close the normal way, like the X button of \
+                 its window, but Workbench still runs after {secs} seconds. {waits} Ask the user \
+                 to answer in Workbench: Yes saves the work, No drops it, and Cancel keeps \
+                 Workbench open. workbench_close never stops Workbench by force. To see if \
+                 Workbench closed, call workbench_close again: it does not ask a second time \
+                 while a question is open."
+            )
+        }
+    })
 }
 
 fn steam_started(steam: bool) -> &'static str {

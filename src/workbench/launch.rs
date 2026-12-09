@@ -126,6 +126,7 @@ pub(super) struct FakeWindows {
 
     pub(super) steam_starts: std::sync::Mutex<Vec<String>>,
 
+    pub(super) workbench_close: super::close::FakeClose,
     pub(super) workbench_open: bool,
 }
 
