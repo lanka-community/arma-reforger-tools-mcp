@@ -264,6 +264,30 @@ async fn gives_every_tool_an_input_schema_of_type_object() {
 }
 
 #[tokio::test]
+async fn runs_check_docs_of_the_release_build_at_session_start() {
+    let hooks: Value = serde_json::from_str(include_str!("../hooks/hooks.json")).unwrap();
+    let session_start = &hooks["hooks"]["SessionStart"][0];
+
+    let output = Command::new(env!("CARGO_BIN_EXE_reforger"))
+        .arg("check-docs")
+        .output()
+        .await
+        .unwrap();
+
+    assert_eq!(session_start["matcher"], json!("startup"));
+    assert_eq!(
+        session_start["hooks"][0]["command"],
+        json!("\"${CLAUDE_PLUGIN_ROOT}/target/release/reforger\" check-docs")
+    );
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "",
+        "check-docs started the MCP server, which logs to stderr"
+    );
+}
+
+#[tokio::test]
 async fn writes_logs_to_stderr_and_only_mcp_messages_to_stdout() {
     let mut server = Command::new(env!("CARGO_BIN_EXE_reforger"))
         .stdin(Stdio::piped())

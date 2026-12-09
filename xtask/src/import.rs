@@ -2,7 +2,9 @@ use std::env;
 use std::path::{Path, PathBuf};
 
 use crate::doxygen::{self, ApiFolder};
+use crate::import_facts::ImportFacts;
 use crate::knowledge::{self, PageFile};
+use crate::tools_build::installed_tools_buildid;
 use crate::wiki_export;
 use crate::wikitext;
 use crate::{Error, Result};
@@ -14,6 +16,9 @@ pub fn run() -> Result<()> {
     let docs = env::var_os(DOCS_VAR)
         .map(PathBuf::from)
         .ok_or(Error::DocsPathNotSet)?;
+    let facts = ImportFacts {
+        tools_buildid: installed_tools_buildid(&docs)?,
+    };
     let enfusion = ApiFolder::enfusion(&docs);
     let arma = ApiFolder::arma(&docs);
 
@@ -42,6 +47,16 @@ pub fn run() -> Result<()> {
     println!(
         "{}: {}.",
         classes_path.display(),
+        if written { "written" } else { "unchanged" }
+    );
+
+    let facts_path = repo.join("src/import-facts.json");
+    let written =
+        knowledge::write_if_changed(&facts_path, &(serde_json::to_string_pretty(&facts)? + "\n"))?;
+    println!(
+        "{}: Arma Reforger Tools build {}, {}.",
+        facts_path.display(),
+        facts.tools_buildid,
         if written { "written" } else { "unchanged" }
     );
     Ok(())

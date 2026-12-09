@@ -1,9 +1,11 @@
 #[path = "api-docs/mod.rs"]
 mod api_docs;
+mod check_docs;
 #[path = "game-files/mod.rs"]
 mod game_files;
 mod guid;
 mod host_path;
+mod import_facts;
 mod mcp;
 mod mod_folder;
 #[path = "reference-mods/mod.rs"]
@@ -22,6 +24,15 @@ use std::io::Write as _;
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if std::env::args().nth(1).as_deref() == Some("check-docs") {
+        let saved = check_docs::saved_facts()?;
+        check_docs::run(
+            &saved,
+            &steam::SteamSearch::Registry,
+            &mut std::io::stdout(),
+        )?;
+        return Ok(());
+    }
     if std::env::args().nth(1).as_deref() == Some("setup") {
         if let Err(err) = setup::run_from_env(&mut std::io::stdin().lock(), &mut std::io::stdout())
         {

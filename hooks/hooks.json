@@ -1,0 +1,16 @@
+{
+  "description": "At the start of a session, tell the user when the installed Arma Reforger Tools has another build than the API docs",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/target/release/reforger\" check-docs"
+          }
+        ]
+      }
+    ]
+  }
+}

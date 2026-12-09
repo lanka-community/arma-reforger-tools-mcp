@@ -67,6 +67,11 @@ pub fn find_game(search: &SteamSearch) -> Option<PathBuf> {
     game(&steam, &mut checked)
 }
 
+pub fn find_app_build(search: &SteamSearch, app: u32) -> Option<u64> {
+    let steam = steam_folder(search, &mut Vec::new())?;
+    Libraries::read(&steam).ok()?.app_build(app).ok()
+}
+
 pub fn steam_from_registry() -> Option<String> {
     let output = Command::new("reg.exe")
         .args(["query", STEAM_KEY, "/v", "SteamPath"])

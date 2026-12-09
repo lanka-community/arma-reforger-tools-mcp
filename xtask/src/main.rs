@@ -4,10 +4,15 @@ mod cmd;
 mod doxygen;
 mod error;
 mod import;
+#[path = "../../src/import_facts.rs"]
+mod import_facts;
 mod knowledge;
 mod net_api;
 mod port_status;
 mod tool_choice;
+mod tools_build;
+#[path = "../../src/steam/vdf.rs"]
+mod vdf;
 mod wiki_export;
 mod wikitext;
 #[path = "../../src/workbench/wire.rs"]

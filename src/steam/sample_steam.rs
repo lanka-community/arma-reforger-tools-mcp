@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 pub const LIBRARY_FOLDERS: &str = include_str!("samples/libraryfolders.vdf");
 pub const APP_MANIFEST: &str = include_str!("samples/appmanifest_1874880.acf");
+pub const TOOLS_MANIFEST: &str = include_str!("samples/appmanifest_1874910.acf");
 pub const LOCAL_CONFIG: &str = include_str!("samples/localconfig.vdf");
 
 pub fn write_sample_steam(steam: &Path, mods: &Path) -> PathBuf {
@@ -23,6 +24,14 @@ pub fn write_sample_steam(steam: &Path, mods: &Path) -> PathBuf {
         &LOCAL_CONFIG.replace(r"D:\\DownloadedMods", &escaped(mods)),
     );
     game
+}
+
+pub fn write_tools_manifest(steam: &Path) {
+    fs::write(
+        steam.join("steamapps/appmanifest_1874910.acf"),
+        TOOLS_MANIFEST,
+    )
+    .unwrap();
 }
 
 pub fn write_local_config(steam: &Path, text: &str) {

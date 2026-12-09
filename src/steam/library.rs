@@ -40,6 +40,37 @@ impl Libraries {
     }
 
     pub fn app_folder(&self, app: u32) -> Result<AppFolder> {
+        let manifest = self.manifest(app)?;
+        let folder =
+            manifest
+                .state("installdir")
+                .map(str::to_owned)
+                .ok_or(Error::NoInstallDir {
+                    file: manifest.file,
+                })?;
+        let here = host_path(manifest.root)
+            .join("steamapps/common")
+            .join(&folder);
+        if !here.is_dir() {
+            return Err(Error::NoAppFolder { folder: here });
+        }
+        Ok(AppFolder {
+            windows: format!(r"{}\steamapps\common\{folder}", manifest.root),
+            here,
+        })
+    }
+
+    pub fn app_build(&self, app: u32) -> Result<u64> {
+        let manifest = self.manifest(app)?;
+        manifest
+            .state("buildid")
+            .and_then(|build| build.parse().ok())
+            .ok_or(Error::NoBuildId {
+                file: manifest.file,
+            })
+    }
+
+    fn manifest(&self, app: u32) -> Result<Manifest<'_>> {
         let id = app.to_string();
         let root = self
             .top
@@ -56,19 +87,20 @@ impl Libraries {
                 file: self.file.clone(),
                 app,
             })?;
-        let manifest = host_path(root).join(format!("steamapps/appmanifest_{app}.acf"));
-        let folder = read_vdf(&manifest)?
-            .block("AppState")
-            .and_then(|state| state.text("installdir"))
-            .map(str::to_owned)
-            .ok_or(Error::NoInstallDir { file: manifest })?;
-        let here = host_path(root).join("steamapps/common").join(&folder);
-        if !here.is_dir() {
-            return Err(Error::NoAppFolder { folder: here });
-        }
-        Ok(AppFolder {
-            windows: format!(r"{root}\steamapps\common\{folder}"),
-            here,
-        })
+        let file = host_path(root).join(format!("steamapps/appmanifest_{app}.acf"));
+        let top = read_vdf(&file)?;
+        Ok(Manifest { root, file, top })
+    }
+}
+
+struct Manifest<'a> {
+    root: &'a str,
+    file: PathBuf,
+    top: Block,
+}
+
+impl Manifest<'_> {
+    fn state(&self, key: &str) -> Option<&str> {
+        self.top.block("AppState")?.text(key)
     }
 }

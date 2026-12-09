@@ -3,7 +3,7 @@ use std::fmt;
 const MAX_DEPTH: usize = 64;
 
 #[derive(Debug, Default, PartialEq)]
-pub struct Block(Vec<(String, Node)>);
+pub struct Block(pub(super) Vec<(String, Node)>);
 
 #[derive(Debug, PartialEq)]
 pub enum Node {
@@ -110,17 +110,6 @@ impl Block {
             Node::Text(text) => Some(text),
             Node::Block(_) => None,
         }
-    }
-
-    pub fn block_at(&self, keys: &[&str]) -> Option<&Block> {
-        keys.iter().try_fold(self, |block, key| block.block(key))
-    }
-
-    pub fn blocks(&self) -> impl Iterator<Item = (&str, &Block)> {
-        self.0.iter().filter_map(|(name, node)| match node {
-            Node::Block(block) => Some((name.as_str(), block)),
-            Node::Text(_) => None,
-        })
     }
 }
 
@@ -246,7 +235,9 @@ mod tests {
         let top = parse(part_of_steam_2026_localconfig_with_a_comment).unwrap();
 
         let app = top
-            .block_at(&["userlocalconfigstore", "Apps", "1874880"])
+            .block("userlocalconfigstore")
+            .and_then(|store| store.block("Apps"))
+            .and_then(|apps| apps.block("1874880"))
             .unwrap();
         assert_eq!(
             app.text("launchoptions"),
