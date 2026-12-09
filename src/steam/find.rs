@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use super::library::{Libraries, read_vdf};
+use super::vdf_walk::Walk;
 use crate::host_path::host_path;
 
 pub const GAME_APP: u32 = 1_874_880;
@@ -65,6 +66,11 @@ pub fn find_game(search: &SteamSearch) -> Option<PathBuf> {
     let mut checked = Vec::new();
     let steam = steam_folder(search, &mut checked)?;
     game(&steam, &mut checked)
+}
+
+pub fn find_app_build(search: &SteamSearch, app: u32) -> Option<u64> {
+    let steam = steam_folder(search, &mut Vec::new())?;
+    Libraries::read(&steam).ok()?.app_build(app)
 }
 
 pub fn steam_from_registry() -> Option<String> {

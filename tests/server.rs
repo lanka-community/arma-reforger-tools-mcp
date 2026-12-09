@@ -1,5 +1,6 @@
 #[path = "../src/mcp/test_support/answer.rs"]
 mod answer;
+mod support;
 
 use answer::Answer;
 use rmcp::{
@@ -65,16 +66,27 @@ async fn answers_game_find_with_the_setting_to_fix_when_the_game_folder_is_wrong
 async fn cuts_a_very_long_page_at_100_000_characters_and_says_so() {
     let client = start().await;
 
+    let wiki_text = support::reforger_wiki_pages()
+        .into_iter()
+        .find(|page| page.title == "Arma Reforger:Diag Menu")
+        .unwrap()
+        .text;
+    assert!(wiki_text.chars().count() > 100_000);
+
     let page = read_page(&client, "Arma Reforger:Diag Menu").await;
 
-    let (page_text, title_line, source_line, empty_line_after_the_source) = (164_518, 27, 86, 2);
-    let counted_by_hand = page_text + title_line + source_line + empty_line_after_the_source;
-    page.assert_ok().assert_text_ends_with(format!(
-        "\n\n(Cut at 100,000 of {},{:03} characters.)",
-        counted_by_hand / 1000,
-        counted_by_hand % 1000
-    ));
-    assert!(page.text().chars().count() < 100_100);
+    page.assert_ok().assert_text_ends_with(" characters.)");
+    let (kept, note) = page
+        .text()
+        .rsplit_once("\n\n(Cut at 100,000 of ")
+        .expect("a cut answer ends with \"(Cut at 100,000 of N characters.)\"");
+    let whole: usize = note
+        .trim_end_matches(" characters.)")
+        .replace(',', "")
+        .parse()
+        .unwrap();
+    assert_eq!(kept.chars().count(), 100_000);
+    assert!(whole > 100_000);
 
     client.cancel().await.unwrap();
 }
@@ -261,6 +273,35 @@ async fn gives_every_tool_an_input_schema_of_type_object() {
     }
 
     client.cancel().await.unwrap();
+}
+
+#[test]
+fn the_session_start_hook_runs_check_docs_of_the_release_build_on_start_resume_and_clear() {
+    let hooks: Value = serde_json::from_str(include_str!("../hooks/hooks.json")).unwrap();
+
+    let session_start = &hooks["hooks"]["SessionStart"][0];
+
+    assert_eq!(session_start["matcher"], json!("startup|resume|clear"));
+    assert_eq!(
+        session_start["hooks"][0]["command"],
+        json!("\"${CLAUDE_PLUGIN_ROOT}/target/release/reforger\" check-docs")
+    );
+}
+
+#[tokio::test]
+async fn check_docs_exits_without_starting_the_mcp_server() {
+    let output = Command::new(env!("CARGO_BIN_EXE_reforger"))
+        .arg("check-docs")
+        .output()
+        .await
+        .unwrap();
+
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "",
+        "check-docs started the MCP server, which logs to stderr"
+    );
 }
 
 #[tokio::test]

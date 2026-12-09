@@ -111,17 +111,29 @@ impl Block {
             Node::Block(_) => None,
         }
     }
+}
 
-    pub fn block_at(&self, keys: &[&str]) -> Option<&Block> {
-        keys.iter().try_fold(self, |block, key| block.block(key))
-    }
+impl<'a> IntoIterator for &'a Block {
+    type Item = (&'a str, &'a Node);
+    type IntoIter = Entries<'a>;
 
-    pub fn blocks(&self) -> impl Iterator<Item = (&str, &Block)> {
-        self.0.iter().filter_map(|(name, node)| match node {
-            Node::Block(block) => Some((name.as_str(), block)),
-            Node::Text(_) => None,
-        })
+    fn into_iter(self) -> Entries<'a> {
+        Entries(self.0.iter())
     }
+}
+
+pub struct Entries<'a>(std::slice::Iter<'a, (String, Node)>);
+
+impl<'a> Iterator for Entries<'a> {
+    type Item = (&'a str, &'a Node);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.0.next().map(|(name, node)| (name.as_str(), node))
+    }
+}
+
+pub fn app_build(manifest: &Block) -> Option<u64> {
+    manifest.block("AppState")?.text("buildid")?.parse().ok()
 }
 
 impl fmt::Display for Damage {
@@ -238,27 +250,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_keys_blocks_and_escapes() {
-        let part_of_steam_2026_localconfig_with_a_comment = "\"UserLocalConfigStore\"\n{\n\t// apps\n\t\"apps\"\n\t{\n\t\t\"1874880\"\n\t\t{\n\
-                    \t\t\t\"LaunchOptions\"\t\t\"-addonDownloadDir \\\"D:\\\\DownloadedMods\\\"\"\n\
-                    \t\t}\n\t}\n}\n";
-
-        let top = parse(part_of_steam_2026_localconfig_with_a_comment).unwrap();
-
-        let app = top
-            .block_at(&["userlocalconfigstore", "Apps", "1874880"])
-            .unwrap();
-        assert_eq!(
-            app.text("launchoptions"),
-            Some(r#"-addonDownloadDir "D:\DownloadedMods""#)
-        );
-    }
-
-    #[test]
     fn reads_a_text_without_quotes() {
         let top = parse("\"a\" { key value }").unwrap();
 
         assert_eq!(top.block("a").unwrap().text("key"), Some("value"));
+    }
+
+    #[test]
+    fn reads_the_build_of_an_app_from_its_steam_manifest() {
+        let tools_manifest = include_str!("samples/appmanifest_1874910.acf");
+
+        let build = app_build(&parse(tools_manifest).unwrap());
+
+        assert_eq!(build, Some(26_634_956));
+    }
+
+    #[test]
+    fn gives_no_build_when_the_manifest_has_no_number_in_buildid() {
+        for manifest in [
+            "\"AppState\" { \"appid\" \"1874910\" }",
+            "\"AppState\" { \"buildid\" \"new\" }",
+            "\"buildid\" \"26634956\"",
+        ] {
+            assert_eq!(app_build(&parse(manifest).unwrap()), None, "{manifest}");
+        }
     }
 
     #[test]

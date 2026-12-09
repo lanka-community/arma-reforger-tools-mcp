@@ -40,9 +40,9 @@ The pages come from two sources:
 
 Do not edit the files in `pages/` by hand. Rebuild them:
 
-1. Set `REFORGER_WORKBENCH_DOCS` to the docs folder of Arma Reforger Tools, for example `/mnt/d/Games/steamapps/common/Arma Reforger Tools/Workbench/docs`.
+1. Set `REFORGER_WORKBENCH_DOCS` to the docs folder of the Steam install of Arma Reforger Tools, for example `/mnt/d/Games/steamapps/common/Arma Reforger Tools/Workbench/docs`.
 2. Renew `source/export.xml` with the developer skill `wiki-export` (`.claude/skills/wiki-export/`). The wiki answers 403 to scripts, so the skill saves the export in a browser.
-3. Run `cargo xtask import`. It rewrites `pages/` and `../api-docs/classes.jsonl`, and changes only the files whose text changed. A second run changes no file.
-4. Run `cargo nextest run`. `tests/knowledge_base.rs` holds the page and class counts: change them when the game added or removed pages.
+3. Run `cargo xtask import`. It rewrites `pages/` and `../api-docs/classes.jsonl`, and changes only the files whose text changed. A second run changes no file. It also saves the Steam build of Arma Reforger Tools (`buildid` in `steamapps/appmanifest_1874910.acf` of the same Steam library) in `../import-facts.json`. `reforger check-docs` compares this build with the installed one at the start of each session. The same file gets the counts that the import read: wiki pages, engine pages, Enfusion classes, and Arma classes.
+4. Run `cargo nextest run --run-ignored all`. `tests/knowledge_base.rs` reads the sources with a parser of its own: the wiki pages in `source/export.xml`, and the engine pages and class files in the Workbench docs. It checks that `pages/`, `classes.jsonl`, and the counts in `../import-facts.json` have each of them, so a new import needs no change to the tests. The tests that read the Workbench docs are ignored in a plain run, because only a computer with Arma Reforger Tools has the docs. They need `REFORGER_WORKBENCH_DOCS`.
 
 The converter is in `xtask/src/wikitext/`. A template that it does not know stops the import with the template name, so add the new template to `render` in `templates.rs`.

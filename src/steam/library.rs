@@ -1,7 +1,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::vdf::{Block, parse};
+use super::vdf::{Block, app_build, parse};
+use super::vdf_walk::Walk;
 use super::{Error, Result};
 use crate::host_path::host_path;
 
@@ -40,12 +41,37 @@ impl Libraries {
     }
 
     pub fn app_folder(&self, app: u32) -> Result<AppFolder> {
+        let manifest = self.manifest(app)?;
+        let folder =
+            manifest
+                .state("installdir")
+                .map(str::to_owned)
+                .ok_or(Error::NoInstallDir {
+                    file: manifest.file,
+                })?;
+        let here = host_path(manifest.root)
+            .join("steamapps/common")
+            .join(&folder);
+        if !here.is_dir() {
+            return Err(Error::NoAppFolder { folder: here });
+        }
+        Ok(AppFolder {
+            windows: format!(r"{}\steamapps\common\{folder}", manifest.root),
+            here,
+        })
+    }
+
+    pub fn app_build(&self, app: u32) -> Option<u64> {
+        app_build(&self.manifest(app).ok()?.top)
+    }
+
+    fn manifest(&self, app: u32) -> Result<Manifest<'_>> {
         let id = app.to_string();
         let root = self
             .top
             .block("libraryfolders")
             .into_iter()
-            .flat_map(Block::blocks)
+            .flat_map(Walk::blocks)
             .find(|(_, library)| {
                 library
                     .block("apps")
@@ -56,19 +82,20 @@ impl Libraries {
                 file: self.file.clone(),
                 app,
             })?;
-        let manifest = host_path(root).join(format!("steamapps/appmanifest_{app}.acf"));
-        let folder = read_vdf(&manifest)?
-            .block("AppState")
-            .and_then(|state| state.text("installdir"))
-            .map(str::to_owned)
-            .ok_or(Error::NoInstallDir { file: manifest })?;
-        let here = host_path(root).join("steamapps/common").join(&folder);
-        if !here.is_dir() {
-            return Err(Error::NoAppFolder { folder: here });
-        }
-        Ok(AppFolder {
-            windows: format!(r"{root}\steamapps\common\{folder}"),
-            here,
-        })
+        let file = host_path(root).join(format!("steamapps/appmanifest_{app}.acf"));
+        let top = read_vdf(&file)?;
+        Ok(Manifest { root, file, top })
+    }
+}
+
+struct Manifest<'a> {
+    root: &'a str,
+    file: PathBuf,
+    top: Block,
+}
+
+impl Manifest<'_> {
+    fn state(&self, key: &str) -> Option<&str> {
+        self.top.block("AppState")?.text(key)
     }
 }
