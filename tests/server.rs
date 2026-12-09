@@ -1,5 +1,6 @@
 #[path = "../src/mcp/test_support/answer.rs"]
 mod answer;
+mod support;
 
 use answer::Answer;
 use rmcp::{
@@ -65,28 +66,27 @@ async fn answers_game_find_with_the_setting_to_fix_when_the_game_folder_is_wrong
 async fn cuts_a_very_long_page_at_100_000_characters_and_says_so() {
     let client = start().await;
 
+    let wiki_text = support::reforger_wiki_pages()
+        .into_iter()
+        .find(|page| page.title == "Arma Reforger:Diag Menu")
+        .unwrap()
+        .text;
+    assert!(wiki_text.chars().count() > 100_000);
+
     let page = read_page(&client, "Arma Reforger:Diag Menu").await;
 
-    let file = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("src/wiki/pages/arma_reforger/diag_menu.md"),
-    )
-    .unwrap();
-    let (header, page_text) = file.split_once("\n---\n\n").unwrap();
-    let url = header
-        .lines()
-        .find_map(|line| line.strip_prefix("url: "))
+    page.assert_ok().assert_text_ends_with(" characters.)");
+    let (kept, note) = page
+        .text()
+        .rsplit_once("\n\n(Cut at 100,000 of ")
+        .expect("a cut answer ends with \"(Cut at 100,000 of N characters.)\"");
+    let whole: usize = note
+        .trim_end_matches(" characters.)")
+        .replace(',', "")
+        .parse()
         .unwrap();
-    let whole_answer =
-        format!("## Arma Reforger:Diag Menu\nSource: BI Community Wiki, {url}\n\n{page_text}")
-            .chars()
-            .count();
-    page.assert_ok().assert_text_ends_with(format!(
-        "\n\n(Cut at 100,000 of {},{:03} characters.)",
-        whole_answer / 1000,
-        whole_answer % 1000
-    ));
-    assert!(page.text().chars().count() < 100_100);
+    assert_eq!(kept.chars().count(), 100_000);
+    assert!(whole > 100_000);
 
     client.cancel().await.unwrap();
 }
