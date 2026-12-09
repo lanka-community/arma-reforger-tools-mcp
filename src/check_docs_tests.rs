@@ -71,7 +71,13 @@ fn names_the_saved_facts_and_the_fix_when_they_are_not_valid_json() {
 fn run_with_saved_build(tools_buildid: u64, steam: &Path) -> String {
     let mut out = Vec::new();
     run(
-        &ImportFacts { tools_buildid },
+        &ImportFacts {
+            tools_buildid,
+            wiki_pages: 0,
+            engine_pages: 0,
+            enfusion_classes: 0,
+            arma_classes: 0,
+        },
         &SteamSearch::Folder(steam.display().to_string()),
         &mut out,
     )

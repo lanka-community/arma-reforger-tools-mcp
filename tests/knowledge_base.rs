@@ -3,6 +3,16 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
+#[path = "../src/import_facts.rs"]
+#[expect(dead_code, reason = "these tests read only the counts of ImportFacts")]
+mod import_facts;
+mod support;
+
+use import_facts::ImportFacts;
+
+const WIKI_PAGES_WITH_ONLY_A_TODO_PLACEHOLDER: [&str; 1] =
+    ["Arma Reforger:Resource Manager: Material Editor"];
+
 #[test]
 fn server_config_keeps_code_names_and_real_headings() {
     let page = read("src/wiki/pages/arma_reforger/server_config.md");
@@ -13,33 +23,69 @@ fn server_config_keeps_code_names_and_real_headings() {
 }
 
 #[test]
-fn has_every_wiki_page_and_engine_page_with_a_title_and_a_url() {
-    let (
-        pages_in_export_xml_without_the_empty_material_editor,
-        pages_in_the_pages_html_list_of_the_workbench_docs,
-    ) = (253, 24);
-
-    let files = markdown_files(&root().join("src/wiki/pages"));
-
-    let headers: Vec<(String, String)> = files.iter().map(|file| header(file)).collect();
-    let wiki = headers
-        .iter()
-        .filter(|(_, url)| url.starts_with("https://community.bistudio.com/wiki/"))
-        .count();
-    let engine = headers
-        .iter()
-        .filter(|(_, url)| {
-            url.starts_with("https://community.bistudio.com/wikidata/external-data/arma-reforger/EnfusionScriptAPIPublic/Page_")
-        })
-        .count();
+fn has_a_page_file_for_every_wiki_page_of_the_export_that_has_text() {
+    let (placeholders, pages): (Vec<_>, Vec<_>) = support::reforger_wiki_pages()
+        .into_iter()
+        .partition(|page| WIKI_PAGES_WITH_ONLY_A_TODO_PLACEHOLDER.contains(&page.title.as_str()));
     assert_eq!(
-        (wiki, engine),
-        (
-            pages_in_export_xml_without_the_empty_material_editor,
-            pages_in_the_pages_html_list_of_the_workbench_docs
-        )
+        placeholders.len(),
+        WIKI_PAGES_WITH_ONLY_A_TODO_PLACEHOLDER.len()
     );
-    assert!(headers.iter().all(|(title, _)| !title.is_empty()));
+    for page in &placeholders {
+        assert!(
+            page.text.starts_with("{{Wiki|TODO|placeholder}}"),
+            "{} has text now: take it out of WIKI_PAGES_WITH_ONLY_A_TODO_PLACEHOLDER",
+            page.title
+        );
+    }
+    let mut expected: Vec<String> = pages.into_iter().map(|page| page.title).collect();
+
+    let mut titles: Vec<String> = page_headers()
+        .into_iter()
+        .filter(|(_, url)| url.starts_with("https://community.bistudio.com/wiki/"))
+        .map(|(title, _)| title)
+        .collect();
+
+    expected.sort_unstable();
+    titles.sort_unstable();
+    assert_eq!(titles, expected);
+    assert_eq!(import_facts().wiki_pages, expected.len());
+}
+
+#[test]
+#[ignore = "needs the installed Arma Reforger Tools: set REFORGER_WORKBENCH_DOCS, then run `cargo nextest run --run-ignored only`"]
+fn has_a_page_file_for_every_engine_page_of_the_installed_workbench_docs() {
+    let pages_html =
+        fs::read_to_string(workbench_docs().join("EnfusionScriptAPI/html/pages.html")).unwrap();
+    let mut expected: Vec<String> = pages_html
+        .split("<td class=\"entry\">")
+        .skip(1)
+        .filter_map(|cell| {
+            cell.split_once("</td>")?
+                .0
+                .split_once("href=\"")?
+                .1
+                .split_once('"')
+        })
+        .map(|(file, _)| file)
+        .filter(|file| file.starts_with("Page_"))
+        .map(str::to_owned)
+        .collect();
+
+    let mut files: Vec<String> = page_headers()
+        .into_iter()
+        .filter_map(|(_, url)| {
+            url.strip_prefix(
+                "https://community.bistudio.com/wikidata/external-data/arma-reforger/EnfusionScriptAPIPublic/",
+            )
+            .map(str::to_owned)
+        })
+        .collect();
+
+    expected.sort_unstable();
+    files.sort_unstable();
+    assert_eq!(files, expected, "{}", rerun_import_hint());
+    assert_eq!(import_facts().engine_pages, expected.len());
 }
 
 #[test]
@@ -86,29 +132,8 @@ fn no_page_has_the_text_of_a_wiki_comment() {
 }
 
 #[test]
-fn has_every_api_class_of_both_folders_without_params_or_empty_fields() {
-    let (class_pages_in_the_enfusion_docs_folder, class_pages_in_the_arma_docs_folder) =
-        (963, 8160);
-
-    let classes: Vec<Value> = read("src/api-docs/classes.jsonl")
-        .lines()
-        .map(|line| serde_json::from_str(line).unwrap())
-        .collect();
-
-    let count = |source: &str| {
-        classes
-            .iter()
-            .filter(|class| class["source"] == source)
-            .count()
-    };
-    assert_eq!(
-        (count("enfusion"), count("arma")),
-        (
-            class_pages_in_the_enfusion_docs_folder,
-            class_pages_in_the_arma_docs_folder
-        )
-    );
-    for class in &classes {
+fn has_no_api_class_with_params_or_empty_fields() {
+    for class in api_classes() {
         let url = class["docsUrl"].as_str().unwrap();
         assert!(
             Path::new(url)
@@ -116,7 +141,44 @@ fn has_every_api_class_of_both_folders_without_params_or_empty_fields() {
                 .is_some_and(|ext| ext.eq_ignore_ascii_case("html")),
             "{url}"
         );
-        assert_no_params_or_empty_fields(class);
+        assert_no_params_or_empty_fields(&class);
+    }
+}
+
+#[test]
+#[ignore = "needs the installed Arma Reforger Tools: set REFORGER_WORKBENCH_DOCS, then run `cargo nextest run --run-ignored only`"]
+fn has_a_class_line_for_every_class_file_of_the_installed_workbench_docs() {
+    let facts = import_facts();
+    let classes = api_classes();
+
+    for (source, folder, saved_count) in [
+        ("enfusion", "EnfusionScriptAPI", facts.enfusion_classes),
+        ("arma", "ArmaReforgerScriptAPIPublic", facts.arma_classes),
+    ] {
+        let mut expected: Vec<String> = fs::read_dir(workbench_docs().join(folder).join("html"))
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .filter(|name| {
+                name.starts_with("interface")
+                    && Path::new(name)
+                        .extension()
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("html"))
+                    && !name.ends_with("-members.html")
+            })
+            .collect();
+        let mut files: Vec<String> = classes
+            .iter()
+            .filter(|class| class["source"] == source)
+            .map(|class| {
+                let url = class["docsUrl"].as_str().unwrap();
+                url.rsplit_once('/').unwrap().1.to_owned()
+            })
+            .collect();
+
+        expected.sort_unstable();
+        files.sort_unstable();
+        assert_eq!(files, expected, "{source}: {}", rerun_import_hint());
+        assert_eq!(saved_count, expected.len(), "{source}");
     }
 }
 
@@ -126,6 +188,40 @@ fn root() -> PathBuf {
 
 fn read(path: &str) -> String {
     fs::read_to_string(root().join(path)).unwrap()
+}
+
+fn import_facts() -> ImportFacts {
+    serde_json::from_str(&read("src/import-facts.json")).unwrap()
+}
+
+fn workbench_docs() -> PathBuf {
+    std::env::var_os("REFORGER_WORKBENCH_DOCS")
+        .map(PathBuf::from)
+        .expect("REFORGER_WORKBENCH_DOCS is not set")
+}
+
+fn rerun_import_hint() -> String {
+    format!(
+        "the last import read Arma Reforger Tools build {}. When the installed build is newer, \
+         run `cargo xtask import`.",
+        import_facts().tools_buildid
+    )
+}
+
+fn api_classes() -> Vec<Value> {
+    read("src/api-docs/classes.jsonl")
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect()
+}
+
+fn page_headers() -> Vec<(String, String)> {
+    let headers: Vec<(String, String)> = markdown_files(&root().join("src/wiki/pages"))
+        .iter()
+        .map(|file| header(file))
+        .collect();
+    assert!(headers.iter().all(|(title, _)| !title.is_empty()));
+    headers
 }
 
 fn markdown_files(dir: &Path) -> Vec<PathBuf> {
