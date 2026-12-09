@@ -1,6 +1,6 @@
 # workbench
 
-The Workbench bridge: it calls the Handler script of this plugin in a Workbench that already runs, through the Workbench NET API. When the Handler script is missing or old, it copies the new one into the open mod and asks Workbench to compile the scripts again. It never starts or stops Workbench, never polls, and never changes a `.gproj` file (ADR 0009). Only the Tool `workbench_launch` starts Workbench (ADR 0010), and only it adds a mod to the project list of Workbench (ADR 0014). Only the Tool `workbench_cleanup` deletes the Handler script, and it makes no NET API call.
+The Workbench bridge: it calls the Handler script of this plugin in a Workbench that already runs, through the Workbench NET API. When the Handler script is missing or old, it copies the new one into the open mod and asks Workbench to compile the scripts again. It never starts or stops Workbench, never polls, and never changes a `.gproj` file (ADR 0009). Only the Tool `workbench_launch` starts Workbench (ADR 0010), and only it adds a mod to the project list of Workbench (ADR 0016). Only the Tool `workbench_cleanup` deletes the Handler script, and it makes no NET API call.
 
 ## Tools
 
