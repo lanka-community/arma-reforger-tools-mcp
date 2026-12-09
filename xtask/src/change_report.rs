@@ -64,7 +64,11 @@ fn page_texts(dir: &Path) -> Result<BTreeMap<String, String>> {
 }
 
 pub struct ChangeReport {
-    lists: [(&'static str, Vec<String>); 5],
+    classes_added: Vec<String>,
+    classes_removed: Vec<String>,
+    pages_added: Vec<String>,
+    pages_changed: Vec<String>,
+    pages_removed: Vec<String>,
 }
 
 impl ChangeReport {
@@ -78,30 +82,39 @@ impl ChangeReport {
                 .cloned()
                 .collect()
         };
-        let changed = after
+        let pages_changed = after
             .pages
             .iter()
             .filter(|(path, text)| before.pages.get(*path).is_some_and(|old| old != *text))
             .map(|(path, _)| path.clone())
             .collect();
         Self {
-            lists: [
-                ("Classes added", names(&after.classes, &before.classes)),
-                ("Classes removed", names(&before.classes, &after.classes)),
-                ("Pages added", page_keys(&after.pages, &before.pages)),
-                ("Pages changed", changed),
-                ("Pages removed", page_keys(&before.pages, &after.pages)),
-            ],
+            classes_added: names(&after.classes, &before.classes),
+            classes_removed: names(&before.classes, &after.classes),
+            pages_added: page_keys(&after.pages, &before.pages),
+            pages_changed,
+            pages_removed: page_keys(&before.pages, &after.pages),
         }
+    }
+
+    fn lists(&self) -> [(&'static str, &[String]); 5] {
+        [
+            ("Classes added", &self.classes_added),
+            ("Classes removed", &self.classes_removed),
+            ("Pages added", &self.pages_added),
+            ("Pages changed", &self.pages_changed),
+            ("Pages removed", &self.pages_removed),
+        ]
     }
 }
 
 impl fmt::Display for ChangeReport {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if self.lists.iter().all(|(_, items)| items.is_empty()) {
+        let lists = self.lists();
+        if lists.iter().all(|(_, items)| items.is_empty()) {
             return writeln!(f, "No class and no page changed.");
         }
-        for (label, items) in &self.lists {
+        for (label, items) in lists {
             if !items.is_empty() {
                 writeln!(f, "{label} ({}): {}", items.len(), items.join(", "))?;
             }

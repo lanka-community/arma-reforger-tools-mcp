@@ -10,6 +10,23 @@ const TOOLS_MANIFEST: &str = include_str!("../../src/steam/samples/appmanifest_1
 const DAY: Duration = Duration::from_hours(24);
 
 #[test]
+fn numbers_the_steps_in_the_order_of_the_step_list() {
+    let headings: Vec<String> = Step::ALL.iter().map(|step| step.heading()).collect();
+
+    assert_eq!(
+        headings,
+        [
+            "\n=== refresh 1/6: compare the installed Arma Reforger Tools build with the saved one",
+            "\n=== refresh 2/6: check the age of the wiki export",
+            "\n=== refresh 3/6: import the Knowledge base",
+            "\n=== refresh 4/6: cargo nextest run --run-ignored all --test knowledge_base --test server",
+            "\n=== refresh 5/6: cargo build --release",
+            "\n=== refresh 6/6: report the changes of the Knowledge base",
+        ]
+    );
+}
+
+#[test]
 fn says_that_the_api_docs_need_the_import_when_the_installed_build_is_another_one() {
     let repo = sample_repo("api_docs_need_the_import");
     write_facts(&repo, "{\"tools_buildid\": 26600000");

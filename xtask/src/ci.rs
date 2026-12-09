@@ -1,5 +1,5 @@
 use crate::Result;
-use crate::step;
+use crate::step::{self, Task};
 
 const STEPS: &[&str] = &[
     "cargo fmt --check",
@@ -13,7 +13,7 @@ const STEPS: &[&str] = &[
 pub fn run() -> Result<()> {
     for &step in STEPS {
         eprintln!("\n=== ci: {step}");
-        step::run("ci", step)?;
+        step::run(Task::Ci, step)?;
     }
     eprintln!("\nci: all {} steps passed.", STEPS.len());
     Ok(())

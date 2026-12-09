@@ -8,7 +8,7 @@ use crate::change_report::{ChangeReport, Snapshot};
 use crate::import::{self, docs_path, export_path, facts_path, repo_root};
 use crate::import_facts::ImportFacts;
 use crate::refresh_error::RefreshError;
-use crate::step;
+use crate::step::{self, Task};
 use crate::tools_build::installed_tools_buildid;
 use crate::{Error, Result};
 
@@ -16,30 +16,74 @@ const TESTS: &str = "cargo nextest run --run-ignored all --test knowledge_base -
 const RELEASE_BUILD: &str = "cargo build --release";
 const MAX_EXPORT_DAYS: u64 = 30;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Step {
+    CompareBuilds,
+    ExportAge,
+    Import,
+    Tests,
+    ReleaseBuild,
+    Report,
+}
+
+impl Step {
+    const ALL: &[Self] = &[
+        Self::CompareBuilds,
+        Self::ExportAge,
+        Self::Import,
+        Self::Tests,
+        Self::ReleaseBuild,
+        Self::Report,
+    ];
+
+    fn number(self) -> usize {
+        self as usize + 1
+    }
+
+    fn heading(self) -> String {
+        format!(
+            "\n=== refresh {}/{}: {}",
+            self.number(),
+            Self::ALL.len(),
+            self.title()
+        )
+    }
+
+    fn title(self) -> &'static str {
+        match self {
+            Self::CompareBuilds => {
+                "compare the installed Arma Reforger Tools build with the saved one"
+            }
+            Self::ExportAge => "check the age of the wiki export",
+            Self::Import => "import the Knowledge base",
+            Self::Tests => TESTS,
+            Self::ReleaseBuild => RELEASE_BUILD,
+            Self::Report => "report the changes of the Knowledge base",
+        }
+    }
+}
+
 pub fn run() -> Result<()> {
     let repo = repo_root();
 
-    heading(
-        1,
-        "compare the installed Arma Reforger Tools build with the saved one",
-    );
+    println!("{}", Step::CompareBuilds.heading());
     println!("{}", compare_builds(&repo, &docs_path()?)?);
 
-    heading(2, "check the age of the wiki export");
+    println!("{}", Step::ExportAge.heading());
     println!("{}", export_age(&repo, SystemTime::now())?);
 
-    heading(3, "import the Knowledge base");
+    println!("{}", Step::Import.heading());
     let before = Snapshot::read(&repo)?;
     import::run()?;
     let after = Snapshot::read(&repo)?;
 
-    heading(4, TESTS);
-    step::run("refresh", TESTS)?;
+    println!("{}", Step::Tests.heading());
+    step::run(Task::Refresh, TESTS)?;
 
-    heading(5, RELEASE_BUILD);
-    step::run("refresh", RELEASE_BUILD)?;
+    println!("{}", Step::ReleaseBuild.heading());
+    step::run(Task::Refresh, RELEASE_BUILD)?;
 
-    heading(6, "report the changes of the Knowledge base");
+    println!("{}", Step::Report.heading());
     print!("{}", ChangeReport::between(&before, &after));
     Ok(())
 }
@@ -48,7 +92,10 @@ pub fn compare_builds(repo: &Path, docs: &Path) -> Result<String> {
     let saved = saved_facts(&facts_path(repo))?;
     let installed = installed_tools_buildid(docs)?;
     Ok(match saved.outdated_docs(installed) {
-        Some(outdated) => format!("{outdated} The import in step 3 updates them."),
+        Some(outdated) => format!(
+            "{outdated} The import in step {} updates them.",
+            Step::Import.number()
+        ),
         None => {
             format!("The API docs are from the installed Arma Reforger Tools build {installed}.")
         }
@@ -65,14 +112,11 @@ pub fn export_age(repo: &Path, now: SystemTime) -> Result<String> {
         return Ok(age);
     }
     Ok(format!(
-        "{age} The import in step 3 uses it as it is. To get the current wiki pages, run the \
+        "{age} The import in step {} uses it as it is. To get the current wiki pages, run the \
          developer skill `wiki-export` (.claude/skills/wiki-export/) after this refresh: it \
-         saves a new export.xml and imports it."
+         saves a new export.xml and imports it.",
+        Step::Import.number()
     ))
-}
-
-fn heading(number: usize, title: &str) {
-    println!("\n=== refresh {number}/6: {title}");
 }
 
 fn saved_facts(path: &Path) -> Result<ImportFacts> {

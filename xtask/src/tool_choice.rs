@@ -8,7 +8,7 @@ use serde_json::{Map, Value, json};
 use tempfile::TempDir;
 
 use crate::cmd::ToolChoiceArgs;
-use crate::step;
+use crate::step::{self, Task};
 use crate::{Error, Result};
 
 const PASS_FLOOR: f64 = 0.9;
@@ -39,7 +39,7 @@ pub fn run(args: &ToolChoiceArgs) -> Result<()> {
         })?;
     let cases = for_tool(load_cases(&root.join(CASES))?, args.tool.as_deref())?;
     step::run(
-        "tool-choice",
+        Task::ToolChoice,
         "cargo build --release --quiet --package reforger",
     )?;
     let work = prepare_folder(&root)?;

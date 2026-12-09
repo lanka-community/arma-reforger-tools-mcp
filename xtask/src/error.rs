@@ -3,6 +3,7 @@ use std::process::ExitStatus;
 
 use crate::import_facts::TOOLS_APP;
 use crate::refresh_error::RefreshError;
+use crate::step::Task;
 use crate::{call_tool, net_api, port_status, vdf, wikitext};
 
 pub type Result<T> = core::result::Result<T, Error>;
@@ -69,7 +70,7 @@ pub enum Error {
 
     #[error("{task} failed at `{step}`: {status}. Fix it, then run `cargo xtask {task}` again.")]
     StepFailed {
-        task: &'static str,
+        task: Task,
         step: &'static str,
         status: ExitStatus,
     },
@@ -79,7 +80,7 @@ pub enum Error {
          \"Development\" section of README.md)."
     )]
     StepNotStarted {
-        task: &'static str,
+        task: Task,
         step: &'static str,
         source: std::io::Error,
     },
