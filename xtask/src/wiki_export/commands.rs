@@ -5,7 +5,7 @@ use std::process::Command;
 
 use serde::Serialize;
 
-use super::pages;
+use super::{Error as ExportError, pages};
 use crate::cmd::WikiExportCmd;
 use crate::import::{EXPORT_XML, export_path, repo_root};
 use crate::{Error, Result};
@@ -28,7 +28,7 @@ pub fn run(command: &WikiExportCmd) -> Result<()> {
 
 pub fn script(template: &str, titles: &[String], export_path: &Path) -> Result<String> {
     if template.matches(INPUT_NAME).count() != 1 {
-        return Err(Error::ScriptInputNotExactlyOnce);
+        return Err(ExportError::ScriptInputNotExactlyOnce.into());
     }
     let input = serde_json::to_string(&ScriptInput {
         titles,
@@ -82,7 +82,7 @@ fn check(repo: &Path) -> Result<()> {
     let after = pages::reforger_titles(&export_path(repo))?;
     let lost = lost_titles(&before, &after);
     if !lost.is_empty() {
-        return Err(Error::LostWikiPages { titles: lost });
+        return Err(ExportError::LostWikiPages { titles: lost }.into());
     }
     println!(
         "No page lost: the committed export.xml has {} pages, the new one has {}.",
@@ -98,12 +98,13 @@ fn committed_export(repo: &Path, committed_name: &str) -> Result<String> {
         .arg(committed_name)
         .current_dir(repo)
         .output()
-        .map_err(|source| Error::GitNotStarted { source })?;
+        .map_err(|source| ExportError::GitNotStarted { source })?;
     if !output.status.success() {
-        return Err(Error::GitFailed {
+        return Err(ExportError::GitFailed {
             command: format!("git show {committed_name}"),
             stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
-        });
+        }
+        .into());
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }

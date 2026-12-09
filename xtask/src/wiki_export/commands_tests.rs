@@ -29,7 +29,10 @@ fn script_gets_the_titles_and_the_export_path_in_place_of_the_input_name() {
 fn script_fails_when_the_template_does_not_name_the_input_exactly_once() {
     let error = script("async (page) => {};\n", &[], Path::new("/x.xml")).unwrap_err();
 
-    assert!(matches!(error, Error::ScriptInputNotExactlyOnce));
+    assert!(matches!(
+        error,
+        Error::WikiExport(ExportError::ScriptInputNotExactlyOnce)
+    ));
 }
 
 #[test]

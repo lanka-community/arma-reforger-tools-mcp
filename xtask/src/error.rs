@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::process::ExitStatus;
 
 use crate::import_facts::TOOLS_APP;
-use crate::{call_tool, net_api, port_status, vdf, wikitext};
+use crate::{call_tool, net_api, port_status, vdf, wiki_export, wikitext};
 
 pub type Result<T> = core::result::Result<T, Error>;
 
@@ -28,18 +28,6 @@ pub enum Error {
 
     NoEnginePages {
         path: PathBuf,
-    },
-
-    ScriptInputNotExactlyOnce,
-    LostWikiPages {
-        titles: Vec<String>,
-    },
-    GitNotStarted {
-        source: std::io::Error,
-    },
-    GitFailed {
-        command: String,
-        stderr: String,
     },
 
     SamePath {
@@ -87,6 +75,7 @@ pub enum Error {
     CallTool(call_tool::Error),
     NetApi(net_api::Error),
     PortStatus(port_status::Error),
+    WikiExport(wiki_export::Error),
     Wikitext {
         title: String,
         source: wikitext::Error,
@@ -139,22 +128,6 @@ impl fmt::Display for Error {
                 "{} lists no engine page. Check that REFORGER_WORKBENCH_DOCS names the Workbench docs folder.",
                 path.display()
             ),
-            Self::ScriptInputNotExactlyOnce => write!(
-                f,
-                ".claude/skills/wiki-export/scripts/export.js must name WIKI_EXPORT_INPUT exactly \
-                 once, in the line `const {{ titles, exportPath }} = WIKI_EXPORT_INPUT;`."
-            ),
-            Self::LostWikiPages { titles } => write!(
-                f,
-                "The new export.xml lost {} pages of the committed one: {}. Check each page on the \
-                 wiki. If the wiki renamed or deleted it, tell the owner. Else export again.",
-                titles.len(),
-                titles.join(", ")
-            ),
-            Self::GitNotStarted { source } => write!(f, "Cannot start `git`: {source}."),
-            Self::GitFailed { command, stderr } => {
-                write!(f, "`{command}` failed: {}", stderr.trim())
-            }
             Self::SamePath {
                 path,
                 first,
@@ -201,6 +174,7 @@ impl fmt::Display for Error {
             Self::CallTool(err) => write!(f, "{err}"),
             Self::NetApi(err) => write!(f, "{err}"),
             Self::PortStatus(err) => write!(f, "{err}"),
+            Self::WikiExport(err) => write!(f, "{err}"),
             Self::Wikitext { title, source } => write!(f, "Page \"{title}\": {source}"),
             Self::Xml { file_name, source } => {
                 write!(f, "{file_name} is not valid XML: {source}")
@@ -219,12 +193,12 @@ impl std::error::Error for Error {
             Self::Read { source, .. }
             | Self::Write { source, .. }
             | Self::CiStepNotStarted { source, .. }
-            | Self::ClaudeNotStarted { source }
-            | Self::GitNotStarted { source } => Some(source),
+            | Self::ClaudeNotStarted { source } => Some(source),
             Self::BadCase { source, .. } => Some(source),
             Self::CallTool(err) => Some(err),
             Self::NetApi(err) => Some(err),
             Self::PortStatus(err) => Some(err),
+            Self::WikiExport(err) => Some(err),
             Self::Wikitext { source, .. } => Some(source),
             Self::Xml { source, .. } => Some(source),
             Self::XmlEntity { source, .. } => Some(source),
@@ -235,9 +209,6 @@ impl std::error::Error for Error {
             | Self::NoToolsBuildId { .. }
             | Self::NoWikiPages { .. }
             | Self::NoEnginePages { .. }
-            | Self::ScriptInputNotExactlyOnce
-            | Self::LostWikiPages { .. }
-            | Self::GitFailed { .. }
             | Self::SamePath { .. }
             | Self::BadSelector(_)
             | Self::CiStepFailed { .. }
@@ -257,6 +228,12 @@ impl From<call_tool::Error> for Error {
 impl From<net_api::Error> for Error {
     fn from(err: net_api::Error) -> Self {
         Self::NetApi(err)
+    }
+}
+
+impl From<wiki_export::Error> for Error {
+    fn from(err: wiki_export::Error) -> Self {
+        Self::WikiExport(err)
     }
 }
 
