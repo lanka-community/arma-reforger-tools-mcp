@@ -113,7 +113,7 @@ pub fn page_path(name: &str) -> String {
     format!("{}.md", segments.join("/"))
 }
 
-fn markdown_files(dir: &Path) -> Result<BTreeSet<PathBuf>> {
+pub fn markdown_files(dir: &Path) -> Result<BTreeSet<PathBuf>> {
     let mut files = BTreeSet::new();
     let Ok(entries) = fs::read_dir(dir) else {
         return Ok(files);

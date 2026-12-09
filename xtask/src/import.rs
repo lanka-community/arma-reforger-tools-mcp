@@ -13,9 +13,7 @@ const DOCS_VAR: &str = "REFORGER_WORKBENCH_DOCS";
 
 pub fn run() -> Result<()> {
     let repo = repo_root();
-    let docs = env::var_os(DOCS_VAR)
-        .map(PathBuf::from)
-        .ok_or(Error::DocsPathNotSet)?;
+    let docs = docs_path()?;
     let mut facts = ImportFacts {
         tools_buildid: installed_tools_buildid(&docs)?,
         ..ImportFacts::default()
@@ -57,7 +55,7 @@ pub fn run() -> Result<()> {
         if written { "written" } else { "unchanged" }
     );
 
-    let facts_path = repo.join("src/import-facts.json");
+    let facts_path = facts_path(&repo);
     let written =
         knowledge::write_if_changed(&facts_path, &(serde_json::to_string_pretty(&facts)? + "\n"))?;
     println!(
@@ -87,13 +85,23 @@ pub fn print_export_steps() -> Result<()> {
     Ok(())
 }
 
-fn repo_root() -> PathBuf {
+pub fn repo_root() -> PathBuf {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     manifest.parent().unwrap_or(manifest).to_owned()
 }
 
-fn export_path(repo: &Path) -> PathBuf {
+pub fn export_path(repo: &Path) -> PathBuf {
     repo.join("src/wiki/source/export.xml")
+}
+
+pub fn docs_path() -> Result<PathBuf> {
+    env::var_os(DOCS_VAR)
+        .map(PathBuf::from)
+        .ok_or(Error::DocsPathNotSet)
+}
+
+pub fn facts_path(repo: &Path) -> PathBuf {
+    repo.join("src/import-facts.json")
 }
 
 fn wiki_pages(export: &Path) -> Result<Vec<PageFile>> {

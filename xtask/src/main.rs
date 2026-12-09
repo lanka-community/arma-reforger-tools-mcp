@@ -1,4 +1,5 @@
 mod call_tool;
+mod change_report;
 mod ci;
 mod cmd;
 mod doxygen;
@@ -9,6 +10,8 @@ mod import_facts;
 mod knowledge;
 mod net_api;
 mod port_status;
+mod refresh;
+mod step;
 mod tool_choice;
 mod tools_build;
 #[path = "../../src/steam/vdf.rs"]
@@ -33,6 +36,7 @@ fn main() -> ExitCode {
         SubCmd::Ci => ci::run(),
         SubCmd::Import(ImportArgs { export_list: true }) => import::print_export_steps(),
         SubCmd::Import(ImportArgs { export_list: false }) => import::run(),
+        SubCmd::Refresh => refresh::run(),
         SubCmd::ToolChoice(args) => tool_choice::run(&args),
         SubCmd::NetApi(args) => net_api::run(&args).map_err(Error::from),
         SubCmd::CallTool(args) => call_tool::run(&args).map_err(Error::from),

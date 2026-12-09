@@ -16,6 +16,10 @@ pub enum SubCmd {
     )]
     Import(ImportArgs),
     #[command(
+        about = "Update the Knowledge base after a game update: compare the Tools build, check the age of export.xml, import, run the Knowledge base tests, build the release, and list the changed classes and pages. Stops at the first failure, and commits nothing"
+    )]
+    Refresh,
+    #[command(
         about = "Ask Claude every Tool-choice test in tests/tool-choice/cases.jsonl and check its first call. Needs a Claude Code login, and costs model use"
     )]
     ToolChoice(ToolChoiceArgs),

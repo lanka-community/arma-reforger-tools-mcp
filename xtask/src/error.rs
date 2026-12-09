@@ -30,6 +30,11 @@ pub enum Error {
         path: PathBuf,
     },
 
+    ClassWithoutName {
+        path: PathBuf,
+        line: usize,
+    },
+
     SamePath {
         path: String,
         first: String,
@@ -38,13 +43,20 @@ pub enum Error {
 
     BadSelector(&'static str),
 
-    CiStepFailed {
+    StepFailed {
+        task: &'static str,
         step: &'static str,
         status: ExitStatus,
     },
-    CiStepNotStarted {
+    StepNotStarted {
+        task: &'static str,
         step: &'static str,
         source: std::io::Error,
+    },
+
+    Git {
+        args: String,
+        detail: String,
     },
 
     BadCase {
@@ -127,6 +139,11 @@ impl fmt::Display for Error {
                 "{} lists no engine page. Check that REFORGER_WORKBENCH_DOCS names the Workbench docs folder.",
                 path.display()
             ),
+            Self::ClassWithoutName { path, line } => write!(
+                f,
+                "{} line {line} has no \"name\". Run `cargo xtask import` to write the file again.",
+                path.display()
+            ),
             Self::SamePath {
                 path,
                 first,
@@ -139,14 +156,18 @@ impl fmt::Display for Error {
                 f,
                 "The CSS selector `{css}` in xtask/src/doxygen is not valid."
             ),
-            Self::CiStepFailed { step, status } => write!(
+            Self::StepFailed { task, step, status } => write!(
                 f,
-                "ci failed at `{step}`: {status}. Fix it, then run `cargo xtask ci` again."
+                "{task} failed at `{step}`: {status}. Fix it, then run `cargo xtask {task}` again."
             ),
-            Self::CiStepNotStarted { step, source } => write!(
+            Self::StepNotStarted { task, step, source } => write!(
                 f,
-                "ci cannot start `{step}`: {source}. Install the program (see the \"Development\" \
-                 section of README.md)."
+                "{task} cannot start `{step}`: {source}. Install the program (see the \
+                 \"Development\" section of README.md)."
+            ),
+            Self::Git { args, detail } => write!(
+                f,
+                "`git {args}` failed: {detail}. Run refresh in a git clone of this repo."
             ),
             Self::BadCase { line, source } => write!(
                 f,
@@ -190,7 +211,7 @@ impl std::error::Error for Error {
         match self {
             Self::Read { source, .. }
             | Self::Write { source, .. }
-            | Self::CiStepNotStarted { source, .. }
+            | Self::StepNotStarted { source, .. }
             | Self::ClaudeNotStarted { source } => Some(source),
             Self::BadCase { source, .. } => Some(source),
             Self::CallTool(err) => Some(err),
@@ -206,9 +227,11 @@ impl std::error::Error for Error {
             | Self::NoToolsBuildId { .. }
             | Self::NoWikiPages { .. }
             | Self::NoEnginePages { .. }
+            | Self::ClassWithoutName { .. }
             | Self::SamePath { .. }
             | Self::BadSelector(_)
-            | Self::CiStepFailed { .. }
+            | Self::StepFailed { .. }
+            | Self::Git { .. }
             | Self::ClaudeRunStopped
             | Self::NoToolChoiceCase { .. }
             | Self::ToolChoiceBelowFloor { .. } => None,
