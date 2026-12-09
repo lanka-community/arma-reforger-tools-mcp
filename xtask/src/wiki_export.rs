@@ -32,8 +32,8 @@ pub fn reforger_titles(path: &Path) -> Result<Vec<String>> {
     Ok(titles_in(read(path)?))
 }
 
-pub fn reforger_titles_in_xml(xml: &str, path: &Path) -> Result<Vec<String>> {
-    Ok(titles_in(parse(xml, path)?))
+pub fn reforger_titles_in_xml(xml: &str, file_name: &str) -> Result<Vec<String>> {
+    Ok(titles_in(parse(xml, file_name)?))
 }
 
 fn titles_in(pages: Vec<(String, WikiPage)>) -> Vec<String> {
@@ -49,12 +49,12 @@ fn read(path: &Path) -> Result<Vec<(String, WikiPage)>> {
         path: path.to_owned(),
         source,
     })?;
-    parse(&xml, path)
+    parse(&xml, &path.display().to_string())
 }
 
-fn parse(xml: &str, path: &Path) -> Result<Vec<(String, WikiPage)>> {
+fn parse(xml: &str, file_name: &str) -> Result<Vec<(String, WikiPage)>> {
     let xml_error = |source| Error::Xml {
-        path: path.to_owned(),
+        file_name: file_name.to_owned(),
         source,
     };
     let mut reader = Reader::from_str(xml);
@@ -72,7 +72,7 @@ fn parse(xml: &str, path: &Path) -> Result<Vec<(String, WikiPage)>> {
                 let raw = reader.read_text(tag.name()).map_err(xml_error)?;
                 *field = unescape(&raw)
                     .map_err(|source| Error::XmlEntity {
-                        path: path.to_owned(),
+                        file_name: file_name.to_owned(),
                         source,
                     })?
                     .into_owned();

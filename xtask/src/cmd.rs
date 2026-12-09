@@ -14,7 +14,7 @@ pub enum SubCmd {
     #[command(
         about = "Rebuild the Knowledge base from the Workbench docs (`REFORGER_WORKBENCH_DOCS`) and src/wiki/source/export.xml"
     )]
-    Import(ImportArgs),
+    Import,
     #[command(
         about = "Ask Claude every Tool-choice test in tests/tool-choice/cases.jsonl and check its first call. Needs a Claude Code login, and costs model use"
     )]
@@ -37,15 +37,6 @@ pub enum SubCmd {
     )]
     #[command(subcommand)]
     WikiExport(WikiExportCmd),
-}
-
-#[derive(Args, Debug)]
-pub struct ImportArgs {
-    #[arg(
-        help = "Only print the steps and the page list to save a new export.xml from the wiki",
-        long
-    )]
-    pub export_list: bool,
 }
 
 #[derive(Args, Debug)]

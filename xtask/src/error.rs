@@ -18,7 +18,7 @@ pub enum Error {
         path: PathBuf,
     },
 
-    NoScriptInput,
+    ScriptInputNotExactlyOnce,
     LostWikiPages {
         titles: Vec<String>,
     },
@@ -81,11 +81,11 @@ pub enum Error {
     },
 
     Xml {
-        path: PathBuf,
+        file_name: String,
         source: quick_xml::Error,
     },
     XmlEntity {
-        path: PathBuf,
+        file_name: String,
         source: quick_xml::escape::EscapeError,
     },
     Json(serde_json::Error),
@@ -110,7 +110,7 @@ impl fmt::Display for Error {
                 "{} lists no engine page. Check that REFORGER_WORKBENCH_DOCS names the Workbench docs folder.",
                 path.display()
             ),
-            Self::NoScriptInput => write!(
+            Self::ScriptInputNotExactlyOnce => write!(
                 f,
                 ".claude/skills/wiki-export/scripts/export.js must name WIKI_EXPORT_INPUT exactly \
                  once, in the line `const {{ titles, exportPath }} = WIKI_EXPORT_INPUT;`."
@@ -173,11 +173,11 @@ impl fmt::Display for Error {
             Self::NetApi(err) => write!(f, "{err}"),
             Self::PortStatus(err) => write!(f, "{err}"),
             Self::Wikitext { title, source } => write!(f, "Page \"{title}\": {source}"),
-            Self::Xml { path, source } => {
-                write!(f, "{} is not valid XML: {source}", path.display())
+            Self::Xml { file_name, source } => {
+                write!(f, "{file_name} is not valid XML: {source}")
             }
-            Self::XmlEntity { path, source } => {
-                write!(f, "{} has a bad XML entity: {source}", path.display())
+            Self::XmlEntity { file_name, source } => {
+                write!(f, "{file_name} has a bad XML entity: {source}")
             }
             Self::Json(err) => write!(f, "{err}"),
         }
@@ -203,7 +203,7 @@ impl std::error::Error for Error {
             Self::DocsPathNotSet
             | Self::NoWikiPages { .. }
             | Self::NoEnginePages { .. }
-            | Self::NoScriptInput
+            | Self::ScriptInputNotExactlyOnce
             | Self::LostWikiPages { .. }
             | Self::GitFailed { .. }
             | Self::SamePath { .. }

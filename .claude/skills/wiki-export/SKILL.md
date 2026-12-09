@@ -17,7 +17,9 @@ The wiki blocks plain HTTP requests with a Cloudflare check, so only a browser c
 
 4. **Import.** Run `cargo xtask import`. It needs `REFORGER_WORKBENCH_DOCS`, and it takes a few minutes. The step is done when the import ends with no error. Then `git status --short src/` shows what changed in the Knowledge base.
 
-5. **Commit.** Commit export.xml and the Knowledge base together, as `fix(wiki): import the current wiki pages` (see `docs/agents/commits.md`). Say in the body which pages are new and which pages changed. When `git diff --stat src/wiki/pages` is empty, the wiki pages did not change, and only the order of pages in export.xml is new: commit nothing.
+5. **Test the Knowledge base.** Run `cargo nextest run --test knowledge_base`. The import skips a page whose text is empty and gives no error, so step 3 does not see that loss. These tests count the pages and check known pages. The step is done when all tests pass. When a test fails, show the owner the failed test and the changed pages, and ask what to do. Commit nothing until the owner decides.
+
+6. **Commit.** Commit export.xml and the Knowledge base together, as `fix(wiki): import the current wiki pages` (see `docs/agents/commits.md`). Say in the body which pages are new and which pages changed. When `git diff --stat src/wiki/pages` is empty, the wiki pages did not change, and only the order of pages in export.xml is new: commit nothing.
 
 ## Facts
 

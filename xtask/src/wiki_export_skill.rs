@@ -6,12 +6,11 @@ use std::process::Command;
 use serde::Serialize;
 
 use crate::cmd::WikiExportCmd;
-use crate::import::{export_path, repo_root};
+use crate::import::{EXPORT_XML, export_path, repo_root};
 use crate::wiki_export;
 use crate::{Error, Result};
 
 const INPUT_NAME: &str = "WIKI_EXPORT_INPUT";
-const COMMITTED_EXPORT: &str = "HEAD:src/wiki/source/export.xml";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -23,13 +22,13 @@ struct ScriptInput<'a> {
 pub fn run(command: &WikiExportCmd) -> Result<()> {
     match command {
         WikiExportCmd::Script => write_script(),
-        WikiExportCmd::Check => check(),
+        WikiExportCmd::Check => check(&repo_root()),
     }
 }
 
 pub fn script(template: &str, titles: &[String], export_path: &Path) -> Result<String> {
     if template.matches(INPUT_NAME).count() != 1 {
-        return Err(Error::NoScriptInput);
+        return Err(Error::ScriptInputNotExactlyOnce);
     }
     let input = serde_json::to_string(&ScriptInput {
         titles,
@@ -76,12 +75,11 @@ fn write_script() -> Result<()> {
     Ok(())
 }
 
-fn check() -> Result<()> {
-    let repo = repo_root();
-    let export = export_path(&repo);
-    let committed = committed_export(&repo)?;
-    let before = wiki_export::reforger_titles_in_xml(&committed, Path::new(COMMITTED_EXPORT))?;
-    let after = wiki_export::reforger_titles(&export)?;
+fn check(repo: &Path) -> Result<()> {
+    let committed_name = format!("HEAD:{EXPORT_XML}");
+    let committed = committed_export(repo, &committed_name)?;
+    let before = wiki_export::reforger_titles_in_xml(&committed, &committed_name)?;
+    let after = wiki_export::reforger_titles(&export_path(repo))?;
     let lost = lost_titles(&before, &after);
     if !lost.is_empty() {
         return Err(Error::LostWikiPages { titles: lost });
@@ -94,16 +92,16 @@ fn check() -> Result<()> {
     Ok(())
 }
 
-fn committed_export(repo: &Path) -> Result<String> {
+fn committed_export(repo: &Path, committed_name: &str) -> Result<String> {
     let output = Command::new("git")
         .arg("show")
-        .arg(COMMITTED_EXPORT)
+        .arg(committed_name)
         .current_dir(repo)
         .output()
         .map_err(|source| Error::GitNotStarted { source })?;
     if !output.status.success() {
         return Err(Error::GitFailed {
-            command: format!("git show {COMMITTED_EXPORT}"),
+            command: format!("git show {committed_name}"),
             stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
         });
     }
