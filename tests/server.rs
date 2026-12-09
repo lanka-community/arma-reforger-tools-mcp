@@ -67,12 +67,24 @@ async fn cuts_a_very_long_page_at_100_000_characters_and_says_so() {
 
     let page = read_page(&client, "Arma Reforger:Diag Menu").await;
 
-    let (page_text, title_line, source_line, empty_line_after_the_source) = (164_518, 27, 86, 2);
-    let counted_by_hand = page_text + title_line + source_line + empty_line_after_the_source;
+    let file = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("src/wiki/pages/arma_reforger/diag_menu.md"),
+    )
+    .unwrap();
+    let (header, page_text) = file.split_once("\n---\n\n").unwrap();
+    let url = header
+        .lines()
+        .find_map(|line| line.strip_prefix("url: "))
+        .unwrap();
+    let whole_answer =
+        format!("## Arma Reforger:Diag Menu\nSource: BI Community Wiki, {url}\n\n{page_text}")
+            .chars()
+            .count();
     page.assert_ok().assert_text_ends_with(format!(
         "\n\n(Cut at 100,000 of {},{:03} characters.)",
-        counted_by_hand / 1000,
-        counted_by_hand % 1000
+        whole_answer / 1000,
+        whole_answer % 1000
     ));
     assert!(page.text().chars().count() < 100_100);
 
