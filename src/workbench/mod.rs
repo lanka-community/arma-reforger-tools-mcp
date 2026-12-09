@@ -9,6 +9,7 @@ mod launch;
 mod mod_lookup;
 mod net;
 mod project;
+mod project_list;
 mod settings;
 mod steam;
 mod tools;

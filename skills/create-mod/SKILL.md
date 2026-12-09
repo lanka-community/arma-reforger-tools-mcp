@@ -36,15 +36,13 @@ The Tools come from the `reforger` MCP server of this plugin: `guid_generate`, `
 
    The step is done when the folder has these three files and `addon.gproj` has no `{{`.
 
-7. **Add the mod to the Workbench project list.** `workbench_launch` opens only a mod that is in this list. Ask the user to do this in the Workbench launcher, and wait until they say it is done:
+7. **Open the mod in Workbench.** Call `workbench_launch` with `gproj` set to the path of `addon.gproj` in the mod folder, for example `D:\Mods\LankaCore\addon.gproj`. The Tool adds the new mod to the project list of Workbench, then starts Workbench with it. The step is done when the answer says that Workbench started with the mod and compiled the scripts.
+   - When the answer says that Workbench was running already, it did not open the new mod. Ask the user to close Workbench, then call again.
+   - When the answer gives errors from the Workbench log, fix the cause and call again. For example, `dependency '<GUID>' can't be added` means that a dependency is not in the project list, or that `Dependencies` has an empty string `""`.
 
-   > Start Arma Reforger Tools from Steam. In the Workbench launcher, click **Add Existing** and select `<Folder>\addon.gproj`. Then close the launcher.
+8. **Download the sample mods.** Call `reference_sync` with no input. It downloads the mods of `reference-mods.jsonl` through the running Workbench. The two sample mods are about 6 MB. When a line says `downloading`, call `reference_sync` again. When a line says `failed`, tell the user the reason. The step is done when both sample mods are `downloaded` or `present`.
 
-8. **Open the mod in Workbench.** Call `workbench_launch` with `mod` set to the ID. The step is done when the answer says that the mod is loaded. When the answer gives errors from the Workbench log, fix the cause and call again. For example, `dependency '<GUID>' can't be added` means that a dependency is not in the project list, or that `Dependencies` has an empty string `""`.
-
-9. **Download the sample mods.** Call `reference_sync` with no input. It downloads the mods of `reference-mods.jsonl` through the running Workbench. The two sample mods are about 6 MB. When a line says `downloading`, call `reference_sync` again. When a line says `failed`, tell the user the reason. The step is done when both sample mods are `downloaded` or `present`.
-
-10. **Tell the user.** Give the folder, the ID, the GUID, and the Tag, and the rules below that they need for their first script.
+9. **Tell the user.** Give the folder, the ID, the GUID, and the Tag, and the rules below that they need for their first script.
 
 ## Read Bohemia's sample mods first
 

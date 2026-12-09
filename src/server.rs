@@ -43,7 +43,9 @@ Workbench, use the wiki Tools.
 - `workbench_launch`: start Workbench with the user's mod named in `mod`, and wait until it is \
 ready. When Workbench runs already, it starts nothing and names the open mod. It finds the \
 user's mods itself, so call it directly, also when the user names no mod, and do not look for a \
-.gproj file first.
+.gproj file first. For a mod that is not in the project list of Workbench yet, for example a new \
+mod, call it directly with the path of the mod folder or of its .gproj file in `gproj`: it finds \
+the .gproj file itself, adds the mod to the list, and opens it.
 - `workbench_cleanup`: delete the Handler script of this plugin from the user's mod named in \
 `mod`, before the user packs or publishes the mod. When the user wants to clean up a mod or \
 get it ready to pack or publish, call it directly. It finds the mod itself and works when \

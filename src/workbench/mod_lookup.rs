@@ -1,9 +1,13 @@
 use std::fmt;
+use std::fs;
+use std::path::{Path, PathBuf};
 
 use super::bridge::Bridge;
 use super::error::{NoProject, Unusable, unusable_list};
-use super::project::{Listed, Project, listed_mods};
+use super::project::{Listed, Project, listed_mods, read_project};
+use super::project_list::{list_file_path, same_gproj};
 use super::{Error, Result};
+use crate::host_path::host_path;
 
 pub(super) type Lookup<T> = core::result::Result<T, WrongMod>;
 
@@ -24,6 +28,30 @@ pub(super) enum WrongMod {
         names: Vec<String>,
         unusable: Vec<Unusable>,
     },
+
+    Both,
+
+    NotGproj {
+        path: PathBuf,
+    },
+
+    NoGproj {
+        path: PathBuf,
+    },
+
+    ManyGproj {
+        files: Vec<PathBuf>,
+    },
+
+    BadGproj {
+        unusable: Unusable,
+    },
+}
+
+pub(super) enum Choice {
+    Listed(Option<Project>),
+
+    Unlisted(Project),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -44,7 +72,79 @@ pub(super) fn find_mod(bridge: &Bridge, wanted: &str) -> Result<Lookup<Project>>
     Ok(named(mods, wanted, ModTool::Cleanup))
 }
 
-pub(super) fn choose_mod(bridge: &Bridge, wanted: Option<&str>) -> Result<Lookup<Option<Project>>> {
+pub(super) fn choose(
+    bridge: &Bridge,
+    wanted: Option<&str>,
+    gproj: Option<&str>,
+) -> Result<Lookup<Choice>> {
+    match (given(wanted), given(gproj)) {
+        (Some(_), Some(_)) => Ok(Err(WrongMod::Both)),
+        (_, Some(gproj)) => by_gproj(bridge, gproj),
+        (wanted, None) => Ok(choose_mod(bridge, wanted)?.map(Choice::Listed)),
+    }
+}
+
+fn given(input: Option<&str>) -> Option<&str> {
+    input.map(str::trim).filter(|input| !input.is_empty())
+}
+
+fn by_gproj(bridge: &Bridge, raw: &str) -> Result<Lookup<Choice>> {
+    let (file, file_path) = match gproj_file(raw) {
+        Ok(found) => found,
+        Err(wrong) => return Ok(Err(wrong)),
+    };
+    let project = match read_project(file_path.clone(), &file) {
+        Ok(Some(project)) => project,
+        Ok(None) => return Ok(Err(WrongMod::NoGproj { path: file })),
+        Err(unusable) => return Ok(Err(WrongMod::BadGproj { unusable })),
+    };
+    let listed = mods(bridge)?
+        .projects
+        .into_iter()
+        .find(|listed| same_gproj(&listed.gproj, &file_path));
+    Ok(Ok(match listed {
+        Some(listed) => Choice::Listed(Some(listed)),
+        None => Choice::Unlisted(project),
+    }))
+}
+
+fn gproj_file(raw: &str) -> Lookup<(PathBuf, String)> {
+    let path = host_path(raw);
+    if !path.is_dir() {
+        if is_gproj(&path) {
+            return Ok((path, list_file_path(raw)));
+        }
+        return Err(WrongMod::NotGproj { path });
+    }
+    let mut files: Vec<PathBuf> = fs::read_dir(&path)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| Some(entry.ok()?.path()))
+        .filter(|file| file.is_file() && is_gproj(file))
+        .collect();
+    files.sort();
+    match files.as_slice() {
+        [file] => {
+            let name = file
+                .file_name()
+                .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+            let folder = list_file_path(raw);
+            Ok((
+                file.clone(),
+                format!("{}/{name}", folder.trim_end_matches('/')),
+            ))
+        }
+        [] => Err(WrongMod::NotGproj { path }),
+        _ => Err(WrongMod::ManyGproj { files }),
+    }
+}
+
+fn is_gproj(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("gproj"))
+}
+
+fn choose_mod(bridge: &Bridge, wanted: Option<&str>) -> Result<Lookup<Option<Project>>> {
     let mods = mods(bridge)?;
     let Some(wanted) = wanted.map(str::trim).filter(|wanted| !wanted.is_empty()) else {
         return Ok(match mods.projects.len() {
@@ -106,6 +206,41 @@ impl fmt::Display for WrongMod {
                  Workbench has these mods: {}. Call workbench_cleanup again with `mod` set to \
                  one of them.",
                 names.join(", ")
+            ),
+            Self::Both => f.write_str(
+                "workbench_launch takes `mod` or `gproj`, not both. Give `mod` for a mod in the \
+                 project list of Workbench, or `gproj` for the path of a .gproj file. Then call \
+                 workbench_launch again.",
+            ),
+            Self::NotGproj { path } => write!(
+                f,
+                "`gproj` must be the path of a mod folder or of its .gproj file, the project \
+                 file of the mod, for example D:\\Mods\\TrainingRange\\addon.gproj. {} is not a \
+                 .gproj file and not a folder with one. Call workbench_launch again with the \
+                 path of the mod folder or of the .gproj file in it.",
+                path.display()
+            ),
+            Self::ManyGproj { files } => write!(
+                f,
+                "The folder has more than one .gproj file: {}. Call workbench_launch again with \
+                 `gproj` set to the path of one of them.",
+                files
+                    .iter()
+                    .map(|file| file.display().to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            Self::NoGproj { path } => write!(
+                f,
+                "There is no file {}. Check the path of the .gproj file in the mod folder. A \
+                 path works in Windows form (D:\\Mods\\TrainingRange\\addon.gproj) and in WSL \
+                 form (/mnt/d/Mods/TrainingRange/addon.gproj). Then call workbench_launch again.",
+                path.display()
+            ),
+            Self::BadGproj { unusable } => write!(
+                f,
+                "workbench_launch cannot open {unusable}. Fix the .gproj file: it needs an ID \
+                 line and a GUID line. Then call workbench_launch again."
             ),
         }
     }
