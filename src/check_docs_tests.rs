@@ -66,6 +66,7 @@ fn sample_steam(test: &str) -> PathBuf {
     let out = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/.out/check_docs")
         .join(test);
+    assert!(out.to_string_lossy().contains("tests/.out"));
     let _ = fs::remove_dir_all(&out);
     let steam = out.join("Games");
     let mods = out.join("DownloadedMods");
