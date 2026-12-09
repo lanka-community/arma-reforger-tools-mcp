@@ -51,6 +51,23 @@ fn reads_the_saved_facts_of_the_last_import() {
     assert!(saved_facts().unwrap().tools_buildid > 0);
 }
 
+#[test]
+fn names_the_saved_facts_and_the_fix_when_they_are_not_valid_json() {
+    let text = read_facts("{").unwrap_err().to_string();
+
+    assert!(
+        text.starts_with(
+            "reforger check-docs cannot read src/import-facts.json, which is built into \
+             the program:"
+        ),
+        "{text}"
+    );
+    assert!(
+        text.ends_with("Run `cargo xtask import`, then `cargo build --release`."),
+        "{text}"
+    );
+}
+
 fn run_with_saved_build(tools_buildid: u64, steam: &Path) -> String {
     let mut out = Vec::new();
     run(

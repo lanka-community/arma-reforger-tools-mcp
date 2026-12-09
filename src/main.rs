@@ -25,12 +25,10 @@ use std::io::Write as _;
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::args().nth(1).as_deref() == Some("check-docs") {
-        let saved = check_docs::saved_facts()?;
-        check_docs::run(
-            &saved,
-            &steam::SteamSearch::Registry,
-            &mut std::io::stdout(),
-        )?;
+        if let Err(err) = check_docs::run_from_env(&mut std::io::stdout()) {
+            writeln!(std::io::stderr(), "{err}")?;
+            std::process::exit(check_docs::EXIT_SHOWN_TO_USER);
+        }
         return Ok(());
     }
     if std::env::args().nth(1).as_deref() == Some("setup") {
