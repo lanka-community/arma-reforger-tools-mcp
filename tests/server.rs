@@ -274,7 +274,7 @@ async fn runs_check_docs_of_the_release_build_at_session_start() {
         .await
         .unwrap();
 
-    assert_eq!(session_start["matcher"], json!("startup"));
+    assert_eq!(session_start["matcher"], json!("startup|resume|clear"));
     assert_eq!(
         session_start["hooks"][0]["command"],
         json!("\"${CLAUDE_PLUGIN_ROOT}/target/release/reforger\" check-docs")
