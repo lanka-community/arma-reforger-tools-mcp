@@ -73,7 +73,10 @@ fn run_with_saved_build(tools_buildid: u64, steam: &Path) -> String {
     run(
         &ImportFacts {
             tools_buildid,
-            ..ImportFacts::default()
+            wiki_pages: 0,
+            engine_pages: 0,
+            enfusion_classes: 0,
+            arma_classes: 0,
         },
         &SteamSearch::Folder(steam.display().to_string()),
         &mut out,
