@@ -49,8 +49,8 @@ rmcp = { version = "3.10.0", features = ["transport-io"] }
 schemars = "1.2.3"
 # -- Serde & Content Formats
 flate2 = "1.1.11"
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = { version = "1.0.154", features = ["preserve_order"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
 # -- Others
 getrandom = "0.4.3"
 strsim = "0.11.1"
