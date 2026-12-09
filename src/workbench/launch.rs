@@ -87,6 +87,8 @@ pub(super) struct FakeWindows {
     pub(super) steam_logs_in: bool,
 
     pub(super) steam_starts: std::sync::Mutex<Vec<String>>,
+
+    pub(super) workbench_close: super::close::FakeClose,
 }
 
 async fn ensure_steam(settings: &Settings, exe: &str) -> Result<bool> {

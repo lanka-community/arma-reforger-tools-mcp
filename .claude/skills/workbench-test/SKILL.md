@@ -24,10 +24,10 @@ This skill holds only what a user of the plugin does not need. To start Workbenc
 5. **Close Workbench.** Close only a Workbench that you started in step 2. A Workbench that ran before you started can have unsaved work of the owner: ask the owner first.
 
    ```sh
-   powershell.exe -NoProfile -Command "Get-Process | Where-Object { \$_.ProcessName -like 'ArmaReforgerWorkbench*' } | ForEach-Object { \$_.CloseMainWindow() | Out-Null }; Start-Sleep 20; Get-Process | Where-Object { \$_.ProcessName -like 'ArmaReforgerWorkbench*' } | Stop-Process -Force; 'closed'" | tr -d '\r'
+   cargo xtask call-tool workbench_close
    ```
 
-   It asks Workbench to close, and stops it by force after 20 seconds. No Tool does this, because a forced stop loses unsaved work.
+   The step is done when the answer says that Workbench is closed. When the answer says that Workbench waits for the user, a test change is not saved: answer the question in Workbench, or ask the owner.
 
 ## Tool calls
 

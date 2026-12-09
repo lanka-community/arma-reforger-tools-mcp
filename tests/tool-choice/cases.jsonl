@@ -30,3 +30,5 @@
 {"question":"In which Reforger updates was scripts/Game/Character/SCR_CharacterControllerComponent.c touched?","tools":["script_diff"],"args":{"file":"scripts/Game/Character/SCR_CharacterControllerComponent.c"}}
 {"question":"A new Reforger patch is out. Get the scripts of the new game version onto this computer so we can compare them.","tools":["script_sync"]}
 {"question":"Update my local copy of Bohemia's script history repo.","tools":["script_sync"]}
+{"question":"close Workbench","tools":["workbench_close"]}
+{"question":"save my work and close Workbench","tools":["workbench_close"]}

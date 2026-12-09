@@ -36,6 +36,7 @@ claude plugin install reforger@reforger-local
 | `workbench_status` | Checks the connection to a running Workbench, copies the Handler script into the open mod, and names that mod. |
 | `workbench_launch` | Starts Workbench with one of your mods open, finds it through Steam, and waits until the scripts are compiled. |
 | `workbench_cleanup` | Deletes the Handler script folder from one of your mods, so that Workbench does not pack it. Works when Workbench is closed. |
+| `workbench_close` | Closes Workbench like the X button of its window. Workbench asks you about unsaved work, and the tool never stops it by force. |
 | `reference_sync`   | Downloads the Reference mods that your mod repos list, and deletes the ones it downloaded that no list has.    |
 | `script_sync`      | Downloads or updates a local copy of the game scripts of every game version, from Bohemia's Script-Diff repo. |
 | `script_diff`      | Shows what changed in the game scripts between two game versions: the changed files, the diff of one file, or the versions in which a file changed. |

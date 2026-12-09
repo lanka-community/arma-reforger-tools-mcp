@@ -153,3 +153,9 @@
 - `script_sync` clones the repo into `REFORGER_SCRIPT_DIFF_PATH`, or fetches the new tags. `script_diff` lists the changed files between two versions, gives the diff of one file, or lists the versions in which one file changed.
 - The server runs the `git` command, not the `gix` crate (ADR 0014). The tests build a small git repo with tags in a temp folder, so they need git but no internet.
 - New skill `fix-after-update`: it reads the diff of the game file of each `modded class` of a mod. The default `to` is the newest tag, because the game folder has no version file (#156). The Experimental repo is not in this version.
+
+## workbench_close (#109)
+
+- New Tool `workbench_close`. It is not a Port: the old `wb_save` saved the world of the World Editor, and `wb_stop` stopped the game mode. Neither closed Workbench.
+- It closes Workbench like the X button of its main window, and Workbench asks the user about unsaved work (ADR 0015). It never stops Workbench by force. A test on Workbench 1.9 showed that the API cannot save all open work, and that `Workbench.Exit(0)` loses unsaved work with no question.
+- The `workbench-test` skill now closes Workbench with this Tool. Its PowerShell command stopped Workbench by force after 20 seconds.

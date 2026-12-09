@@ -13,6 +13,7 @@ use super::*;
 use crate::mcp::test_support::fake_workbench::{Reply, free_port, serve};
 use crate::mcp::test_support::{self, Answer};
 use crate::server::Server;
+use crate::workbench::close::{FakeClose, OnClose};
 use crate::workbench::launch::{FakeWindows, StartCommand};
 use crate::workbench::settings::{Port, Starter};
 use crate::workbench::steam::FakeSteam;
@@ -30,6 +31,9 @@ mod launch;
 
 #[path = "tools_tests_cleanup.rs"]
 mod cleanup;
+
+#[path = "tools_tests_close.rs"]
+mod close;
 
 struct Setup {
     documents: tempfile::TempDir,
@@ -197,6 +201,13 @@ impl Setup {
         test_support::call(&client, "workbench_cleanup", input).await
     }
 
+    async fn close(&self, windows: Arc<FakeWindows>) -> Answer {
+        let port = Port::Valid(free_port().await);
+        let settings = self.settings(port, None, Starter::Test(windows));
+        let client = test_support::connect(router::<Server>(settings)).await;
+        test_support::call(&client, "workbench_close", json!({})).await
+    }
+
     fn settings(&self, port: Port, steam: Option<String>, starter: Starter) -> Settings {
         Settings {
             host: Some("127.0.0.1".to_owned()),
@@ -210,6 +221,7 @@ impl Setup {
             starter,
             steam_timeout: Duration::from_millis(300),
             start_timeout: Duration::from_millis(600),
+            close_timeout: Duration::from_millis(300),
             poll_interval: Duration::from_millis(50),
         }
     }
@@ -244,6 +256,7 @@ fn fake_windows(
         steam_logged_in: AtomicBool::new(logged_in),
         steam_logs_in: logs_in,
         steam_starts: Mutex::new(Vec::new()),
+        workbench_close: FakeClose::new(false, OnClose::Ends { after_polls: 0 }),
     }
 }
 

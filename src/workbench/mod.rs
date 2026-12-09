@@ -2,6 +2,7 @@
 
 mod bridge;
 mod cleanup;
+mod close;
 mod error;
 mod install;
 mod launch;
