@@ -32,6 +32,11 @@ pub enum SubCmd {
     )]
     #[command(subcommand)]
     PortStatus(PortStatusCmd),
+    #[command(
+        about = "The steps of the wiki-export skill around the browser, which saves a new src/wiki/source/export.xml from the wiki"
+    )]
+    #[command(subcommand)]
+    WikiExport(WikiExportCmd),
 }
 
 #[derive(Args, Debug)]
@@ -127,4 +132,16 @@ pub enum NewStatus {
     Ported,
     NotNeeded,
     NotYet,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum WikiExportCmd {
+    #[command(
+        about = "Write target/wiki-export/export.js: the browser script of .claude/skills/wiki-export, with the titles of the committed export.xml and the path to save the new one"
+    )]
+    Script,
+    #[command(
+        about = "Check that the new export.xml has every Arma Reforger page of the committed one. Exits with 1 and names the lost pages"
+    )]
+    Check,
 }

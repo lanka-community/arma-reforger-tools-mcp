@@ -9,6 +9,7 @@ mod net_api;
 mod port_status;
 mod tool_choice;
 mod wiki_export;
+mod wiki_export_skill;
 mod wikitext;
 #[path = "../../src/workbench/wire.rs"]
 mod wire;
@@ -32,6 +33,7 @@ fn main() -> ExitCode {
         SubCmd::NetApi(args) => net_api::run(&args).map_err(Error::from),
         SubCmd::CallTool(args) => call_tool::run(&args).map_err(Error::from),
         SubCmd::PortStatus(command) => port_status::run(&command).map_err(Error::from),
+        SubCmd::WikiExport(command) => wiki_export_skill::run(&command),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

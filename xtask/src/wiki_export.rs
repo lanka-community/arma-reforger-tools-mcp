@@ -29,11 +29,19 @@ pub fn reforger_pages(path: &Path) -> Result<Vec<WikiPage>> {
 }
 
 pub fn reforger_titles(path: &Path) -> Result<Vec<String>> {
-    Ok(read(path)?
+    Ok(titles_in(read(path)?))
+}
+
+pub fn reforger_titles_in_xml(xml: &str, path: &Path) -> Result<Vec<String>> {
+    Ok(titles_in(parse(xml, path)?))
+}
+
+fn titles_in(pages: Vec<(String, WikiPage)>) -> Vec<String> {
+    pages
         .into_iter()
         .filter(|(namespace, _)| namespace == REFORGER_NAMESPACE)
         .map(|(_, page)| page.title)
-        .collect())
+        .collect()
 }
 
 fn read(path: &Path) -> Result<Vec<(String, WikiPage)>> {
@@ -41,11 +49,15 @@ fn read(path: &Path) -> Result<Vec<(String, WikiPage)>> {
         path: path.to_owned(),
         source,
     })?;
+    parse(&xml, path)
+}
+
+fn parse(xml: &str, path: &Path) -> Result<Vec<(String, WikiPage)>> {
     let xml_error = |source| Error::Xml {
         path: path.to_owned(),
         source,
     };
-    let mut reader = Reader::from_str(&xml);
+    let mut reader = Reader::from_str(xml);
     let mut pages = Vec::new();
     let (mut title, mut namespace, mut wikitext) = (String::new(), String::new(), String::new());
     loop {

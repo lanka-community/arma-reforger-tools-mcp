@@ -65,12 +65,12 @@ pub fn print_export_steps() -> Result<()> {
     Ok(())
 }
 
-fn repo_root() -> PathBuf {
+pub fn repo_root() -> PathBuf {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     manifest.parent().unwrap_or(manifest).to_owned()
 }
 
-fn export_path(repo: &Path) -> PathBuf {
+pub fn export_path(repo: &Path) -> PathBuf {
     repo.join("src/wiki/source/export.xml")
 }
 
