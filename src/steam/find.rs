@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use super::library::{Libraries, read_vdf};
+use super::vdf_walk::Walk;
 use crate::host_path::host_path;
 
 pub const GAME_APP: u32 = 1_874_880;

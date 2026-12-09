@@ -23,10 +23,7 @@ pub fn installed_tools_buildid(docs: &Path) -> Result<u64> {
         path: path.clone(),
         damage,
     })?;
-    top.block("AppState")
-        .and_then(|state| state.text("buildid"))
-        .and_then(|build| build.parse().ok())
-        .ok_or(Error::NoToolsBuildId { path })
+    vdf::app_build(&top).ok_or(Error::NoToolsBuildId { path })
 }
 
 #[cfg(test)]
