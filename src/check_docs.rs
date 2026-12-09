@@ -1,15 +1,29 @@
-use std::io::{self, Write};
+#[path = "check_docs_error.rs"]
+mod error;
+
+use std::io::Write;
 
 use serde_json::json;
 
 use crate::import_facts::{ImportFacts, TOOLS_APP};
 use crate::steam::{SteamSearch, find_app_build};
+use error::{Error, Result};
 
-pub fn saved_facts() -> serde_json::Result<ImportFacts> {
-    serde_json::from_str(include_str!("import-facts.json"))
+pub const EXIT_SHOWN_TO_USER: i32 = 2;
+
+pub fn run_from_env(out: &mut impl Write) -> Result<()> {
+    run(&saved_facts()?, &SteamSearch::Registry, out)
 }
 
-pub fn run(saved: &ImportFacts, search: &SteamSearch, out: &mut impl Write) -> io::Result<()> {
+fn saved_facts() -> Result<ImportFacts> {
+    read_facts(include_str!("import-facts.json"))
+}
+
+fn read_facts(text: &str) -> Result<ImportFacts> {
+    serde_json::from_str(text).map_err(Error::SavedFacts)
+}
+
+pub fn run(saved: &ImportFacts, search: &SteamSearch, out: &mut impl Write) -> Result<()> {
     let Some(installed) = find_app_build(search, TOOLS_APP) else {
         return Ok(());
     };
@@ -24,7 +38,8 @@ pub fn run(saved: &ImportFacts, search: &SteamSearch, out: &mut impl Write) -> i
             "additionalContext": line
         }
     });
-    writeln!(out, "{hook_output}")
+    writeln!(out, "{hook_output}")?;
+    Ok(())
 }
 
 #[cfg(test)]

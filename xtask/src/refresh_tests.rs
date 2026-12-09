@@ -4,7 +4,10 @@ use super::*;
 fn says_that_the_api_docs_need_the_import_when_the_installed_build_is_another_one() {
     let saved = ImportFacts {
         tools_buildid: 26_600_000,
-        ..ImportFacts::default()
+        wiki_pages: 0,
+        engine_pages: 0,
+        enfusion_classes: 0,
+        arma_classes: 0,
     };
 
     assert_eq!(
@@ -18,7 +21,10 @@ fn says_that_the_api_docs_need_the_import_when_the_installed_build_is_another_on
 fn says_that_the_api_docs_are_current_when_the_installed_build_is_the_saved_one() {
     let saved = ImportFacts {
         tools_buildid: 26_634_956,
-        ..ImportFacts::default()
+        wiki_pages: 0,
+        engine_pages: 0,
+        enfusion_classes: 0,
+        arma_classes: 0,
     };
 
     assert_eq!(

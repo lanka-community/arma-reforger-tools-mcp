@@ -14,39 +14,24 @@ const DOCS_VAR: &str = "REFORGER_WORKBENCH_DOCS";
 pub fn run() -> Result<()> {
     let repo = repo_root();
     let docs = docs_path()?;
-    let mut facts = ImportFacts {
-        tools_buildid: installed_tools_buildid(&docs)?,
-        ..ImportFacts::default()
-    };
+    let tools_buildid = installed_tools_buildid(&docs)?;
     let enfusion = ApiFolder::enfusion(&docs);
     let arma = ApiFolder::arma(&docs);
 
     let mut pages = wiki_pages(&export_path(&repo))?;
-    let wiki_count = pages.len();
+    let wiki_pages = pages.len();
     pages.extend(doxygen::read_engine_pages(&enfusion)?);
-    let engine_count = pages.len() - wiki_count;
-    facts.wiki_pages = wiki_count;
-    facts.engine_pages = engine_count;
+    let engine_pages = pages.len() - wiki_pages;
     let changes = knowledge::write_pages(&repo.join("src/wiki/pages"), &pages)?;
     println!(
-        "Pages: {wiki_count} wiki pages and {engine_count} engine pages. \
+        "Pages: {wiki_pages} wiki pages and {engine_pages} engine pages. \
          {} written, {} deleted, {} unchanged.",
         changes.written, changes.deleted, changes.unchanged
     );
 
     let mut lines = String::new();
-    for (folder, count) in [
-        (enfusion, &mut facts.enfusion_classes),
-        (arma, &mut facts.arma_classes),
-    ] {
-        let classes = doxygen::read_classes(&folder)?;
-        println!("API classes from {}: {}", folder.public_name, classes.len());
-        *count = classes.len();
-        for class in classes {
-            lines.push_str(&serde_json::to_string(&class)?);
-            lines.push('\n');
-        }
-    }
+    let enfusion_classes = add_class_lines(&enfusion, &mut lines)?;
+    let arma_classes = add_class_lines(&arma, &mut lines)?;
     let classes_path = repo.join("src/api-docs/classes.jsonl");
     let written = knowledge::write_if_changed(&classes_path, &lines)?;
     println!(
@@ -55,6 +40,13 @@ pub fn run() -> Result<()> {
         if written { "written" } else { "unchanged" }
     );
 
+    let facts = ImportFacts {
+        tools_buildid,
+        wiki_pages,
+        engine_pages,
+        enfusion_classes,
+        arma_classes,
+    };
     let facts_path = facts_path(&repo);
     let written =
         knowledge::write_if_changed(&facts_path, &(serde_json::to_string_pretty(&facts)? + "\n"))?;
@@ -83,6 +75,16 @@ pub fn print_export_steps() -> Result<()> {
     );
     println!("{}", titles.join("\n"));
     Ok(())
+}
+
+fn add_class_lines(folder: &ApiFolder, lines: &mut String) -> Result<usize> {
+    let classes = doxygen::read_classes(folder)?;
+    println!("API classes from {}: {}", folder.public_name, classes.len());
+    for class in &classes {
+        lines.push_str(&serde_json::to_string(class)?);
+        lines.push('\n');
+    }
+    Ok(classes.len())
 }
 
 pub fn repo_root() -> PathBuf {

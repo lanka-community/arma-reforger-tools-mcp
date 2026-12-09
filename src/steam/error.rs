@@ -22,12 +22,6 @@ pub enum Error {
     #[error("{} has no \"installdir\"", .file.display())]
     NoInstallDir { file: PathBuf },
 
-    #[error(
-        "{} has no number in \"buildid\". Let Steam verify the files of the app.",
-        .file.display()
-    )]
-    NoBuildId { file: PathBuf },
-
     #[error("{} does not exist", .folder.display())]
     NoAppFolder { folder: PathBuf },
 }

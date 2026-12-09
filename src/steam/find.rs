@@ -69,7 +69,7 @@ pub fn find_game(search: &SteamSearch) -> Option<PathBuf> {
 
 pub fn find_app_build(search: &SteamSearch, app: u32) -> Option<u64> {
     let steam = steam_folder(search, &mut Vec::new())?;
-    Libraries::read(&steam).ok()?.app_build(app).ok()
+    Libraries::read(&steam).ok()?.app_build(app)
 }
 
 pub fn steam_from_registry() -> Option<String> {

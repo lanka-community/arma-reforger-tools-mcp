@@ -51,12 +51,32 @@ fn reads_the_saved_facts_of_the_last_import() {
     assert!(saved_facts().unwrap().tools_buildid > 0);
 }
 
+#[test]
+fn names_the_saved_facts_and_the_fix_when_they_are_not_valid_json() {
+    let text = read_facts("{").unwrap_err().to_string();
+
+    assert!(
+        text.starts_with(
+            "reforger check-docs cannot read src/import-facts.json, which is built into \
+             the program:"
+        ),
+        "{text}"
+    );
+    assert!(
+        text.ends_with("Run `cargo xtask import`, then `cargo build --release`."),
+        "{text}"
+    );
+}
+
 fn run_with_saved_build(tools_buildid: u64, steam: &Path) -> String {
     let mut out = Vec::new();
     run(
         &ImportFacts {
             tools_buildid,
-            ..ImportFacts::default()
+            wiki_pages: 0,
+            engine_pages: 0,
+            enfusion_classes: 0,
+            arma_classes: 0,
         },
         &SteamSearch::Folder(steam.display().to_string()),
         &mut out,
@@ -69,6 +89,7 @@ fn sample_steam(test: &str) -> PathBuf {
     let out = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/.out/check_docs")
         .join(test);
+    assert!(out.to_string_lossy().contains("tests/.out"));
     let _ = fs::remove_dir_all(&out);
     let steam = out.join("Games");
     let mods = out.join("DownloadedMods");
