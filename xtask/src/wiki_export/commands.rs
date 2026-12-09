@@ -5,9 +5,9 @@ use std::process::Command;
 
 use serde::Serialize;
 
+use super::pages;
 use crate::cmd::WikiExportCmd;
 use crate::import::{EXPORT_XML, export_path, repo_root};
-use crate::wiki_export;
 use crate::{Error, Result};
 
 const INPUT_NAME: &str = "WIKI_EXPORT_INPUT";
@@ -49,7 +49,7 @@ pub fn lost_titles(before: &[String], after: &[String]) -> Vec<String> {
 fn write_script() -> Result<()> {
     let repo = repo_root();
     let export = export_path(&repo);
-    let titles = wiki_export::reforger_titles(&export)?;
+    let titles = pages::reforger_titles(&export)?;
     let template_path = template_path(&repo);
     let template = fs::read_to_string(&template_path).map_err(|source| Error::Read {
         path: template_path.clone(),
@@ -78,8 +78,8 @@ fn write_script() -> Result<()> {
 fn check(repo: &Path) -> Result<()> {
     let committed_name = format!("HEAD:{EXPORT_XML}");
     let committed = committed_export(repo, &committed_name)?;
-    let before = wiki_export::reforger_titles_in_xml(&committed, &committed_name)?;
-    let after = wiki_export::reforger_titles(&export_path(repo))?;
+    let before = pages::reforger_titles_in_xml(&committed, &committed_name)?;
+    let after = pages::reforger_titles(&export_path(repo))?;
     let lost = lost_titles(&before, &after);
     if !lost.is_empty() {
         return Err(Error::LostWikiPages { titles: lost });
@@ -113,5 +113,5 @@ fn template_path(repo: &Path) -> PathBuf {
 }
 
 #[cfg(test)]
-#[path = "wiki_export_skill_tests.rs"]
+#[path = "commands_tests.rs"]
 mod tests;
