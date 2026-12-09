@@ -42,7 +42,7 @@ Do not edit the files in `pages/` by hand. Rebuild them:
 
 1. Set `REFORGER_WORKBENCH_DOCS` to the docs folder of the Steam install of Arma Reforger Tools, for example `/mnt/d/Games/steamapps/common/Arma Reforger Tools/Workbench/docs`.
 2. Renew `source/export.xml`. The wiki answers 403 to scripts, so save it in a browser: `cargo xtask import --export-list` prints the steps and the page list.
-3. Run `cargo xtask import`. It rewrites `pages/` and `../api-docs/classes.jsonl`, and changes only the files whose text changed. A second run changes no file. It also saves the Steam build of Arma Reforger Tools (`buildid` in `steamapps/appmanifest_1874910.acf` of the same Steam library) in `../import-facts.json`. `reforger check-docs` compares this build with the installed one at the start of each session.
-4. Run `cargo nextest run`. `tests/knowledge_base.rs` holds the page and class counts: change them when the game added or removed pages.
+3. Run `cargo xtask import`. It rewrites `pages/` and `../api-docs/classes.jsonl`, and changes only the files whose text changed. A second run changes no file. It also saves the Steam build of Arma Reforger Tools (`buildid` in `steamapps/appmanifest_1874910.acf` of the same Steam library) in `../import-facts.json`. `reforger check-docs` compares this build with the installed one at the start of each session. The same file gets the counts that the import read: wiki pages, engine pages, Enfusion classes, and Arma classes.
+4. Run `cargo nextest run`. `tests/knowledge_base.rs` compares the files in `pages/` and the lines in `classes.jsonl` with the counts in `../import-facts.json`, so a new import needs no change to the tests.
 
 The converter is in `xtask/src/wikitext/`. A template that it does not know stops the import with the template name, so add the new template to `render` in `templates.rs`.

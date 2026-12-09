@@ -54,7 +54,10 @@ fn reads_the_saved_facts_of_the_last_import() {
 fn run_with_saved_build(tools_buildid: u64, steam: &Path) -> String {
     let mut out = Vec::new();
     run(
-        &ImportFacts { tools_buildid },
+        &ImportFacts {
+            tools_buildid,
+            ..ImportFacts::default()
+        },
         &SteamSearch::Folder(steam.display().to_string()),
         &mut out,
     )

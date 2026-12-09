@@ -16,8 +16,9 @@ pub fn run() -> Result<()> {
     let docs = env::var_os(DOCS_VAR)
         .map(PathBuf::from)
         .ok_or(Error::DocsPathNotSet)?;
-    let facts = ImportFacts {
+    let mut facts = ImportFacts {
         tools_buildid: installed_tools_buildid(&docs)?,
+        ..ImportFacts::default()
     };
     let enfusion = ApiFolder::enfusion(&docs);
     let arma = ApiFolder::arma(&docs);
@@ -26,6 +27,8 @@ pub fn run() -> Result<()> {
     let wiki_count = pages.len();
     pages.extend(doxygen::read_engine_pages(&enfusion)?);
     let engine_count = pages.len() - wiki_count;
+    facts.wiki_pages = wiki_count;
+    facts.engine_pages = engine_count;
     let changes = knowledge::write_pages(&repo.join("src/wiki/pages"), &pages)?;
     println!(
         "Pages: {wiki_count} wiki pages and {engine_count} engine pages. \
@@ -34,9 +37,13 @@ pub fn run() -> Result<()> {
     );
 
     let mut lines = String::new();
-    for folder in [enfusion, arma] {
+    for (folder, count) in [
+        (enfusion, &mut facts.enfusion_classes),
+        (arma, &mut facts.arma_classes),
+    ] {
         let classes = doxygen::read_classes(&folder)?;
         println!("API classes from {}: {}", folder.public_name, classes.len());
+        *count = classes.len();
         for class in classes {
             lines.push_str(&serde_json::to_string(&class)?);
             lines.push('\n');
