@@ -8,6 +8,8 @@ mod mcp;
 mod mod_folder;
 #[path = "reference-mods/mod.rs"]
 mod reference_mods;
+#[path = "script-diff/mod.rs"]
+mod script_diff;
 mod server;
 mod setup;
 mod steam;

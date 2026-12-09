@@ -28,6 +28,10 @@ _Avoid_: UUID, ID (alone), hash
 A Workshop mod that the agent reads to learn how a feature works. It is listed in a mod repo and is never stored in git.
 _Avoid_: Example mod, dependency
 
+**Script-Diff clone**:
+A local copy of Bohemia's Arma-Reforger-Script-Diff repo on the user's computer. It has the game scripts of each game version, one tag for each version, for example `v1.9.0.37`.
+_Avoid_: Script cache, script history
+
 **Scenario Framework**:
 The built-in Reforger system for building missions from areas, layers, slots, and actions with little or no script code.
 
