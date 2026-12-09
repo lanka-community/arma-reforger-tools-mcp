@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::process::ExitStatus;
 
 use crate::import_facts::TOOLS_APP;
+use crate::refresh_error::RefreshError;
 use crate::{call_tool, net_api, port_status, vdf, wikitext};
 
 pub type Result<T> = core::result::Result<T, Error>;
@@ -30,9 +31,8 @@ pub enum Error {
         path: PathBuf,
     },
 
-    ClassWithoutName {
+    PageNameNotUtf8 {
         path: PathBuf,
-        line: usize,
     },
 
     SamePath {
@@ -52,11 +52,6 @@ pub enum Error {
         task: &'static str,
         step: &'static str,
         source: std::io::Error,
-    },
-
-    Git {
-        args: String,
-        detail: String,
     },
 
     BadCase {
@@ -85,6 +80,7 @@ pub enum Error {
     },
 
     CallTool(call_tool::Error),
+    Refresh(RefreshError),
     NetApi(net_api::Error),
     PortStatus(port_status::Error),
     Wikitext {
@@ -139,9 +135,10 @@ impl fmt::Display for Error {
                 "{} lists no engine page. Check that REFORGER_WORKBENCH_DOCS names the Workbench docs folder.",
                 path.display()
             ),
-            Self::ClassWithoutName { path, line } => write!(
+            Self::PageNameNotUtf8 { path } => write!(
                 f,
-                "{} line {line} has no \"name\". Run `cargo xtask import` to write the file again.",
+                "The name of {} is not UTF-8. Delete the file, then run `cargo xtask refresh` \
+                 again.",
                 path.display()
             ),
             Self::SamePath {
@@ -164,10 +161,6 @@ impl fmt::Display for Error {
                 f,
                 "{task} cannot start `{step}`: {source}. Install the program (see the \
                  \"Development\" section of README.md)."
-            ),
-            Self::Git { args, detail } => write!(
-                f,
-                "`git {args}` failed: {detail}. Run refresh in a git clone of this repo."
             ),
             Self::BadCase { line, source } => write!(
                 f,
@@ -192,6 +185,7 @@ impl fmt::Display for Error {
             Self::Read { path, source } => write!(f, "Cannot read {}: {source}", path.display()),
             Self::Write { path, source } => write!(f, "Cannot write {}: {source}", path.display()),
             Self::CallTool(err) => write!(f, "{err}"),
+            Self::Refresh(err) => write!(f, "{err}"),
             Self::NetApi(err) => write!(f, "{err}"),
             Self::PortStatus(err) => write!(f, "{err}"),
             Self::Wikitext { title, source } => write!(f, "Page \"{title}\": {source}"),
@@ -215,6 +209,7 @@ impl std::error::Error for Error {
             | Self::ClaudeNotStarted { source } => Some(source),
             Self::BadCase { source, .. } => Some(source),
             Self::CallTool(err) => Some(err),
+            Self::Refresh(err) => Some(err),
             Self::NetApi(err) => Some(err),
             Self::PortStatus(err) => Some(err),
             Self::Wikitext { source, .. } => Some(source),
@@ -227,11 +222,10 @@ impl std::error::Error for Error {
             | Self::NoToolsBuildId { .. }
             | Self::NoWikiPages { .. }
             | Self::NoEnginePages { .. }
-            | Self::ClassWithoutName { .. }
+            | Self::PageNameNotUtf8 { .. }
             | Self::SamePath { .. }
             | Self::BadSelector(_)
             | Self::StepFailed { .. }
-            | Self::Git { .. }
             | Self::ClaudeRunStopped
             | Self::NoToolChoiceCase { .. }
             | Self::ToolChoiceBelowFloor { .. } => None,
@@ -242,6 +236,12 @@ impl std::error::Error for Error {
 impl From<call_tool::Error> for Error {
     fn from(err: call_tool::Error) -> Self {
         Self::CallTool(err)
+    }
+}
+
+impl From<RefreshError> for Error {
+    fn from(err: RefreshError) -> Self {
+        Self::Refresh(err)
     }
 }
 

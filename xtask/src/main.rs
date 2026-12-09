@@ -11,6 +11,7 @@ mod knowledge;
 mod net_api;
 mod port_status;
 mod refresh;
+mod refresh_error;
 mod step;
 mod tool_choice;
 mod tools_build;

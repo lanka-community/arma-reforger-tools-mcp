@@ -73,9 +73,61 @@ fn stops_when_a_class_line_has_no_name() {
     let err = Snapshot::read(&repo).unwrap_err();
 
     assert!(
-        matches!(err, Error::ClassWithoutName { line: 1, .. }),
+        matches!(
+            err,
+            Error::Refresh(RefreshError::ClassWithoutName { line: 1, .. })
+        ),
         "{err}"
     );
+    assert!(
+        err.to_string()
+            .ends_with("then run `cargo xtask refresh` again.")
+    );
+}
+
+#[test]
+fn names_the_file_the_line_and_the_fix_when_a_class_line_is_not_valid_json() {
+    let repo = sample_repo("class_line_is_not_valid_json");
+    write_classes(&repo, &["ActionManager"]);
+    let classes = repo.join("src/api-docs/classes.jsonl");
+    fs::write(
+        &classes,
+        fs::read_to_string(&classes).unwrap() + "{\"name\":\n",
+    )
+    .unwrap();
+
+    let err = Snapshot::read(&repo).unwrap_err();
+
+    assert!(
+        matches!(
+            err,
+            Error::Refresh(RefreshError::BadClassLine { line: 2, .. })
+        ),
+        "{err}"
+    );
+    let text = err.to_string();
+    assert!(text.starts_with(&format!("{} line 2 is not valid JSON: ", classes.display())));
+    assert!(text.ends_with(
+        "Run `cargo xtask import` to write the file again, then run `cargo xtask refresh` again."
+    ));
+}
+
+#[cfg(unix)]
+#[test]
+fn stops_when_a_page_name_is_not_utf8() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let repo = sample_repo("page_name_is_not_utf8");
+    write_classes(&repo, &["ActionManager"]);
+    let pages = repo.join("src/wiki/pages/arma_reforger");
+    fs::create_dir_all(&pages).unwrap();
+    fs::write(pages.join(OsStr::from_bytes(b"guide\xff.md")), "a\n").unwrap();
+    fs::write(pages.join(OsStr::from_bytes(b"guide\xfe.md")), "b\n").unwrap();
+
+    let err = Snapshot::read(&repo).unwrap_err();
+
+    assert!(matches!(err, Error::PageNameNotUtf8 { .. }), "{err}");
 }
 
 fn sample_repo(test: &str) -> PathBuf {

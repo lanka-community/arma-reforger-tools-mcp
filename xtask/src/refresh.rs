@@ -1,4 +1,5 @@
 use std::fs;
+use std::io::ErrorKind;
 use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, SystemTime};
@@ -6,11 +7,12 @@ use std::time::{Duration, SystemTime};
 use crate::change_report::{ChangeReport, Snapshot};
 use crate::import::{self, docs_path, export_path, facts_path, repo_root};
 use crate::import_facts::ImportFacts;
+use crate::refresh_error::RefreshError;
 use crate::step;
 use crate::tools_build::installed_tools_buildid;
 use crate::{Error, Result};
 
-const TESTS: &str = "cargo nextest run --test knowledge_base --test server";
+const TESTS: &str = "cargo nextest run --run-ignored all --test knowledge_base --test server";
 const RELEASE_BUILD: &str = "cargo build --release";
 const MAX_EXPORT_DAYS: u64 = 30;
 
@@ -21,16 +23,10 @@ pub fn run() -> Result<()> {
         1,
         "compare the installed Arma Reforger Tools build with the saved one",
     );
-    let saved = saved_facts(&facts_path(&repo))?;
-    println!(
-        "{}",
-        docs_line(&saved, installed_tools_buildid(&docs_path()?)?)
-    );
+    println!("{}", compare_builds(&repo, &docs_path()?)?);
 
     heading(2, "check the age of the wiki export");
-    let export = export_path(&repo);
-    let saved_at = export_saved_at(&repo, &export)?;
-    println!("{}", export_line(days_between(saved_at, SystemTime::now())));
+    println!("{}", export_age(&repo, SystemTime::now())?);
 
     heading(3, "import the Knowledge base");
     let before = Snapshot::read(&repo)?;
@@ -48,6 +44,33 @@ pub fn run() -> Result<()> {
     Ok(())
 }
 
+pub fn compare_builds(repo: &Path, docs: &Path) -> Result<String> {
+    let saved = saved_facts(&facts_path(repo))?;
+    let installed = installed_tools_buildid(docs)?;
+    Ok(match saved.outdated_docs(installed) {
+        Some(outdated) => format!("{outdated} The import in step 3 updates them."),
+        None => {
+            format!("The API docs are from the installed Arma Reforger Tools build {installed}.")
+        }
+    })
+}
+
+pub fn export_age(repo: &Path, now: SystemTime) -> Result<String> {
+    let export = export_path(repo);
+    let saved_at = export_saved_at(repo, &export)?;
+    let days = now.duration_since(saved_at).unwrap_or_default().as_secs() / 86_400;
+    let shown = export.strip_prefix(repo).unwrap_or(&export).display();
+    let age = format!("{shown} is {days} days old.");
+    if days <= MAX_EXPORT_DAYS {
+        return Ok(age);
+    }
+    Ok(format!(
+        "{age} The import in step 3 uses it as it is. To get the current wiki pages, run the \
+         developer skill `wiki-export` (.claude/skills/wiki-export/) after this refresh: it \
+         saves a new export.xml and imports it."
+    ))
+}
+
 fn heading(number: usize, title: &str) {
     println!("\n=== refresh {number}/6: {title}");
 }
@@ -57,49 +80,38 @@ fn saved_facts(path: &Path) -> Result<ImportFacts> {
         path: path.to_owned(),
         source,
     })?;
-    Ok(serde_json::from_str(&text)?)
-}
-
-fn docs_line(saved: &ImportFacts, installed: u64) -> String {
-    match saved.outdated_docs(installed) {
-        Some(outdated) => format!("{outdated} The import in step 3 updates them."),
-        None => {
-            format!("The API docs are from the installed Arma Reforger Tools build {installed}.")
-        }
-    }
-}
-
-fn export_line(days: u64) -> String {
-    let age = format!("src/wiki/source/export.xml is {days} days old.");
-    if days <= MAX_EXPORT_DAYS {
-        return age;
-    }
-    format!(
-        "{age} To get the current wiki pages, save a new one with the developer skill \
-         `wiki-export` (.claude/skills/wiki-export/), then run `cargo xtask refresh` again."
+    Ok(
+        serde_json::from_str(&text).map_err(|source| RefreshError::BadFacts {
+            path: path.to_owned(),
+            source,
+        })?,
     )
 }
 
-fn days_between(saved: SystemTime, now: SystemTime) -> u64 {
-    now.duration_since(saved).unwrap_or_default().as_secs() / 86_400
-}
-
 fn export_saved_at(repo: &Path, export: &Path) -> Result<SystemTime> {
-    let changed = git(repo, &["status", "--porcelain", "--"], export)?;
-    if !changed.trim().is_empty() {
-        return fs::metadata(export)
-            .and_then(|meta| meta.modified())
-            .map_err(|source| Error::Read {
+    let modified = match fs::metadata(export).and_then(|meta| meta.modified()) {
+        Ok(modified) => modified,
+        Err(source) if source.kind() == ErrorKind::NotFound => {
+            return Err(RefreshError::NoExport {
+                path: export.to_owned(),
+            }
+            .into());
+        }
+        Err(source) => {
+            return Err(Error::Read {
                 path: export.to_owned(),
                 source,
             });
+        }
+    };
+    let changed = git(repo, &["status", "--porcelain", "--"], export)?;
+    if !changed.trim().is_empty() {
+        return Ok(modified);
     }
     let committed = git(repo, &["log", "-1", "--format=%ct", "--"], export)?;
-    let seconds = committed.trim().parse().map_err(|_| Error::Git {
-        args: format!("log -1 --format=%ct -- {}", export.display()),
-        detail: format!("no commit time in \"{}\"", committed.trim()),
-    })?;
-    Ok(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds))
+    Ok(committed.trim().parse().map_or(modified, |seconds| {
+        SystemTime::UNIX_EPOCH + Duration::from_secs(seconds)
+    }))
 }
 
 fn git(repo: &Path, args: &[&str], path: &Path) -> Result<String> {
@@ -109,15 +121,13 @@ fn git(repo: &Path, args: &[&str], path: &Path) -> Result<String> {
         .arg(path)
         .current_dir(repo)
         .output()
-        .map_err(|source| Error::Git {
-            args: shown(),
-            detail: source.to_string(),
-        })?;
+        .map_err(|source| RefreshError::GitNotStarted { source })?;
     if !output.status.success() {
-        return Err(Error::Git {
+        return Err(RefreshError::Git {
             args: shown(),
             detail: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
-        });
+        }
+        .into());
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }

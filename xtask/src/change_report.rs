@@ -6,6 +6,7 @@ use std::path::Path;
 use serde::Deserialize;
 
 use crate::knowledge;
+use crate::refresh_error::RefreshError;
 use crate::{Error, Result};
 
 #[derive(Debug)]
@@ -35,8 +36,13 @@ fn class_names(path: &Path) -> Result<BTreeSet<String>> {
     })?;
     let mut names = BTreeSet::new();
     for (index, line) in text.lines().enumerate() {
-        let class: ClassName = serde_json::from_str(line)?;
-        let name = class.name.ok_or_else(|| Error::ClassWithoutName {
+        let class: ClassName =
+            serde_json::from_str(line).map_err(|source| RefreshError::BadClassLine {
+                path: path.to_owned(),
+                line: index + 1,
+                source,
+            })?;
+        let name = class.name.ok_or_else(|| RefreshError::ClassWithoutName {
             path: path.to_owned(),
             line: index + 1,
         })?;
@@ -47,14 +53,11 @@ fn class_names(path: &Path) -> Result<BTreeSet<String>> {
 
 fn page_texts(dir: &Path) -> Result<BTreeMap<String, String>> {
     let mut pages = BTreeMap::new();
-    for file in knowledge::markdown_files(dir)? {
+    for (relative, file) in knowledge::markdown_files(dir)? {
         let text = fs::read_to_string(&file).map_err(|source| Error::Read {
             path: file.clone(),
             source,
         })?;
-        let relative = file
-            .strip_prefix(dir)
-            .map_or_default(|path| path.to_string_lossy().replace('\\', "/"));
         pages.insert(relative, text);
     }
     Ok(pages)
