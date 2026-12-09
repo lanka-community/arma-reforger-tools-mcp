@@ -13,14 +13,10 @@ pub fn run(saved: &ImportFacts, search: &SteamSearch, out: &mut impl Write) -> i
     let Some(installed) = find_app_build(search, TOOLS_APP) else {
         return Ok(());
     };
-    if installed == saved.tools_buildid {
+    let Some(outdated) = saved.outdated_docs(installed) else {
         return Ok(());
-    }
-    let line = format!(
-        "The API docs are from Arma Reforger Tools build {}, but build {installed} is installed. \
-         Run `cargo xtask import`.",
-        saved.tools_buildid
-    );
+    };
+    let line = format!("{outdated} Run `cargo xtask refresh`.");
     let hook_output = json!({
         "systemMessage": line,
         "hookSpecificOutput": {

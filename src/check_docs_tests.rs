@@ -14,7 +14,7 @@ fn tells_the_user_and_claude_to_import_when_the_installed_tools_build_is_newer()
     let out = run_with_saved_build(26_600_000, &steam);
 
     let line = "The API docs are from Arma Reforger Tools build 26600000, but build 26634956 \
-                is installed. Run `cargo xtask import`.";
+                is installed. Run `cargo xtask refresh`.";
     assert_eq!(
         serde_json::from_str::<Value>(&out).unwrap(),
         json!({
