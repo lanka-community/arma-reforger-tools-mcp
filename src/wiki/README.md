@@ -42,7 +42,13 @@ Do not edit the files in `pages/` by hand. Rebuild them:
 
 1. Set `REFORGER_WORKBENCH_DOCS` to the docs folder of the Steam install of Arma Reforger Tools, for example `/mnt/d/Games/steamapps/common/Arma Reforger Tools/Workbench/docs`.
 2. Renew `source/export.xml`. The wiki answers 403 to scripts, so save it in a browser: `cargo xtask import --export-list` prints the steps and the page list.
-3. Run `cargo xtask import`. It rewrites `pages/` and `../api-docs/classes.jsonl`, and changes only the files whose text changed. A second run changes no file. It also saves the Steam build of Arma Reforger Tools (`buildid` in `steamapps/appmanifest_1874910.acf` of the same Steam library) in `../import-facts.json`. `reforger check-docs` compares this build with the installed one at the start of each session. The same file gets the counts that the import read: wiki pages, engine pages, Enfusion classes, and Arma classes.
-4. Run `cargo nextest run`. `tests/knowledge_base.rs` compares the files in `pages/` and the lines in `classes.jsonl` with the counts in `../import-facts.json`, so a new import needs no change to the tests.
+3. Run `cargo xtask refresh`. It does these steps in order, and stops at the first failure:
+   1. It compares the installed Steam build of Arma Reforger Tools (`buildid` in `steamapps/appmanifest_1874910.acf` of the same Steam library) with the build in `../import-facts.json`, and says if the API docs need the import. `reforger check-docs` does the same compare at the start of each session.
+   2. It says how old `source/export.xml` is. When it is older than 30 days, it names the developer skill `wiki-export`, which saves a new one.
+   3. It runs `cargo xtask import`. The import rewrites `pages/` and `../api-docs/classes.jsonl`, and changes only the files whose text changed, so a second run changes no file. It saves the build and the counts that it read in `../import-facts.json`: wiki pages, engine pages, Enfusion classes, and Arma classes.
+   4. It runs the Knowledge base tests: `tests/knowledge_base.rs` and `tests/server.rs`. They compare the files in `pages/` and the lines in `classes.jsonl` with the counts in `../import-facts.json`, so a new import needs no change to the tests.
+   5. It runs `cargo build --release`.
+   6. It lists the classes that the import added and removed, by name, and the pages that it added, changed, and removed.
+4. `cargo xtask refresh` commits nothing. Commit the changed files on a branch and open a PR.
 
 The converter is in `xtask/src/wikitext/`. A template that it does not know stops the import with the template name, so add the new template to `render` in `templates.rs`.
