@@ -46,7 +46,9 @@ mod tests {
             .join("steamapps/common/Arma Reforger Tools/Workbench/docs");
         fs::create_dir_all(&docs).unwrap();
         fs::write(
-            library.path().join("steamapps/appmanifest_1874910.acf"),
+            library
+                .path()
+                .join(format!("steamapps/appmanifest_{TOOLS_APP}.acf")),
             TOOLS_MANIFEST,
         )
         .unwrap();
