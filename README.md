@@ -56,7 +56,8 @@ claude plugin install reforger@reforger-local
 ```sh
 cargo fmt             # fix the format
 cargo xtask ci        # run every check of CI, in the same order
-cargo xtask import    # rebuild the Knowledge base after a game update
+cargo xtask refresh   # update the Knowledge base after a game update
+cargo xtask import    # rebuild the Knowledge base only, a step of refresh
 cargo xtask tool-choice  # check that Claude calls the right Tool (needs a Claude Code login)
 ```
 
@@ -75,9 +76,9 @@ The checks need `ast-grep`, `cargo-deny`, and `cargo-nextest`. Install them with
 
 `cargo xtask tool-choice` asks Claude Code (Haiku) each question in [`tests/tool-choice/cases.jsonl`](tests/tool-choice/cases.jsonl) 3 times, blocks the Tool call, and checks that the first call uses the expected Tool and inputs. At least 90 % must pass. CI does not run it, because it needs a Claude Code login and costs model use: about $0.02 for one run.
 
-`cargo xtask import` needs the Workbench docs of Arma Reforger Tools. [`src/wiki/README.md`](src/wiki/README.md) has the steps.
+`cargo xtask refresh` and `cargo xtask import` need the Workbench docs of Arma Reforger Tools. [`src/wiki/README.md`](src/wiki/README.md) has the steps.
 
-When a session starts, resumes, or is cleared, the plugin runs `target/release/reforger check-docs`. When the installed Arma Reforger Tools has a different Steam build than the one of the last import, it shows one line: run `cargo xtask import`. It shows nothing when the builds are the same, or when Arma Reforger Tools is not installed.
+When a session starts, resumes, or is cleared, the plugin runs `target/release/reforger check-docs`. When the installed Arma Reforger Tools has a different Steam build than the one of the last import, it shows one line: run `cargo xtask refresh`. It shows nothing when the builds are the same, or when Arma Reforger Tools is not installed.
 
 Each Capability has its own folder in `src/`. The rules for Rust code are in [`docs/agents/rust.md`](docs/agents/rust.md), and the rules for Tools are in [`docs/agents/mcp.md`](docs/agents/mcp.md).
 

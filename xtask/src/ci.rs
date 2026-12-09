@@ -1,7 +1,5 @@
-use std::path::Path;
-use std::process::Command;
-
-use crate::{Error, Result};
+use crate::Result;
+use crate::step::{self, Task};
 
 const STEPS: &[&str] = &[
     "cargo fmt --check",
@@ -13,21 +11,9 @@ const STEPS: &[&str] = &[
 ];
 
 pub fn run() -> Result<()> {
-    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
     for &step in STEPS {
         eprintln!("\n=== ci: {step}");
-        let mut words = step.split_whitespace();
-        let Some(program) = words.next() else {
-            continue;
-        };
-        let status = Command::new(program)
-            .args(words)
-            .current_dir(root)
-            .status()
-            .map_err(|source| Error::CiStepNotStarted { step, source })?;
-        if !status.success() {
-            return Err(Error::CiStepFailed { step, status });
-        }
+        step::run(Task::Ci, step)?;
     }
     eprintln!("\nci: all {} steps passed.", STEPS.len());
     Ok(())

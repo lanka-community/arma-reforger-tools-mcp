@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -49,10 +49,7 @@ pub fn write_pages(dir: &Path, pages: &[PageFile]) -> Result<Changes> {
         }
     }
     let mut changes = Changes::default();
-    for old in markdown_files(dir)? {
-        let relative = old
-            .strip_prefix(dir)
-            .map_or_default(|path| path.to_string_lossy().replace('\\', "/"));
+    for (relative, old) in markdown_files(dir)? {
         if !wanted.contains_key(relative.as_str()) {
             fs::remove_file(&old).map_err(|source| Error::Write { path: old, source })?;
             changes.deleted += 1;
@@ -113,10 +110,19 @@ pub fn page_path(name: &str) -> String {
     format!("{}.md", segments.join("/"))
 }
 
-fn markdown_files(dir: &Path) -> Result<BTreeSet<PathBuf>> {
-    let mut files = BTreeSet::new();
+pub fn markdown_files(dir: &Path) -> Result<BTreeMap<String, PathBuf>> {
+    let mut files = BTreeMap::new();
+    add_markdown_files(dir, "", &mut files)?;
+    Ok(files)
+}
+
+fn add_markdown_files(
+    dir: &Path,
+    prefix: &str,
+    files: &mut BTreeMap<String, PathBuf>,
+) -> Result<()> {
     let Ok(entries) = fs::read_dir(dir) else {
-        return Ok(files);
+        return Ok(());
     };
     for entry in entries {
         let entry = entry.map_err(|source| Error::Read {
@@ -124,6 +130,10 @@ fn markdown_files(dir: &Path) -> Result<BTreeSet<PathBuf>> {
             source,
         })?;
         let path = entry.path();
+        let name = entry
+            .file_name()
+            .into_string()
+            .map_err(|_| Error::PageNameNotUtf8 { path: path.clone() })?;
         let is_dir = entry
             .file_type()
             .map_err(|source| Error::Read {
@@ -132,12 +142,12 @@ fn markdown_files(dir: &Path) -> Result<BTreeSet<PathBuf>> {
             })?
             .is_dir();
         if is_dir {
-            files.extend(markdown_files(&path)?);
+            add_markdown_files(&path, &format!("{prefix}{name}/"), files)?;
         } else if path.extension().is_some_and(|ext| ext == "md") {
-            files.insert(path);
+            files.insert(format!("{prefix}{name}"), path);
         }
     }
-    Ok(files)
+    Ok(())
 }
 
 fn remove_empty_dirs(dir: &Path) -> Result<()> {

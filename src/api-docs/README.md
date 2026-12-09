@@ -23,4 +23,4 @@ Each class has its name, its brief and description, its parent and children, its
 
 The build puts the file into the server program, and the server reads every line when it starts. A line that is not a valid class stops the server with the line number.
 
-`cargo xtask import` rebuilds the file. See `src/wiki/README.md` for the steps.
+`cargo xtask refresh` rebuilds the file. See `src/wiki/README.md` for the steps.

@@ -8,6 +8,7 @@ use serde_json::{Map, Value, json};
 use tempfile::TempDir;
 
 use crate::cmd::ToolChoiceArgs;
+use crate::step::{self, Task};
 use crate::{Error, Result};
 
 const PASS_FLOOR: f64 = 0.9;
@@ -37,7 +38,10 @@ pub fn run(args: &ToolChoiceArgs) -> Result<()> {
             source,
         })?;
     let cases = for_tool(load_cases(&root.join(CASES))?, args.tool.as_deref())?;
-    build_server(&root)?;
+    step::run(
+        Task::ToolChoice,
+        "cargo build --release --quiet --package reforger",
+    )?;
     let work = prepare_folder(&root)?;
 
     let jobs: Vec<&Case> = cases
@@ -130,24 +134,6 @@ fn load_cases(path: &Path) -> Result<Vec<Case>> {
             })
         })
         .collect()
-}
-
-fn build_server(root: &Path) -> Result<()> {
-    let status = Command::new("cargo")
-        .args(["build", "--release", "--quiet", "--package", "reforger"])
-        .current_dir(root)
-        .status()
-        .map_err(|source| Error::CiStepNotStarted {
-            step: "cargo build --release",
-            source,
-        })?;
-    if !status.success() {
-        return Err(Error::CiStepFailed {
-            step: "cargo build --release",
-            status,
-        });
-    }
-    Ok(())
 }
 
 fn prepare_folder(root: &Path) -> Result<TempDir> {

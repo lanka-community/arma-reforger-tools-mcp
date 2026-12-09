@@ -1,4 +1,5 @@
 mod call_tool;
+mod change_report;
 mod ci;
 mod cmd;
 mod doxygen;
@@ -9,6 +10,9 @@ mod import_facts;
 mod knowledge;
 mod net_api;
 mod port_status;
+mod refresh;
+mod refresh_error;
+mod step;
 mod tool_choice;
 mod tools_build;
 #[path = "../../src/steam/vdf.rs"]
@@ -32,6 +36,7 @@ fn main() -> ExitCode {
     let result = match Cmd::parse().command {
         SubCmd::Ci => ci::run(),
         SubCmd::Import => import::run(),
+        SubCmd::Refresh => refresh::run(),
         SubCmd::ToolChoice(args) => tool_choice::run(&args),
         SubCmd::NetApi(args) => net_api::run(&args).map_err(Error::from),
         SubCmd::CallTool(args) => call_tool::run(&args).map_err(Error::from),
