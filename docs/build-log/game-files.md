@@ -20,3 +20,10 @@
 - With no input, it lists the game and each downloaded mod with its ID, file count, and full size. `source` lists the files of one of them, each with its size, and `path` counts and lists only the files with that part in their path.
 - The sizes come from the FILE table that `pak.rs` already reads, so the Tool unpacks no file and uses the same index as `game_find`.
 - The source match moved to `Index::is_source`, which `game_read` uses too. It now also takes a mod ID.
+
+## game_merge (#111)
+
+- Ported the `inspect` action of the old `prefab` Tool (`src/tools/prefab.ts`, `src/utils/prefab-ancestry.ts`) as the new Tool `game_merge`. It is a `game-files` Tool, so its name starts with `game_` (ADR 0004). It walks the parent chain through the .pak index of `game_read`, so a mod Prefab can name a game Prefab.
+- Fixed: the old code merged only by GUID, and a child component replaced the whole body of the parent component. So `Radio_ANPRC77.et` lost the `ChannelFrequency` and range of its first transceiver. Now the merge goes into every nested block and names the file of each value. Lists of plain values are replaced, and child entities match by their `ID`.
+- Fixed: the old code counted each `{` and `}` as a block, also inside a string. The new parser reads strings first, also strings over two lines. A test reads every 10th Prefab and config of the installed game.
+- Changed: `game_read` names the parent of a Prefab and `game_merge`. Not ported: the `create` action, its template, and its recipes, and the read of loose files.

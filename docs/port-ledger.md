@@ -14,7 +14,7 @@ History: 53 sessions with the old server, from 2026-11-05 to 2026-11-15.
 | --- | --- | --- | --- |
 | `animation_graph` | not yet |  | never used in 53 sessions, suggest: not needed |
 | `api_search` | ported | [tool api_search](../src/api-docs/tools.rs) | used 53 times in 4 of 53 sessions, 0 errors, last 2026-11-15, suggest: port |
-| `asset_search` | not yet |  | used 7 times in 1 of 53 sessions, 0 errors, last 2026-11-15, suggest: port |
+| `asset_search` | not needed | game_find finds files by a part of their name or path | used 7 times in 1 of 53 sessions, 0 errors, last 2026-11-15, suggest: port |
 | `building_setup` | not yet |  | never used in 53 sessions, suggest: not needed |
 | `component_search` | not yet |  | never used in 53 sessions, suggest: not needed |
 | `config_create` | not yet |  | never used in 53 sessions, suggest: not needed |
@@ -25,7 +25,7 @@ History: 53 sessions with the old server, from 2026-11-05 to 2026-11-15.
 | `layout_create` | not yet |  | never used in 53 sessions, suggest: not needed |
 | `layout_recipe` | not yet |  | never used in 53 sessions, suggest: not needed |
 | `mod` | not yet |  | never used in 53 sessions, suggest: not needed |
-| `prefab` | not yet |  | used 2 times in 1 of 53 sessions, 0 errors, last 2026-11-15, suggest: port |
+| `prefab` | ported | [tool game_merge](../src/game-files/tools.rs) | used 2 times in 1 of 53 sessions, 0 errors, last 2026-11-15, suggest: port |
 | `project` | not yet |  | never used in 53 sessions, suggest: not needed |
 | `scenario_create` | not yet |  | never used in 53 sessions, suggest: not needed |
 | `scenario_create_conflict` | not yet |  | never used in 53 sessions, suggest: not needed |
@@ -88,7 +88,7 @@ History: 53 sessions with the old server, from 2026-11-05 to 2026-11-15.
 | `gproj` | not yet |  | its tools (mod) were never used in 53 sessions, suggest: not needed |
 | `layout` | not yet |  | its tools (layout_create, layout_recipe) were never used in 53 sessions, suggest: not needed |
 | `localization` | not yet |  | no old tool uses it, suggest: not needed |
-| `prefab` | not yet |  | used through prefab (2 calls), suggest: decide together with prefab |
+| `prefab` | not needed | only the create action of the old prefab Tool used it. #111 ports the inspect action as game_merge, and no ticket asks for create | used through prefab (2 calls), suggest: decide together with prefab |
 | `scenario` | not yet |  | its tools (scenario_create) were never used in 53 sessions, suggest: not needed |
 | `script` | not yet |  | its tools (script_create, mod) were never used in 53 sessions, suggest: not needed |
 | `server-config` | not yet |  | its tools (server_config) were never used in 53 sessions, suggest: not needed |
@@ -97,12 +97,12 @@ History: 53 sessions with the old server, from 2026-11-05 to 2026-11-15.
 
 | Feature | Status | Detail | Suggestion |
 | --- | --- | --- | --- |
-| `air_vehicle` | not yet |  | used through prefab (2 calls), suggest: decide together with prefab |
-| `attachment` | not yet |  | used through prefab (2 calls), suggest: decide together with prefab |
-| `building` | not yet |  | used through prefab (2 calls), suggest: decide together with prefab |
-| `character` | not yet |  | used through prefab (2 calls), suggest: decide together with prefab |
-| `firearm` | not yet |  | used through prefab (2 calls), suggest: decide together with prefab |
-| `gamemode` | not yet |  | used through prefab (2 calls), suggest: decide together with prefab |
+| `air_vehicle` | not needed | a recipe of the create action of the old prefab Tool. #111 ports the inspect action as game_merge, and no ticket asks for create | used through prefab (2 calls), suggest: decide together with prefab |
+| `attachment` | not needed | a recipe of the create action of the old prefab Tool. #111 ports the inspect action as game_merge, and no ticket asks for create | used through prefab (2 calls), suggest: decide together with prefab |
+| `building` | not needed | a recipe of the create action of the old prefab Tool. #111 ports the inspect action as game_merge, and no ticket asks for create | used through prefab (2 calls), suggest: decide together with prefab |
+| `character` | not needed | a recipe of the create action of the old prefab Tool. #111 ports the inspect action as game_merge, and no ticket asks for create | used through prefab (2 calls), suggest: decide together with prefab |
+| `firearm` | not needed | a recipe of the create action of the old prefab Tool. #111 ports the inspect action as game_merge, and no ticket asks for create | used through prefab (2 calls), suggest: decide together with prefab |
+| `gamemode` | not needed | a recipe of the create action of the old prefab Tool. #111 ports the inspect action as game_merge, and no ticket asks for create | used through prefab (2 calls), suggest: decide together with prefab |
 | `gamemode/ambient_ai` | not yet |  | its tools (gamemode_scaffold) were never used in 53 sessions, suggest: not needed |
 | `gamemode/auto_load_save` | not yet |  | its tools (gamemode_scaffold) were never used in 53 sessions, suggest: not needed |
 | `gamemode/battle_prep` | not yet |  | its tools (gamemode_scaffold) were never used in 53 sessions, suggest: not needed |
@@ -110,12 +110,12 @@ History: 53 sessions with the old server, from 2026-11-05 to 2026-11-15.
 | `gamemode/scaled_respawn` | not yet |  | its tools (gamemode_scaffold) were never used in 53 sessions, suggest: not needed |
 | `gamemode/seeding` | not yet |  | its tools (gamemode_scaffold) were never used in 53 sessions, suggest: not needed |
 | `gamemode/spawn_validation` | not yet |  | its tools (gamemode_scaffold) were never used in 53 sessions, suggest: not needed |
-| `generic` | not yet |  | used through prefab (2 calls), suggest: decide together with prefab |
-| `ground_vehicle` | not yet |  | used through prefab (2 calls), suggest: decide together with prefab |
-| `group` | not yet |  | used through prefab (2 calls), suggest: decide together with prefab |
-| `item` | not yet |  | used through prefab (2 calls), suggest: decide together with prefab |
-| `prop` | not yet |  | used through prefab (2 calls), suggest: decide together with prefab |
-| `spawnpoint` | not yet |  | used through prefab (2 calls), suggest: decide together with prefab |
+| `generic` | not needed | a recipe of the create action of the old prefab Tool. #111 ports the inspect action as game_merge, and no ticket asks for create | used through prefab (2 calls), suggest: decide together with prefab |
+| `ground_vehicle` | not needed | a recipe of the create action of the old prefab Tool. #111 ports the inspect action as game_merge, and no ticket asks for create | used through prefab (2 calls), suggest: decide together with prefab |
+| `group` | not needed | a recipe of the create action of the old prefab Tool. #111 ports the inspect action as game_merge, and no ticket asks for create | used through prefab (2 calls), suggest: decide together with prefab |
+| `item` | not needed | a recipe of the create action of the old prefab Tool. #111 ports the inspect action as game_merge, and no ticket asks for create | used through prefab (2 calls), suggest: decide together with prefab |
+| `prop` | not needed | a recipe of the create action of the old prefab Tool. #111 ports the inspect action as game_merge, and no ticket asks for create | used through prefab (2 calls), suggest: decide together with prefab |
+| `spawnpoint` | not needed | a recipe of the create action of the old prefab Tool. #111 ports the inspect action as game_merge, and no ticket asks for create | used through prefab (2 calls), suggest: decide together with prefab |
 | `ui/icon_overlay` | not yet |  | its tools (layout_recipe) were never used in 53 sessions, suggest: not needed |
 | `ui/info_panel` | not yet |  | its tools (layout_recipe) were never used in 53 sessions, suggest: not needed |
 | `ui/progress_hud` | not yet |  | its tools (layout_recipe) were never used in 53 sessions, suggest: not needed |
