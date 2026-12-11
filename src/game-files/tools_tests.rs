@@ -17,6 +17,9 @@ mod read;
 #[path = "tools_tests_list.rs"]
 mod list;
 
+#[path = "tools_tests_merge.rs"]
+mod merge;
+
 const CAMERA_FILES: &[&str] = &[
     "scripts/Game/Character/CharacterCameraHandlerComponent.c",
     "scripts/Game/Plugins/Persistence/System/Serializers/Components/Character/\

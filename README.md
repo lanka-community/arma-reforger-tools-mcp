@@ -32,6 +32,7 @@ claude plugin install reforger@reforger-local
 | `wiki_read`        | Returns one Arma Reforger wiki page or Enfusion engine page by its title, or one Section of it.                |
 | `game_find`        | Finds the scripts, Prefabs, and configs inside the `.pak` files of the game and of downloaded Workshop mods.   |
 | `game_read`        | Returns the full text of one file inside the `.pak` files of the game or of a downloaded Workshop mod.         |
+| `game_merge`       | Gives the final values of a Prefab after its parent Prefabs, and names the Prefab that gives each value.     |
 | `game_list`        | Lists the downloaded Workshop mods with their ID, file count, and size, or the files of one mod with their size. |
 | `workbench_status` | Checks the connection to a running Workbench, copies the Handler script into the open mod, and names that mod. |
 | `workbench_launch` | Starts Workbench with one of your mods open, finds it through Steam, and waits until the scripts are compiled. |
@@ -42,7 +43,7 @@ claude plugin install reforger@reforger-local
 | `script_diff`      | Shows what changed in the game scripts between two game versions: the changed files, the diff of one file, or the versions in which a file changed. |
 | `guid_generate`    | Makes a new random GUID for the `.gproj` file of a new mod: 16 hex characters in upper case.                   |
 
-`game_find`, `game_read`, `game_list`, the Workbench tools, `reference_sync`, `script_sync`, and `script_diff` need settings. To find the game folder and the folder of the downloaded mods through Steam and write them to `~/.claude/settings.json`, run `target/release/reforger setup` in a terminal in the plugin folder. It shows what it found and writes only after you type `y`. Their READMEs list them: [`src/game-files/README.md`](src/game-files/README.md), [`src/script-diff/README.md`](src/script-diff/README.md), [`src/workbench/README.md`](src/workbench/README.md), and [`src/reference-mods/README.md`](src/reference-mods/README.md).
+`game_find`, `game_read`, `game_merge`, `game_list`, the Workbench tools, `reference_sync`, `script_sync`, and `script_diff` need settings. To find the game folder and the folder of the downloaded mods through Steam and write them to `~/.claude/settings.json`, run `target/release/reforger setup` in a terminal in the plugin folder. It shows what it found and writes only after you type `y`. Their READMEs list them: [`src/game-files/README.md`](src/game-files/README.md), [`src/script-diff/README.md`](src/script-diff/README.md), [`src/workbench/README.md`](src/workbench/README.md), and [`src/reference-mods/README.md`](src/reference-mods/README.md).
 
 ## Skills
 
