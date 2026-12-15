@@ -51,7 +51,7 @@ async fn starts_workbench_with_the_one_mod_and_waits_for_the_scripts() {
     );
     assert_eq!(
         fs::read_to_string(setup.handler_file()).unwrap(),
-        HANDLER_SCRIPT,
+        *HANDLER_SCRIPT,
         "it did not copy the Handler script before the start"
     );
 }

@@ -4,7 +4,7 @@ use std::time::Duration;
 use serde_json::{Map, Value};
 
 use super::error::Garbled;
-use super::install::{HANDLER_FUNC, install};
+use super::install::{CONTENT_HASH, HANDLER_FUNC, install};
 use super::net::{self, Answer, Wait};
 use super::project::{Project, open_project};
 use super::settings::Settings;
@@ -146,7 +146,8 @@ impl Bridge {
             .get("version")
             .and_then(Value::as_str)
             .ok_or(Garbled::NoField { field: "version" })?;
-        if version != env!("CARGO_PKG_VERSION") {
+        let content_hash = answer.get("content_hash").and_then(Value::as_str);
+        if content_hash != Some(CONTENT_HASH.as_str()) {
             return Ok(HandlerScript::Old(version.to_owned()));
         }
         Ok(HandlerScript::Current(
