@@ -284,9 +284,11 @@ async fn names_a_listed_gproj_that_is_not_utf_8_when_it_opens_the_launcher() {
     answer.assert_ok().assert_text(format!(
         "Workbench started on its launcher, because the project list of Workbench has no mod \
          that the bridge can use. The project list names files that the bridge could not use: \
-         {}: stream did not contain valid UTF-8. If your mod is one of them, fix that file, then \
-         call again. If it is not, ask the user to create a mod in the launcher (Create New) or \
-         to add one (Add Existing). Then call workbench_status.",
+         {}: stream did not contain valid UTF-8. If your mod is one of them, first call \
+         workbench_close to close the launcher, then fix that file, then call workbench_launch \
+         again. If your mod is not one of them, keep the launcher open and ask the user to \
+         create a mod there (Create New) or to add one (Add Existing), then call \
+         workbench_status.",
         setup.project("Broken").join("addon.gproj").display()
     ));
     let started = starts.commands();
