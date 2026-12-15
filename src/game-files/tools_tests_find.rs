@@ -254,7 +254,7 @@ async fn names_no_other_folder_when_steam_names_the_same_wrong_game_folder() {
     let answer = find_in(settings, json!({ "query": "Camera" })).await;
 
     answer.assert_text_ends_with(
-        "Set REFORGER_GAME_PATH to the game folder, the folder that holds ArmaReforger.exe \
+        "Set REFORGER_GAME_PATH to the game folder, the folder that holds ArmaReforgerSteam.exe \
              and addons. Then restart Claude Code.",
     );
 }
