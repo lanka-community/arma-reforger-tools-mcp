@@ -16,15 +16,18 @@ The server runs the `git` command for the clone and for each read (ADR 0014). Af
   - `from` and `to`: the list of changed files in `scripts/`, each `added`, `changed`, or `deleted`, in path order. A renamed file shows as deleted and added. `path` keeps only the paths with that part, for example `scripts/Game/Vehicle/`. The list shows at most 500 files, and the first line says how to see the rest with `path`. Example: from 1.8.0.13 to 1.9.0.37, 527 files changed: 178 added, 322 changed, 27 deleted.
   - `from`, `to`, and `file`: the first line gives the state and the count of added and removed lines, then the unified diff of git (`git diff`). A file that did not change gives one line that says so. A diff longer than 90,000 characters gets a first line with the git command that gives the full diff in a terminal, because the server cuts the answer at 100,000 characters.
   - `file` and no `from`: the game versions in which the file changed, newest first, each with the version before it, so Claude can ask for the diff of one change. The first commit of the repo has no tag, so it is not a version.
-  - Without `to`, the Tool uses the newest version of the clone. The game folder has no file with the installed version: the version is only in the file version of `ArmaReforgerSteam.exe` (issue #156).
+  - Without `to`, the Tool uses the installed game version: the file version of `ArmaReforgerSteam.exe` in the game folder. When `REFORGER_GAME_PATH` is not set, or the program gives no version, it uses the newest version of the clone. When the clone does not have the installed version, the answer is an error that says to call `script_sync`.
   - A version is four numbers, with or without the `v` of the tag. A version with no tag gives an error with the two nearest versions on each side, and says to call `script_sync` when the version is new.
   - `file` and `path` accept back slashes and other capital letters. `file` also accepts a class name or a file name, for example `SCR_BaseGameMode`, when exactly one script has that name. A file that no version has gives the 5 closest real paths.
-  - Without `from` and without `file`, the answer is an error that asks for `from`.
+  - Without `from` and without `file`, the answer is an error that asks for `from`. It names the version before `to` as the example.
 
 ## Settings
 
 - `REFORGER_SCRIPT_DIFF_PATH`: the folder of the clone, for example `D:\Reforger\Script-Diff`. It is empty or does not exist before the first `script_sync`. A path works in Windows form and in WSL form (ADR 0006). Restart Claude Code after a change.
+- `REFORGER_GAME_PATH`: the game folder, also used by `game-files`. `script_diff` reads the installed game version from it. It works without this setting.
 
 ## How it works
 
-`git.rs` runs one git command. `sync.rs` clones and fetches. `versions.rs` reads the tags (`git for-each-ref`) and finds a version. `diff.rs` lists the changed files (`git diff --name-status`) and gives the diff of one file. `history.rs` lists the versions of one file (`git log --name-status`). `files.rs` finds the real path of a file (`git ls-tree`).
+`git.rs` runs one git command. `sync.rs` clones and fetches. `versions.rs` reads the tags (`git for-each-ref`) and finds a version. `diff.rs` lists the changed files (`git diff --name-status`) and gives the diff of one file. `history.rs` lists the versions of one file (`git log --name-status`). `files.rs` finds the real path of a file (`git ls-tree`). `installed.rs` reads the installed game version.
+
+No text file in the game folder has the game version. It is in the version resource (VERSIONINFO) of `ArmaReforgerSteam.exe`. The `object` crate finds the resource and reads only the headers and the resource section, not the full file of about 36 MB. The Tool uses the text `FileVersion`, for example `1.9.0.42`, which has the form of the tags. The number fields of the same resource are not complete: for 1.9.0.42 they say 1.9.0.0.

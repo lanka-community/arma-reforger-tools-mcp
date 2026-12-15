@@ -12,6 +12,8 @@ const GAME_MODE: &str = "scripts/Game/GameMode/SCR_BaseGameMode.c";
 
 #[path = "tools_tests_diff.rs"]
 mod diff;
+#[path = "tools_tests_installed.rs"]
+mod installed;
 
 #[tokio::test]
 async fn clones_the_repo_into_an_empty_folder_and_names_the_newest_version() {
@@ -84,6 +86,7 @@ async fn names_the_setting_when_the_folder_is_not_set() {
     let client = test_support::connect(router(Settings {
         folder: None,
         source_url: setup.origin().to_string_lossy().into_owned(),
+        game: None,
     }))
     .await;
 
@@ -160,6 +163,10 @@ impl Setup {
         self.work.path().join("Script-Diff")
     }
 
+    fn game_folder(&self) -> PathBuf {
+        self.work.path().join("Arma Reforger")
+    }
+
     fn origin_commit(&self, message: &str, files: &[(&str, &str)]) {
         for (path, text) in files {
             let file = self.origin().join(path);
@@ -182,7 +189,16 @@ impl Setup {
         Settings {
             folder: Some(self.clone_folder().to_string_lossy().into_owned()),
             source_url: self.origin().to_string_lossy().into_owned(),
+            game: self
+                .game_folder()
+                .exists()
+                .then(|| self.game_folder().to_string_lossy().into_owned()),
         }
+    }
+
+    fn install_game(&self, exe: &[u8]) {
+        fs::create_dir(self.game_folder()).unwrap();
+        fs::write(self.game_folder().join("ArmaReforgerSteam.exe"), exe).unwrap();
     }
 
     async fn sync(&self) -> Answer {

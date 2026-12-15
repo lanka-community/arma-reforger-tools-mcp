@@ -157,9 +157,9 @@ async fn asks_for_from_when_there_is_no_from_and_no_file() {
     let answer = setup.diff(json!({"to": "1.9.0.37"})).await;
 
     answer.assert_error().assert_text(
-        "Give `from`, the old game version, for example \"1.8.0.13\". To list the versions in \
-         which one script changed, give `file` with no `from`. The newest versions are: \
-         1.9.0.37, 1.8.0.13, 1.6.0.54.",
+        "Give `from`, the old game version, for example \"1.8.0.13\", the version before \
+         1.9.0.37. To list the versions in which one script changed, give `file` with no `from`. \
+         The newest versions are: 1.9.0.37, 1.8.0.13, 1.6.0.54.",
     );
 }
 
