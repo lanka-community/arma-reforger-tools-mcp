@@ -51,10 +51,14 @@ async fn never_sends_the_action_when_the_reload_keeps_the_old_handler() {
 }
 
 #[tokio::test]
-async fn sends_ping_once_when_the_action_is_ping() {
-    let (result, calls) = call(Reply::ready(), "ping").await;
+async fn sends_ping_once_when_it_only_loads_the_handler() {
+    let calls = HandlerCalls::default();
+    let port = fake_workbench(Reply::ready().recording(&calls)).await;
 
-    result.unwrap();
+    let answer = Setup::new().status(port).await;
+
+    answer.assert_ok();
+    let calls = calls.all();
     assert_eq!(calls, [HandlerCall::to(&HANDLER_SCRIPT, "ping")]);
 }
 
@@ -79,6 +83,12 @@ async fn call(reply: Reply, action: &str) -> (Result<()>, Vec<HandlerCall>) {
     let calls = HandlerCalls::default();
     let port = fake_workbench(reply.recording(&calls)).await;
     let bridge = Bridge::for_test(port, setup.documents.path());
-    let result = bridge.call(action, Map::new()).await.map(|_| ());
-    (result, calls.all())
+    let mut result = None;
+    let _ = bridge
+        .tool_answer(async |calls| {
+            result = Some(calls.call(action, Map::new()).await.map(|_| ()));
+            Ok::<_, Error>(String::new())
+        })
+        .await;
+    (result.unwrap(), calls.all())
 }

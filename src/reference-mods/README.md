@@ -12,6 +12,8 @@ Keeps the Reference mods in the Workbench `addons` folder. A Reference mod is a 
   - for a started line, when Workbench does not know the download (for example after a restart of Workbench): records the mod as downloaded with version and license `unknown` when its folder is on disk, or starts the download again when it is not.
   - never touches anything else in `addons`: projects, links, `saves`, and mods that the owner downloaded by hand stay. A listed mod that is on disk counts as present, also when it is not in the record.
 
+  When the bridge replaced another Handler script during the call, the answer ends with one note, for example after an update of this plugin or when another server uses the same Workbench. The reload cleared the downloads that Workbench knew. The note says to call `reference_sync` again when a download is not complete: the rule above for a download that Workbench does not know then applies. A script that was missing gives no note.
+
   The answer has one line for each Reference mod and each deleted mod: name, ID, license name, and state. Example: `tvtLobby (6AA81EE549F50CB7), license MIT: present`. The license name comes from the record, so it shows without Workbench. A mod that is not in the record has license `unknown`.
 
   A setting that is missing or wrong, or a list line that is not valid, stops the call before any delete. The answer is an error that names the setting, or the file and the line.

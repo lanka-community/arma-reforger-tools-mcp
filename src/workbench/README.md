@@ -7,10 +7,10 @@ The Workbench bridge: it calls the Handler script of this plugin in a Workbench 
 - `workbench_status`: checks the connection and gets Workbench ready for the Workbench Tools. It has no inputs. It answers one of four states:
   - Workbench is not running: nothing answers on the host and port. The answer says how to start it and names `REFORGER_WORKBENCH_HOST` and `REFORGER_WORKBENCH_PORT`.
   - The Handler script was not loaded. The Tool copied it into the open mod and reloaded the scripts, and now it is loaded.
-  - Workbench had an old copy of the Handler script: its content is not the content that this server ships, also when the version is the same. The Tool copied the new one and reloaded the scripts, and now it is loaded.
+  - Workbench had another Handler script: its content is not the content that this server ships, also when the version is the same. The Tool copied the script of this server and reloaded the scripts, and now it is loaded. The answer ends with the note in "For other Workbench Tools".
   - The Handler script is loaded. The answer gives its version and the open mod project, for example `BridgeTest in /mnt/d/ArmaReforgerWorkbench/BridgeTest`.
 
-  The last three answers end with the next step: call `workbench_cleanup` before you pack or publish the mod. "Not running" is an error for the other Workbench Tools, but for `workbench_status` it is a normal answer: this Tool reports the state.
+  The last three answers give the next step: call `workbench_cleanup` before you pack or publish the mod. "Not running" is an error for the other Workbench Tools, but for `workbench_status` it is a normal answer: this Tool reports the state.
 
   Other failures are errors, each with the next step: the scripts of the mod do not compile, the reload did not load the Handler script, no answer in 10 seconds, a connection that breaks before the answer, an answer that is not a NET API answer, or no open mod in the project list. The Tool writes a file, so it is not read-only, and it is destructive: it overwrites an old Handler script.
 
@@ -67,9 +67,11 @@ Set them in the `env` of Claude Code's `settings.json`. A path works in Windows 
 
 ## For other Workbench Tools
 
-`Bridge::call(action, params)` in `bridge.rs` is the one function that a Workbench Tool uses. It returns the JSON answer of the Handler script and what it did to the Handler script first. Before each action it sends `ping`, which changes nothing, so an old script never gets the action. When the script is missing or old, it copies and reloads it, and sends `ping` again. Then it sends the action once. When the script changes after the `ping`, the call is an error and the bridge does not send the action again. A failure is an `Error` with the same text as in `workbench_status`.
+A Workbench Tool does its work inside `Bridge::tool_answer` in `bridge.rs`. This gives it `BridgeCalls`, the only way to call the Handler script. When the bridge replaced another script during the Tool call, `tool_answer` adds one note to the answer, also to an error. The note gives the possible causes, says that the reload cleared the downloads, and gives the next step.
 
-`Bridge::from_env()` makes a bridge from the settings in the environment. A Tool of another Capability that calls Workbench makes its bridge there, so the bridge stays the only way to call Workbench. The tests of such a Tool start the fake Workbench in `src/mcp/test_support/fake_workbench.rs`.
+`BridgeCalls::call(action, params)` returns the JSON answer of the Handler script. It first sends `ping`, which changes nothing, so an old script never gets the action. When the script is missing or old, it copies and reloads it, and sends `ping` again. Then it sends the action once. When the script changes after the `ping`, the call is an error and the bridge does not send the action again. A failure is an `Error` with the same text as in `workbench_status`.
+
+`Bridge::from_env()` makes a bridge from the settings in the environment. The tests of a Tool that calls Workbench start the fake Workbench in `src/mcp/test_support/fake_workbench.rs`.
 
 The Workbench folder in Documents comes from `src/workbench_documents.rs`, so every Capability finds the same folder from `REFORGER_WORKBENCH_DOCUMENTS_PATH`.
 

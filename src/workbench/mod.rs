@@ -15,6 +15,6 @@ mod steam;
 mod tools;
 mod wire;
 
-pub use bridge::Bridge;
+pub use bridge::{Bridge, BridgeCalls};
 use error::{Error, Result};
 pub use tools::tools;

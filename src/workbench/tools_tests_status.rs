@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use super::*;
 use crate::mcp::test_support::fake_workbench::{Reload, Reply, fake_workbench, free_port};
+use crate::workbench::bridge::SCRIPT_REPLACED_NOTE;
 use crate::workbench::install::{HANDLER_SCRIPT, changed_handler_script_of_the_same_version};
 use crate::workbench::settings::Port;
 use crate::workbench::wire::push_string;
@@ -81,9 +82,9 @@ async fn copies_and_loads_the_new_handler_when_workbench_runs_an_old_one() {
     let answer = setup.status(port).await;
 
     answer.assert_ok().assert_text(format!(
-        "Workbench is running, and it had an old Handler script (version 0.0.1). The bridge \
-             copied the new one to {} and reloaded the scripts, and now it is loaded (version \
-             {}). The open mod project is BridgeTest in {}. {NEXT_STEP}",
+        "Workbench is running, and it had another Handler script (version 0.0.1). The bridge \
+             copied the script of this server to {} and reloaded the scripts, and now it is loaded (version \
+             {}). The open mod project is BridgeTest in {}. {NEXT_STEP}\n\n{SCRIPT_REPLACED_NOTE}",
         file.display(),
         env!("CARGO_PKG_VERSION"),
         setup.project("BridgeTest").display()
@@ -116,8 +117,8 @@ async fn replaces_a_running_handler_of_the_same_version_with_other_content() {
         let second = setup.status(port).await;
 
         first.assert_ok().assert_text_starts_with(format!(
-            "Workbench is running, and it had an old Handler script (version {}). The bridge \
-             copied the new one to {} and reloaded the scripts, and now it is loaded",
+            "Workbench is running, and it had another Handler script (version {}). The bridge \
+             copied the script of this server to {} and reloaded the scripts, and now it is loaded",
             env!("CARGO_PKG_VERSION"),
             file.display()
         ));

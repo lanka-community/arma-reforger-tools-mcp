@@ -6,9 +6,8 @@ use rmcp::handler::server::{
 use rmcp::model::{Tool, ToolAnnotations};
 use schemars::JsonSchema;
 use serde::Deserialize;
-use serde_json::Map;
 
-use super::bridge::{Bridge, PING, Setup};
+use super::bridge::{Bridge, BridgeCalls, Setup};
 use super::cleanup::cleanup;
 use super::close::{Outcome, close};
 use super::error::unusable_files;
@@ -124,7 +123,13 @@ fn router_with<S: Send + Sync + 'static>(bridge: Bridge) -> ToolRouter<S> {
     ToolRouter::new()
         .with_route((workbench_status, move || {
             let bridge = Arc::clone(&bridge);
-            async move { answer(report(&bridge).await) }
+            async move {
+                answer(
+                    bridge
+                        .tool_answer(async |calls| report(&bridge, calls).await)
+                        .await,
+                )
+            }
         }))
         .with_route((
             workbench_launch,
@@ -135,7 +140,11 @@ fn router_with<S: Send + Sync + 'static>(bridge: Bridge) -> ToolRouter<S> {
                         name: input.wanted.as_deref(),
                         gproj: input.gproj.as_deref(),
                     };
-                    answer(launch_answer(&bridge, wanted).await)
+                    answer(
+                        bridge
+                            .tool_answer(async |calls| launch_answer(&bridge, calls, wanted).await)
+                            .await,
+                    )
                 }
             },
         ))
@@ -160,9 +169,9 @@ fn labels() -> ToolAnnotations {
         .open_world(false)
 }
 
-async fn report(bridge: &Bridge) -> Result<String> {
-    let setup = match bridge.call(PING, Map::new()).await {
-        Ok((_, setup)) => setup,
+async fn report(bridge: &Bridge, calls: &BridgeCalls<'_>) -> Result<String> {
+    let setup = match calls.load_current_handler_script().await {
+        Ok(setup) => setup,
         Err(error @ Error::NotRunning { .. }) => return Ok(error.to_string()),
         Err(error) => return Err(error),
     };
@@ -175,8 +184,8 @@ async fn report(bridge: &Bridge) -> Result<String> {
             file.display()
         ),
         Setup::Updated { file, old } => format!(
-            "it had an old Handler script (version {old}). The bridge copied the new one to {} \
-             and reloaded the scripts, and now it is loaded (version {version})",
+            "it had another Handler script (version {old}). The bridge copied the script of \
+             this server to {} and reloaded the scripts, and now it is loaded (version {version})",
             file.display()
         ),
     };
@@ -195,7 +204,7 @@ async fn report(bridge: &Bridge) -> Result<String> {
     ))
 }
 
-async fn launch_answer(bridge: &Bridge, wanted: Wanted<'_>) -> Answer {
+async fn launch_answer(bridge: &Bridge, calls: &BridgeCalls<'_>, wanted: Wanted<'_>) -> Answer {
     let launched = launch(bridge, wanted)
         .await
         .map_err(|error| error.to_string())?
@@ -250,7 +259,7 @@ async fn launch_answer(bridge: &Bridge, wanted: Wanted<'_>) -> Answer {
             ));
         }
     };
-    report(bridge)
+    report(bridge, calls)
         .await
         .map(|text| format!("{started} {text}"))
         .map_err(|error| format!("{started} {error}"))
