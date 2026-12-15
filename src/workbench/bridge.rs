@@ -52,6 +52,11 @@ impl Bridge {
         Self::new(settings)
     }
 
+    #[cfg(test)]
+    pub fn handler_script_for_test() -> &'static str {
+        &super::install::HANDLER_SCRIPT
+    }
+
     pub async fn call(
         &self,
         action: &str,

@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
-use crate::workbench::HANDLER_SCRIPT;
+use crate::workbench::Bridge;
 
 pub enum Reply {
     Workbench {
@@ -36,7 +36,7 @@ pub enum Reload {
 
 impl Reply {
     pub fn ready() -> Self {
-        Self::workbench(Some(&HANDLER_SCRIPT), Reload::Loads)
+        Self::workbench(Some(Bridge::handler_script_for_test()), Reload::Loads)
     }
 
     pub fn workbench(handler_script: Option<&str>, reload: Reload) -> Self {
@@ -296,7 +296,7 @@ fn answer_like_workbench(
         ),
         ("ReloadScripts", _) => match reload {
             Reload::Loads => {
-                *handler_script = Some(HANDLER_SCRIPT.clone());
+                *handler_script = Some(Bridge::handler_script_for_test().to_owned());
                 ("Ok", json!({}))
             }
             Reload::CompilationFailed => ("Compilation failed", json!({})),

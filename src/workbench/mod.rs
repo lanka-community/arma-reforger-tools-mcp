@@ -17,6 +17,4 @@ mod wire;
 
 pub use bridge::Bridge;
 use error::{Error, Result};
-#[cfg(test)]
-pub use install::HANDLER_SCRIPT;
 pub use tools::tools;

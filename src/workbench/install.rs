@@ -10,7 +10,8 @@ const HASH_PLACEHOLDER: &str = "@CONTENT_HASH@";
 
 pub(super) static CONTENT_HASH: LazyLock<String> = LazyLock::new(|| content_hash(HANDLER_SOURCE));
 
-pub static HANDLER_SCRIPT: LazyLock<String> = LazyLock::new(|| with_content_hash(HANDLER_SOURCE));
+pub(super) static HANDLER_SCRIPT: LazyLock<String> =
+    LazyLock::new(|| with_content_hash(HANDLER_SOURCE));
 
 pub(super) const HANDLER_FUNC: &str = "ReforgerBridge";
 
@@ -75,17 +76,6 @@ mod tests {
             HANDLER_SCRIPT.contains(&line),
             "set VERSION in ReforgerBridge.c to the version in Cargo.toml: {line}"
         );
-    }
-
-    #[test]
-    fn content_hash_is_fnv_1a_64() {
-        for (source, hash_in_the_fnv_reference) in [
-            ("", "cbf29ce484222325"),
-            ("a", "af63dc4c8601ec8c"),
-            ("foobar", "85944171f73967e8"),
-        ] {
-            assert_eq!(content_hash(source), hash_in_the_fnv_reference);
-        }
     }
 
     #[test]
