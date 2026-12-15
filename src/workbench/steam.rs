@@ -1,7 +1,9 @@
+use std::process::Output;
+
 use tokio::process::Command;
 
 use super::Result;
-use super::error::NoStart;
+use super::error::{NoStart, NoTasklist};
 use super::settings::Starter;
 use crate::host_path::host_path;
 use crate::import_facts::TOOLS_APP;
@@ -86,51 +88,49 @@ pub(super) async fn find_install(steam: Option<&str>) -> Result<Install> {
     })
 }
 
-pub(super) async fn steam_user() -> Option<SteamUser> {
-    let output = Command::new("reg.exe")
-        .args(["query", ACTIVE_PROCESS_KEY, "/v", "ActiveUser"])
-        .output()
+pub(super) async fn steam_user(
+    starter: &Starter,
+) -> core::result::Result<Option<SteamUser>, NoTasklist> {
+    let query = ["query", ACTIVE_PROCESS_KEY, "/v", "ActiveUser"];
+    let Some(user) = run(starter, "reg.exe", &query)
         .await
-        .ok()?;
-    let user = active_user(&String::from_utf8_lossy(&output.stdout))?;
-    let output = Command::new("tasklist.exe")
-        .args(["/FI", "IMAGENAME eq steam.exe", "/FO", "CSV", "/NH"])
-        .output()
-        .await
-        .ok()?;
-    process_listed(&String::from_utf8_lossy(&output.stdout), "steam.exe\"")
-        .then_some(SteamUser(user))
+        .ok()
+        .and_then(|output| active_user(&String::from_utf8_lossy(&output.stdout)))
+    else {
+        return Ok(None);
+    };
+    let processes = tasklist(starter, STEAM_EXE).await?;
+    Ok(process_listed(&processes, "steam.exe\"").then_some(SteamUser(user)))
 }
 
-pub(super) async fn workbench_runs(starter: &Starter) -> std::io::Result<bool> {
-    match starter {
-        Starter::PowerShell => workbench_process_listed().await,
-        #[cfg(test)]
-        Starter::Test(windows) => Ok(windows.workbench_close.runs()),
-    }
+pub(super) async fn workbench_runs(starter: &Starter) -> core::result::Result<bool, NoTasklist> {
+    let processes = tasklist(starter, &format!("{WORKBENCH_PROCESSES}*")).await?;
+    Ok(process_listed(&processes, WORKBENCH_PROCESSES))
 }
 
-async fn workbench_process_listed() -> std::io::Result<bool> {
-    let output = Command::new("tasklist.exe")
-        .args([
-            "/FI",
-            &format!("IMAGENAME eq {WORKBENCH_PROCESSES}*"),
-            "/FO",
-            "CSV",
-            "/NH",
-        ])
-        .output()
-        .await?;
+async fn tasklist(starter: &Starter, image: &str) -> core::result::Result<String, NoTasklist> {
+    let filter = format!("IMAGENAME eq {image}");
+    let output = run(
+        starter,
+        "tasklist.exe",
+        &["/FI", &filter, "/FO", "CSV", "/NH"],
+    )
+    .await
+    .map_err(|err| NoTasklist::NotStarted { err })?;
     if !output.status.success() {
-        return Err(std::io::Error::other(format!(
-            "tasklist.exe ended with {}",
-            output.status
-        )));
+        return Err(NoTasklist::Failed {
+            status: output.status,
+        });
     }
-    Ok(process_listed(
-        &String::from_utf8_lossy(&output.stdout),
-        WORKBENCH_PROCESSES,
-    ))
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+async fn run(starter: &Starter, program: &str, args: &[&str]) -> std::io::Result<Output> {
+    match starter {
+        Starter::PowerShell => Command::new(program).args(args).output().await,
+        #[cfg(test)]
+        Starter::Test(windows) => windows.run(program, args),
+    }
 }
 
 fn active_user(output: &str) -> Option<u32> {
@@ -149,6 +149,63 @@ fn process_listed(output: &str, name_start: &str) -> bool {
                 .is_some_and(|start| start.eq_ignore_ascii_case(name_start))
         })
     })
+}
+
+#[cfg(test)]
+pub(super) enum FakeTasklist {
+    Works,
+
+    NotStarted,
+
+    FailsFor(&'static str),
+}
+
+#[cfg(test)]
+impl super::launch::FakeWindows {
+    fn run(&self, program: &str, args: &[&str]) -> std::io::Result<Output> {
+        use std::sync::atomic::Ordering;
+
+        let steam_runs = self.steam_logged_in.load(Ordering::SeqCst);
+        if program == "reg.exe" {
+            return Ok(if steam_runs {
+                ended_with(0, "    ActiveUser    REG_DWORD    0x37cfa8c0\r\n")
+            } else {
+                ended_with(1, "")
+            });
+        }
+        assert_eq!(program, "tasklist.exe");
+        let is_for = |image: &str| args.contains(&format!("IMAGENAME eq {image}").as_str());
+        match self.tasklist {
+            FakeTasklist::NotStarted => return Err(std::io::ErrorKind::NotFound.into()),
+            FakeTasklist::FailsFor(image) if is_for(image) => return Ok(ended_with(1, "")),
+            FakeTasklist::FailsFor(_) | FakeTasklist::Works => {}
+        }
+        let row = if is_for("steam.exe") {
+            steam_runs.then_some("\"steam.exe\",\"9284\",\"Console\",\"11\",\"198 564 K\"\r\n")
+        } else {
+            assert!(is_for("ArmaReforgerWorkbench*"), "{args:?}");
+            self.workbench_process.runs().then_some(
+                "\"ArmaReforgerWorkbenchSteamDiag.exe\",\"18736\",\"Console\",\"7\",\"512 000 K\"\r\n",
+            )
+        };
+        Ok(ended_with(
+            0,
+            row.unwrap_or("INFO: No tasks are running which match the specified criteria.\r\n"),
+        ))
+    }
+}
+
+#[cfg(test)]
+fn ended_with(code: u8, stdout: &str) -> Output {
+    #[cfg(unix)]
+    let status = std::os::unix::process::ExitStatusExt::from_raw(i32::from(code) << 8);
+    #[cfg(windows)]
+    let status = std::os::windows::process::ExitStatusExt::from_raw(u32::from(code));
+    Output {
+        status,
+        stdout: stdout.as_bytes().to_vec(),
+        stderr: Vec::new(),
+    }
 }
 
 #[cfg(test)]

@@ -127,7 +127,7 @@ async fn writes_no_list_while_a_workbench_window_is_open() {
         true,
         true,
     );
-    windows.workbench_close = FakeClose::new(true, OnClose::HasNoMainWindow);
+    windows.workbench_process = FakeProcess::new(true, OnClose::HasNoMainWindow);
 
     let answer = setup
         .launch_on(
@@ -141,6 +141,42 @@ async fn writes_no_list_while_a_workbench_window_is_open() {
     answer.assert_error().assert_text_starts_with(
         "A Workbench window is open, but its NET API does not answer: for example the \
          Workbench launcher.",
+    );
+    assert_eq!(
+        snapshot(&setup.documents.path().join("profile")),
+        listed_before
+    );
+    assert_eq!(starts.count(), 0, "it started Workbench");
+}
+
+#[tokio::test]
+async fn writes_no_list_when_the_process_list_fails() {
+    let setup = Setup::new();
+    let gproj = unlisted_mod(&setup, "NewMod", "7777777777777777");
+    let listed_before = snapshot(&setup.documents.path().join("profile"));
+    let starts = Starts::default();
+    let record = starts.clone();
+    let mut windows = fake_windows(
+        move |command: &StartCommand| record.push(command),
+        true,
+        true,
+    );
+    windows.tasklist = FakeTasklist::FailsFor("ArmaReforgerWorkbench*");
+
+    let answer = setup
+        .launch_on(
+            free_port().await,
+            &FakeSteam::with_game_and_tools(),
+            Arc::new(windows),
+            json!({ "gproj": gproj.to_str().unwrap() }),
+        )
+        .await;
+
+    answer.assert_error().assert_text(
+        "workbench_launch could not check if a Workbench window is open: tasklist.exe failed \
+         (exit status: 1). It must add the mod to the project list of Workbench only while \
+         Workbench is closed. Ask the user to close every Workbench window, then call \
+         workbench_launch again.",
     );
     assert_eq!(
         snapshot(&setup.documents.path().join("profile")),

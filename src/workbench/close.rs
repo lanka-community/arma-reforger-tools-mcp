@@ -99,7 +99,7 @@ async fn ask_to_close(starter: &Starter) -> Result<Request> {
             Ok(request(&output).ok_or(NoClose::UnknownOutput { output })?)
         }
         #[cfg(test)]
-        Starter::Test(windows) => Ok(windows.workbench_close.ask_to_close()),
+        Starter::Test(windows) => Ok(windows.workbench_process.ask_to_close()),
     }
 }
 
@@ -110,7 +110,7 @@ async fn questions(starter: &Starter) -> Result<Option<Vec<String>>> {
             Ok(question_titles(&output))
         }
         #[cfg(test)]
-        Starter::Test(windows) => Ok(windows.workbench_close.questions()),
+        Starter::Test(windows) => Ok(windows.workbench_process.questions()),
     }
 }
 
@@ -169,7 +169,7 @@ pub(super) enum OnClose {
 }
 
 #[cfg(test)]
-pub(super) struct FakeClose {
+pub(super) struct FakeProcess {
     pub(super) running: std::sync::atomic::AtomicBool,
 
     pub(super) requests: std::sync::atomic::AtomicUsize,
@@ -180,7 +180,7 @@ pub(super) struct FakeClose {
 }
 
 #[cfg(test)]
-impl FakeClose {
+impl FakeProcess {
     pub(super) fn new(running: bool, on_close: OnClose) -> Self {
         Self {
             running: std::sync::atomic::AtomicBool::new(running),
