@@ -335,6 +335,16 @@ pub enum NoClose {
     NoMainWindow,
 
     #[error(
+        "workbench_close asked Workbench to close, but it could not check if Workbench still \
+         runs: tasklist.exe did not run ({err}). Ask the user if Workbench is closed. If it \
+         shows a question, the user must answer it."
+    )]
+    NoProcessList {
+        #[source]
+        err: std::io::Error,
+    },
+
+    #[error(
         "workbench_close got an answer from PowerShell that it does not know: \"{output}\". \
          Ask the user to close Workbench with the X button of its window, and report this \
          as a bug at {ISSUES_URL}."

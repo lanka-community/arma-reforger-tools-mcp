@@ -12,7 +12,7 @@ use super::mod_lookup::{Choice, Lookup, choose};
 use super::project::Project;
 use super::project_list::add_to_list;
 use super::settings::{Settings, Starter};
-use super::steam::{SteamUser, find_install, steam_user, workbench_process_runs};
+use super::steam::{SteamUser, find_install, steam_user, workbench_runs};
 use super::{Error, Result};
 use crate::host_path::windows_path;
 
@@ -73,7 +73,7 @@ pub(super) async fn launch(bridge: &Bridge, wanted: Wanted<'_>) -> Result<Lookup
     let (project, added) = match choice {
         Choice::Listed(project) => (project, None),
         Choice::Unlisted(project) => {
-            if workbench_open(&settings.starter)
+            if workbench_runs(&settings.starter)
                 .await
                 .map_err(|err| NoStart::NoProcessList { err })?
             {
@@ -127,7 +127,6 @@ pub(super) struct FakeWindows {
     pub(super) steam_starts: std::sync::Mutex<Vec<String>>,
 
     pub(super) workbench_close: super::close::FakeClose,
-    pub(super) workbench_open: bool,
 }
 
 #[cfg(test)]
@@ -161,14 +160,6 @@ async fn logged_in(starter: &Starter) -> Option<SteamUser> {
             .steam_logged_in
             .load(std::sync::atomic::Ordering::SeqCst)
             .then_some(FAKE_STEAM_USER),
-    }
-}
-
-async fn workbench_open(starter: &Starter) -> std::io::Result<bool> {
-    match starter {
-        Starter::PowerShell => workbench_process_runs().await,
-        #[cfg(test)]
-        Starter::Test(windows) => Ok(windows.workbench_open),
     }
 }
 

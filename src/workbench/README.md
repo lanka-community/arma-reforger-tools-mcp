@@ -34,7 +34,7 @@ The Workbench bridge: it calls the Handler script of this plugin in a Workbench 
   - Workbench is closed.
   - Workbench still runs after 30 seconds: it waits for the user. The answer names the open question windows, for example `World editor - closing`, or says that Workbench shows no question and may still be busy. A second call is safe: Workbench does nothing with a second close while a question is open.
 
-  Errors, each with the next step: PowerShell did not start, Workbench runs with no main window, or PowerShell gave an answer that the Tool does not know.
+  Errors, each with the next step: PowerShell did not start, Workbench runs with no main window, PowerShell gave an answer that the Tool does not know, or `tasklist.exe` could not say if Workbench still runs.
 
 ## Settings
 
@@ -60,7 +60,7 @@ Set them in the `env` of Claude Code's `settings.json`. A path works in Windows 
 - **Why not through Steam.** `steam.exe -applaunch 1874910` adds the launch options of the user, but its work folder is the Workbench folder, and Workbench then does not find the game (`Game addon '58D0FB3206B6F859' not found`). The Steam launch option `-addonDownloadDir` does not add the folder of the downloaded mods to the search folders either. So the Tool starts the program itself and adds `-addonsDir`.
 - **Times on Workbench 1.6, from WSL.** From the call to a loaded mod with compiled scripts: 8 to 15 seconds. A call when Workbench runs: about 1 second. From the start of Steam to a logged-in user: 8 seconds.
 
-- **The close.** `close.rs` runs PowerShell. It finds the processes `ArmaReforgerWorkbench*` and their visible windows (`EnumWindows`), and posts `WM_CLOSE` to the window whose title starts with `Enfusion Workbench`, for example `Enfusion Workbench - BridgeTest`. It does not use `Process.CloseMainWindow()`: Windows takes the last active window as the main window, and on Workbench 1.9 that closed only the Script Editor. Then it asks `Get-Process` every 2 seconds whether Workbench still runs. A question window has an owner window, so the Tool lists the owned windows as the questions. Each editor asks in its own window, one at a time: `World editor - closing`, `Script editor - closing`, and `Particle editor` on Workbench 1.9. Cancel stops the whole close. With no unsaved work, Workbench closes in about 3 seconds.
+- **The close.** `close.rs` runs PowerShell. It finds the processes `ArmaReforgerWorkbench*` and their visible windows (`EnumWindows`), and posts `WM_CLOSE` to the window whose title starts with `Enfusion Workbench`, for example `Enfusion Workbench - BridgeTest`. It does not use `Process.CloseMainWindow()`: Windows takes the last active window as the main window, and on Workbench 1.9 that closed only the Script Editor. Then it asks `tasklist.exe` every 2 seconds whether Workbench still runs, with `workbench_runs` in `steam.rs`, the same check as in `workbench_launch`. A question window has an owner window, so the Tool lists the owned windows as the questions. Each editor asks in its own window, one at a time: `World editor - closing`, `Script editor - closing`, and `Particle editor` on Workbench 1.9. Cancel stops the whole close. With no unsaved work, Workbench closes in about 3 seconds.
 
 ## For other Workbench Tools
 

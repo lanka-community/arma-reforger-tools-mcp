@@ -127,7 +127,7 @@ async fn writes_no_list_while_a_workbench_window_is_open() {
         true,
         true,
     );
-    windows.workbench_open = true;
+    windows.workbench_close = FakeClose::new(true, OnClose::HasNoMainWindow);
 
     let answer = setup
         .launch_on(

@@ -5,6 +5,7 @@ use tokio::process::Command;
 use super::Result;
 use super::error::NoClose;
 use super::settings::{Settings, Starter};
+use super::steam::workbench_runs;
 
 const WINDOWS_TYPE: &str = r#"$ids = @(Get-Process -Name 'ArmaReforgerWorkbench*' -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
 if ($ids.Count -eq 0) { 'not-running'; exit }
@@ -50,9 +51,6 @@ const QUESTION_STEPS: &str = r"'running'
 $windows | Where-Object { $_.Owned } | ForEach-Object { 'question ' + $_.Title }
 ";
 
-const RUNNING_SCRIPT: &str = "if (Get-Process -Name 'ArmaReforgerWorkbench*' -ErrorAction \
-                              SilentlyContinue) { 'running' } else { 'not-running' }";
-
 pub(super) enum Outcome {
     NotRunning,
 
@@ -79,7 +77,10 @@ pub(super) async fn close(settings: &Settings) -> Result<Outcome> {
     let deadline = Instant::now() + settings.close_timeout;
     loop {
         tokio::time::sleep(settings.poll_interval).await;
-        if !runs(&settings.starter).await? {
+        if !workbench_runs(&settings.starter)
+            .await
+            .map_err(|err| NoClose::NoProcessList { err })?
+        {
             return Ok(Outcome::Ended);
         }
         if Instant::now() >= deadline {
@@ -99,21 +100,6 @@ async fn ask_to_close(starter: &Starter) -> Result<Request> {
         }
         #[cfg(test)]
         Starter::Test(windows) => Ok(windows.workbench_close.ask_to_close()),
-    }
-}
-
-async fn runs(starter: &Starter) -> Result<bool> {
-    match starter {
-        Starter::PowerShell => {
-            let output = powershell(RUNNING_SCRIPT).await?;
-            match output.trim() {
-                "running" => Ok(true),
-                "not-running" => Ok(false),
-                _ => Err(NoClose::UnknownOutput { output }.into()),
-            }
-        }
-        #[cfg(test)]
-        Starter::Test(windows) => Ok(windows.workbench_close.runs()),
     }
 }
 
@@ -217,7 +203,7 @@ impl FakeClose {
         Request::Asked
     }
 
-    fn runs(&self) -> bool {
+    pub(super) fn runs(&self) -> bool {
         use std::sync::atomic::Ordering;
 
         let polls = self.polls.fetch_add(1, Ordering::SeqCst) + 1;

@@ -261,7 +261,6 @@ fn fake_windows(
         steam_logs_in: logs_in,
         steam_starts: Mutex::new(Vec::new()),
         workbench_close: FakeClose::new(false, OnClose::Ends { after_polls: 0 }),
-        workbench_open: false,
     }
 }
 

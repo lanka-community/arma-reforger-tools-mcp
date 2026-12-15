@@ -2,6 +2,7 @@ use tokio::process::Command;
 
 use super::Result;
 use super::error::NoStart;
+use super::settings::Starter;
 use crate::host_path::host_path;
 use crate::import_facts::TOOLS_APP;
 use crate::steam::{GAME_APP, Libraries, steam_from_registry};
@@ -101,7 +102,15 @@ pub(super) async fn steam_user() -> Option<SteamUser> {
         .then_some(SteamUser(user))
 }
 
-pub(super) async fn workbench_process_runs() -> std::io::Result<bool> {
+pub(super) async fn workbench_runs(starter: &Starter) -> std::io::Result<bool> {
+    match starter {
+        Starter::PowerShell => workbench_process_listed().await,
+        #[cfg(test)]
+        Starter::Test(windows) => Ok(windows.workbench_close.runs()),
+    }
+}
+
+async fn workbench_process_listed() -> std::io::Result<bool> {
     let output = Command::new("tasklist.exe")
         .args([
             "/FI",
@@ -112,6 +121,12 @@ pub(super) async fn workbench_process_runs() -> std::io::Result<bool> {
         ])
         .output()
         .await?;
+    if !output.status.success() {
+        return Err(std::io::Error::other(format!(
+            "tasklist.exe ended with {}",
+            output.status
+        )));
+    }
     Ok(process_listed(
         &String::from_utf8_lossy(&output.stdout),
         WORKBENCH_PROCESSES,
