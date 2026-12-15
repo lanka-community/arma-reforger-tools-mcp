@@ -70,7 +70,10 @@ pub(super) async fn diff(settings: &Settings, input: DiffInput) -> Answer {
             }
             .to_string()
         })?;
-        match installed_version(settings).await {
+        match installed_version(settings)
+            .await
+            .map_err(|err| err.to_string())?
+        {
             Some(installed) => versions
                 .find_installed(&installed, newest)
                 .map_err(|wrong| wrong.to_string())?,

@@ -8,17 +8,26 @@ use object::read::pe::{PeFile64, ResourceDirectory, ResourceDirectoryTable};
 
 use super::settings::Settings;
 use super::versions::Version;
+use super::{Error, Result};
 
 const GAME_PROGRAM: &str = "ArmaReforgerSteam.exe";
 
 const FILE_VERSION_KEY: &str = "FileVersion\0";
 
-pub(super) async fn installed_version(settings: &Settings) -> Option<Version> {
-    let program = settings.game_folder()?.join(GAME_PROGRAM);
-    tokio::task::spawn_blocking(move || Version::parse(&file_version(&program)?))
+pub(super) async fn installed_version(settings: &Settings) -> Result<Option<Version>> {
+    let Some(game) = settings.game_folder() else {
+        return Ok(None);
+    };
+    let program = game.join(GAME_PROGRAM);
+    version_from(move || file_version(&program)).await
+}
+
+async fn version_from(
+    read: impl FnOnce() -> Option<String> + Send + 'static,
+) -> Result<Option<Version>> {
+    tokio::task::spawn_blocking(move || Version::parse(&read()?))
         .await
-        .ok()
-        .flatten()
+        .map_err(|_| Error::ProgramReaderStopped)
 }
 
 fn file_version(program: &Path) -> Option<String> {
@@ -69,4 +78,19 @@ fn text_after_key(version_info: &[u8], key: &str) -> Option<String> {
         .take_while(|unit| *unit != 0)
         .collect();
     String::from_utf16(&text).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn gives_an_error_when_the_reader_of_the_game_program_panics() {
+        let version = version_from(|| panic!("a bug in the reader")).await;
+
+        assert!(
+            matches!(version, Err(Error::ProgramReaderStopped)),
+            "{version:?}"
+        );
+    }
 }
