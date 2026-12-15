@@ -69,18 +69,16 @@ pub(super) async fn launch(bridge: &Bridge, wanted: Wanted<'_>) -> Result<Lookup
         Err(error) => return Err(error),
     }
     let settings = bridge.settings();
+    ensure_no_workbench(&settings.starter).await?;
     let install_folders = find_install(settings.steam.as_deref()).await?;
     let (steam, user) = ensure_steam(settings, &install_folders.steam).await?;
+    if steam {
+        ensure_no_workbench(&settings.starter).await?;
+    }
     let (project, added, unusable) = match choice {
         Choice::Listed(project) => (Some(project), None, Vec::new()),
         Choice::NoMods { unusable } => (None, None, unusable),
         Choice::Unlisted(project) => {
-            if workbench_runs(&settings.starter)
-                .await
-                .map_err(|err| NoStart::NoProcessList { err })?
-            {
-                return Err(NoStart::WorkbenchOpen.into());
-            }
             let list = add_to_list(&settings.documents()?, user, &project.gproj)?;
             (Some(project), Some(list), Vec::new())
         }
@@ -131,6 +129,17 @@ pub(super) struct FakeWindows {
     pub(super) tasklist: super::steam::FakeTasklist,
 
     pub(super) workbench_process: super::close::FakeProcess,
+}
+
+async fn ensure_no_workbench(starter: &Starter) -> Result<()> {
+    let runs = workbench_runs(starter)
+        .await
+        .map_err(|err| NoStart::NoProcessList { err })?;
+    if runs {
+        Err(NoStart::WorkbenchOpen.into())
+    } else {
+        Ok(())
+    }
 }
 
 async fn ensure_steam(settings: &Settings, exe: &str) -> Result<(bool, SteamUser)> {
