@@ -304,9 +304,36 @@ async fn opens_the_launcher_when_the_user_has_no_mod() {
         .launch(&FakeSteam::with_game_and_tools(), json!({}))
         .await;
 
-    answer
-        .assert_ok()
-        .assert_text_starts_with("Workbench started on its launcher, because the project list");
+    answer.assert_ok().assert_text(
+        "Workbench started on its launcher, because the project list of Workbench has no mod. \
+             Ask the user to create a mod there (Create New) or to add one (Add Existing). Then \
+             call workbench_status.",
+    );
+    let started = starts.commands();
+    assert!(started[0].contains("gproj: None"), "{started:?}");
+}
+
+#[tokio::test]
+async fn names_a_listed_gproj_that_is_not_utf_8_when_it_opens_the_launcher() {
+    let setup = Setup::with_projects(&[]).with_gproj(
+        "Broken",
+        Some(b"GameProject {\n ID \"Broken\"\n GUID \"7777777777777777\"\n TITLE \"Caf\xe9\"\n}"),
+    );
+
+    let (answer, starts) = setup
+        .launch(&FakeSteam::with_game_and_tools(), json!({}))
+        .await;
+
+    answer.assert_ok().assert_text(format!(
+        "Workbench started on its launcher, because the project list of Workbench has no mod \
+         that the bridge can use. The project list names files that the bridge could not use: \
+         {}: stream did not contain valid UTF-8. If your mod is one of them, first call \
+         workbench_close to close the launcher, then fix that file, then call workbench_launch \
+         again. If your mod is not one of them, keep the launcher open and ask the user to \
+         create a mod there (Create New) or to add one (Add Existing), then call \
+         workbench_status.",
+        setup.project("Broken").join("addon.gproj").display()
+    ));
     let started = starts.commands();
     assert!(started[0].contains("gproj: None"), "{started:?}");
 }

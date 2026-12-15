@@ -49,9 +49,11 @@ pub(super) enum WrongMod {
 }
 
 pub(super) enum Choice {
-    Listed(Option<Project>),
+    Listed(Project),
 
     Unlisted(Project),
+
+    NoMods { unusable: Vec<Unusable> },
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -80,7 +82,7 @@ pub(super) fn choose(
     match (given(wanted), given(gproj)) {
         (Some(_), Some(_)) => Ok(Err(WrongMod::Both)),
         (_, Some(gproj)) => by_gproj(bridge, gproj),
-        (wanted, None) => Ok(choose_mod(bridge, wanted)?.map(Choice::Listed)),
+        (wanted, None) => choose_mod(bridge, wanted),
     }
 }
 
@@ -103,7 +105,7 @@ fn by_gproj(bridge: &Bridge, raw: &str) -> Result<Lookup<Choice>> {
         .into_iter()
         .find(|listed| same_gproj(&listed.gproj, &file_path));
     Ok(Ok(match listed {
-        Some(listed) => Choice::Listed(Some(listed)),
+        Some(listed) => Choice::Listed(listed),
         None => Choice::Unlisted(project),
     }))
 }
@@ -144,18 +146,20 @@ fn is_gproj(path: &Path) -> bool {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("gproj"))
 }
 
-fn choose_mod(bridge: &Bridge, wanted: Option<&str>) -> Result<Lookup<Option<Project>>> {
-    let mods = mods(bridge)?;
+fn choose_mod(bridge: &Bridge, wanted: Option<&str>) -> Result<Lookup<Choice>> {
+    let mut mods = mods(bridge)?;
     let Some(wanted) = wanted.map(str::trim).filter(|wanted| !wanted.is_empty()) else {
         return Ok(match mods.projects.len() {
-            0 => Ok(None),
-            1 => Ok(mods.projects.into_iter().next()),
+            0 => Ok(Choice::NoMods {
+                unusable: mods.unusable,
+            }),
+            1 => Ok(Choice::Listed(mods.projects.swap_remove(0))),
             _ => Err(WrongMod::Choose {
                 names: names(&mods.projects),
             }),
         });
     };
-    Ok(named(mods, wanted, ModTool::Launch).map(Some))
+    Ok(named(mods, wanted, ModTool::Launch).map(Choice::Listed))
 }
 
 impl fmt::Display for WrongMod {

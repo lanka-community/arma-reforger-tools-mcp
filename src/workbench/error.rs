@@ -400,10 +400,16 @@ pub(super) fn unusable_list(unusable: &[Unusable]) -> String {
     if unusable.is_empty() {
         return String::new();
     }
+    format!(
+        " {} If your mod is one of them, fix that file, then call again.",
+        unusable_files(unusable)
+    )
+}
+
+pub(super) fn unusable_files(unusable: &[Unusable]) -> String {
     let files: Vec<String> = unusable.iter().map(ToString::to_string).collect();
     format!(
-        " The project list names files that the bridge could not use: {}. If your mod is one \
-         of them, fix that file, then call again.",
+        "The project list names files that the bridge could not use: {}.",
         files.join("; ")
     )
 }

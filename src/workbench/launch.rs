@@ -6,7 +6,7 @@ use std::time::Instant;
 use tokio::process::Command;
 
 use super::bridge::Bridge;
-use super::error::NoStart;
+use super::error::{NoStart, Unusable};
 use super::install::install;
 use super::mod_lookup::{Choice, Lookup, choose};
 use super::project::Project;
@@ -31,6 +31,7 @@ pub(super) enum Launched {
 
     StartedLauncher {
         steam: bool,
+        unusable: Vec<Unusable>,
     },
 }
 
@@ -61,7 +62,7 @@ pub(super) async fn launch(bridge: &Bridge, wanted: Wanted<'_>) -> Result<Lookup
         Ok(_) => {
             let not_opened = match choice {
                 Choice::Unlisted(project) => Some(project.gproj),
-                Choice::Listed(_) => None,
+                Choice::Listed(_) | Choice::NoMods { .. } => None,
             };
             return Ok(Ok(Launched::AlreadyRunning { not_opened }));
         }
@@ -70,8 +71,9 @@ pub(super) async fn launch(bridge: &Bridge, wanted: Wanted<'_>) -> Result<Lookup
     let settings = bridge.settings();
     let install_folders = find_install(settings.steam.as_deref()).await?;
     let (steam, user) = ensure_steam(settings, &install_folders.steam).await?;
-    let (project, added) = match choice {
-        Choice::Listed(project) => (project, None),
+    let (project, added, unusable) = match choice {
+        Choice::Listed(project) => (Some(project), None, Vec::new()),
+        Choice::NoMods { unusable } => (None, None, unusable),
         Choice::Unlisted(project) => {
             if workbench_runs(&settings.starter)
                 .await
@@ -80,7 +82,7 @@ pub(super) async fn launch(bridge: &Bridge, wanted: Wanted<'_>) -> Result<Lookup
                 return Err(NoStart::WorkbenchOpen.into());
             }
             let list = add_to_list(&settings.documents()?, user, &project.gproj)?;
-            (Some(project), Some(list))
+            (Some(project), Some(list), Vec::new())
         }
     };
     if let Some(project) = &project {
@@ -99,7 +101,7 @@ pub(super) async fn launch(bridge: &Bridge, wanted: Wanted<'_>) -> Result<Lookup
         .await
         .map_err(|err| NoStart::StartFailed { err })?;
     let Some(project) = project else {
-        return Ok(Ok(Launched::StartedLauncher { steam }));
+        return Ok(Ok(Launched::StartedLauncher { steam, unusable }));
     };
     wait_for_scripts(bridge).await?;
     if !bridge.loaded_projects().await?.contains(&project.id) {
