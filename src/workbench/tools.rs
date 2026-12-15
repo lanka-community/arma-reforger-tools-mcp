@@ -81,10 +81,11 @@ fn router_with<S: Send + Sync + 'static>(bridge: Bridge) -> ToolRouter<S> {
         "Start or open Arma Reforger Workbench, the editor for mods, with one mod of the user \
          open, and wait until it has compiled the scripts (up to 3 minutes). It finds \
          Workbench through Steam. When Arma Reforger Tools or the game is not installed, it says how to install \
-         it. When Workbench already runs, it starts nothing and gives the open mod. Before the \
-         start, it copies the Handler script of this plugin into the mod, like \
-         workbench_status. Without a mod and with no mods in the project list of Workbench, it \
-         opens the Workbench launcher. An unknown mod name gives the names of the user's mods. \
+         it. When Workbench already runs, it starts nothing and gives the open mod. When that \
+         Workbench does not answer, for example because only its launcher is open, it gives \
+         the next step instead. Before the start, it copies the Handler script of this plugin \
+         into the mod, like workbench_status. Without a mod and with no mods in the project \
+         list of Workbench, it opens the Workbench launcher. An unknown mod name gives the names of the user's mods. \
          For a mod that is not in the project list yet, for example a new mod, give the path \
          of its folder or its .gproj file in `gproj`: while Workbench is closed, the Tool adds \
          the mod to the project list, the same as Add Existing in the Workbench launcher, then \
