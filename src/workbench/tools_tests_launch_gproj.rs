@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 use serde_json::json;
 
@@ -119,69 +120,75 @@ async fn makes_the_project_list_of_the_user_when_it_is_missing() {
 async fn writes_no_list_while_a_workbench_window_is_open() {
     let setup = Setup::new();
     let gproj = unlisted_mod(&setup, "NewMod", "7777777777777777");
-    let listed_before = snapshot(&setup.documents.path().join("profile"));
-    let starts = Starts::default();
-    let record = starts.clone();
-    let mut windows = fake_windows(
-        move |command: &StartCommand| record.push(command),
-        true,
-        true,
-    );
-    windows.workbench_process = FakeProcess::new(true, OnClose::HasNoMainWindow);
 
     let answer = setup
-        .launch_on(
-            free_port().await,
-            &FakeSteam::with_game_and_tools(),
-            Arc::new(windows),
+        .launch_that_changes_nothing(
+            FakeTasklist::Works,
+            open_workbench(),
             json!({ "gproj": gproj.to_str().unwrap() }),
         )
         .await;
 
-    answer.assert_error().assert_text_starts_with(
-        "A Workbench window is open, but its NET API does not answer: for example the \
-         Workbench launcher.",
-    );
-    assert_eq!(
-        snapshot(&setup.documents.path().join("profile")),
-        listed_before
-    );
-    assert_eq!(starts.count(), 0, "it started Workbench");
+    answer.assert_error().assert_text(WORKBENCH_OPEN);
 }
 
 #[tokio::test]
 async fn writes_no_list_when_the_process_list_fails() {
     let setup = Setup::new();
     let gproj = unlisted_mod(&setup, "NewMod", "7777777777777777");
-    let listed_before = snapshot(&setup.documents.path().join("profile"));
-    let starts = Starts::default();
-    let record = starts.clone();
-    let mut windows = fake_windows(
-        move |command: &StartCommand| record.push(command),
-        true,
-        true,
-    );
-    windows.tasklist = FakeTasklist::FailsFor("ArmaReforgerWorkbench*");
 
     let answer = setup
-        .launch_on(
-            free_port().await,
-            &FakeSteam::with_game_and_tools(),
-            Arc::new(windows),
+        .launch_that_changes_nothing(
+            FakeTasklist::FailsFor("ArmaReforgerWorkbench*"),
+            closed_workbench(),
             json!({ "gproj": gproj.to_str().unwrap() }),
         )
         .await;
 
-    answer.assert_error().assert_text(
-        "workbench_launch could not check if a Workbench window is open: tasklist.exe failed \
-         (exit status: 1). It must add the mod to the project list of Workbench only while \
-         Workbench is closed. Ask the user to close every Workbench window, then call \
-         workbench_launch again.",
+    answer.assert_error().assert_text(workbench_not_checked(
+        "tasklist.exe failed (exit status: 1)",
+    ));
+}
+
+#[tokio::test]
+async fn writes_no_list_when_workbench_opens_during_the_steam_login() {
+    let setup = Setup::new();
+    let gproj = unlisted_mod(&setup, "NewMod", "7777777777777777");
+    let files_before = snapshot(setup.documents.path());
+    let starts = Starts::default();
+    let record = starts.clone();
+    let windows = Arc::new(FakeWindows {
+        workbench_process: closed_workbench(),
+        ..fake_windows(
+            move |command: &StartCommand| record.push(command),
+            false,
+            false,
+        )
+    });
+    let steam = FakeSteam::with_game_and_tools();
+    let user_opens_workbench_then_logs_in = async {
+        while windows.steam_starts.lock().unwrap().is_empty() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        windows
+            .workbench_process
+            .running
+            .store(true, Ordering::SeqCst);
+        windows.steam_logged_in.store(true, Ordering::SeqCst);
+    };
+
+    let (answer, ()) = tokio::join!(
+        setup.launch_on(
+            free_port().await,
+            &steam,
+            Arc::clone(&windows),
+            json!({ "gproj": gproj.to_str().unwrap() }),
+        ),
+        user_opens_workbench_then_logs_in
     );
-    assert_eq!(
-        snapshot(&setup.documents.path().join("profile")),
-        listed_before
-    );
+
+    answer.assert_error().assert_text(WORKBENCH_OPEN);
+    assert_eq!(snapshot(setup.documents.path()), files_before);
     assert_eq!(starts.count(), 0, "it started Workbench");
 }
 

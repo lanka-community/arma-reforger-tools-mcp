@@ -50,3 +50,9 @@
 
 - The bridge compared only the version of the running Handler script, so a change to `ReforgerBridge.c` with the same version did not reach a running Workbench.
 - Now the server puts a hash of `ReforgerBridge.c` into the copy in the mod, and each answer of the script has this `content_hash`. The bridge replaces a running script with another hash or with no hash.
+
+## workbench_launch checks for an open Workbench (#180)
+
+- The Workbench launcher has no NET API, so `workbench_launch` took it for a closed Workbench. Only a mod that was not in the project list got the check for a Workbench process, so a listed mod or an empty list could start a second Workbench.
+- Now every call gets the check, before the Tool starts Steam or changes a file. When the Tool started Steam, it checks again after the login.
+- Both errors are now true for every call. The error for an open Workbench gives the next step for the launcher, for a Workbench that is still loading, and for a NET API that is off or on another host or port.

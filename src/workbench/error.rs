@@ -287,18 +287,22 @@ pub enum NoStart {
     NotLoaded { id: String, errors: Vec<String> },
 
     #[error(
-        "A Workbench window is open, but its NET API does not answer: for example the \
-         Workbench launcher. workbench_launch must add the mod to the project list of \
-         Workbench, and Workbench overwrites that list when it closes. Ask the user to close \
-         every Workbench window, then call workbench_launch again."
+        "A Workbench process runs, but its NET API does not answer, so workbench_launch did \
+         not start a second Workbench. If the Workbench launcher is open, call \
+         workbench_close, then call workbench_launch again. If Workbench is still loading, \
+         wait, then call workbench_status. If Workbench is open with a mod, turn on File > \
+         Options > General > Net API in Workbench, and check that {HOST_SETTING} and \
+         {PORT_SETTING} match it. Then call workbench_status."
     )]
     WorkbenchOpen,
 
     #[error(
-        "workbench_launch could not check if a Workbench window is open: {err}. It \
-         must add the mod to the project list of Workbench only while \
-         Workbench is closed. Ask the user to close every Workbench window, then call \
-         workbench_launch again."
+        "workbench_launch could not check if a Workbench process runs: {err}. It did not \
+         start Workbench, because a Workbench may be open already. Call workbench_launch \
+         again. If the check fails again, ask the user to open the mod in the open Workbench, \
+         or to start Arma Reforger Tools from Steam and open the mod there. In the Workbench \
+         launcher, Create New makes a mod and Add Existing adds one. Then call \
+         workbench_status."
     )]
     NoProcessList {
         #[source]

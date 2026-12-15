@@ -128,44 +128,33 @@ async fn starts_no_steam_when_a_user_is_logged_in() {
 #[tokio::test]
 async fn starts_nothing_when_it_cannot_check_if_steam_runs() {
     let setup = Setup::new();
-    for (tasklist, reason) in [
-        (
-            FakeTasklist::FailsFor("steam.exe"),
-            "tasklist.exe failed (exit status: 1)",
-        ),
-        (
-            FakeTasklist::NotStarted,
-            "tasklist.exe did not start (entity not found)",
-        ),
-    ] {
-        let starts = Starts::default();
-        let record = starts.clone();
-        let windows = Arc::new(FakeWindows {
-            tasklist,
-            ..fake_windows(
-                move |command: &StartCommand| record.push(command),
-                true,
-                true,
-            )
-        });
+    let starts = Starts::default();
+    let record = starts.clone();
+    let windows = Arc::new(FakeWindows {
+        tasklist: FakeTasklist::FailsFor("steam.exe"),
+        ..fake_windows(
+            move |command: &StartCommand| record.push(command),
+            true,
+            true,
+        )
+    });
 
-        let answer = setup
-            .launch_on(
-                free_port().await,
-                &FakeSteam::with_game_and_tools(),
-                Arc::clone(&windows),
-                json!({}),
-            )
-            .await;
+    let answer = setup
+        .launch_on(
+            free_port().await,
+            &FakeSteam::with_game_and_tools(),
+            Arc::clone(&windows),
+            json!({}),
+        )
+        .await;
 
-        answer.assert_error().assert_text(format!(
-            "Workbench needs Steam with a logged-in user, and workbench_launch could not check \
-             if Steam runs: {reason}. Ask the user to log in to Steam, start Arma Reforger \
-             Tools from Steam, and open the mod. Then call workbench_status."
-        ));
-        assert!(windows.steam_starts.lock().unwrap().is_empty());
-        assert_eq!(starts.count(), 0, "it started Workbench");
-    }
+    answer.assert_error().assert_text(
+        "Workbench needs Steam with a logged-in user, and workbench_launch could not check if \
+         Steam runs: tasklist.exe failed (exit status: 1). Ask the user to log in to Steam, \
+         start Arma Reforger Tools from Steam, and open the mod. Then call workbench_status.",
+    );
+    assert!(windows.steam_starts.lock().unwrap().is_empty());
+    assert_eq!(starts.count(), 0, "it started Workbench");
 }
 
 #[tokio::test]

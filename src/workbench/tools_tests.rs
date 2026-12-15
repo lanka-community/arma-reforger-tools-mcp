@@ -23,6 +23,15 @@ const NEXT_STEP: &str = "The Workbench Tools can use it now. Before you pack or 
                          Scripts/WorkbenchGame/ReforgerBridge: Workbench packs the Handler \
                          script with the mod.";
 
+const WORKBENCH_OPEN: &str = "A Workbench process runs, but its NET API does not answer, so \
+                              workbench_launch did not start a second Workbench. If the \
+                              Workbench launcher is open, call workbench_close, then call \
+                              workbench_launch again. If Workbench is still loading, wait, then \
+                              call workbench_status. If Workbench is open with a mod, turn on \
+                              File > Options > General > Net API in Workbench, and check that \
+                              REFORGER_WORKBENCH_HOST and REFORGER_WORKBENCH_PORT match it. Then \
+                              call workbench_status.";
+
 #[path = "tools_tests_status.rs"]
 mod status;
 
@@ -31,6 +40,9 @@ mod launch;
 
 #[path = "tools_tests_launch_gproj.rs"]
 mod launch_gproj;
+
+#[path = "tools_tests_launch_open.rs"]
+mod launch_open;
 
 #[path = "tools_tests_cleanup.rs"]
 mod cleanup;
@@ -198,6 +210,48 @@ impl Setup {
         test_support::call(&client, "workbench_launch", input).await
     }
 
+    async fn launch_that_changes_nothing(
+        &self,
+        tasklist: FakeTasklist,
+        workbench_process: FakeProcess,
+        input: Value,
+    ) -> Answer {
+        let starts = Starts::default();
+        let record = starts.clone();
+        let no_steam_user = false;
+        let windows = Arc::new(FakeWindows {
+            tasklist,
+            workbench_process,
+            ..fake_windows(
+                move |command: &StartCommand| record.push(command),
+                no_steam_user,
+                true,
+            )
+        });
+        let files_before = snapshot(self.documents.path());
+
+        let answer = self
+            .launch_on(
+                free_port().await,
+                &FakeSteam::with_game_and_tools(),
+                Arc::clone(&windows),
+                input,
+            )
+            .await;
+
+        assert_eq!(starts.count(), 0, "it started Workbench");
+        assert!(
+            windows.steam_starts.lock().unwrap().is_empty(),
+            "it started Steam"
+        );
+        assert_eq!(
+            snapshot(self.documents.path()),
+            files_before,
+            "it changed the project list or a mod"
+        );
+        answer
+    }
+
     async fn cleanup(&self, input: Value) -> Answer {
         let port = Port::Valid(free_port().await);
         let settings = self.settings(port, None, Starter::PowerShell);
@@ -263,6 +317,24 @@ fn fake_windows(
         tasklist: FakeTasklist::Works,
         workbench_process: FakeProcess::new(false, OnClose::Ends { after_polls: 0 }),
     }
+}
+
+fn open_workbench() -> FakeProcess {
+    FakeProcess::new(true, OnClose::HasNoMainWindow)
+}
+
+fn closed_workbench() -> FakeProcess {
+    FakeProcess::new(false, OnClose::HasNoMainWindow)
+}
+
+fn workbench_not_checked(reason: &str) -> String {
+    format!(
+        "workbench_launch could not check if a Workbench process runs: {reason}. It did not \
+         start Workbench, because a Workbench may be open already. Call workbench_launch again. \
+         If the check fails again, ask the user to open the mod in the open Workbench, or to \
+         start Arma Reforger Tools from Steam and open the mod there. In the Workbench launcher, \
+         Create New makes a mod and Add Existing adds one. Then call workbench_status."
+    )
 }
 
 #[derive(Clone, Default)]
