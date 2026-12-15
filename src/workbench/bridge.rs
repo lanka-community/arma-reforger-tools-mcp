@@ -16,6 +16,8 @@ const RELOAD_FUNC: &str = "ReloadScripts";
 
 const RUNNING_FUNC: &str = "IsWorkbenchRunning";
 
+pub(super) const PING: &str = "ping";
+
 const COMPILE_FAILED: &str = "Compilation failed";
 
 pub struct Bridge {
@@ -60,17 +62,27 @@ impl Bridge {
     pub async fn call(
         &self,
         action: &str,
-        mut params: Map<String, Value>,
+        params: Map<String, Value>,
     ) -> Result<(Map<String, Value>, Setup)> {
-        params.insert("action".to_owned(), Value::from(action));
-        let old = match self.call_handler_script(params.clone()).await? {
-            HandlerScript::Current(answer) => return Ok((answer?, Setup::Loaded)),
+        let (pong, setup) = self.load_current_handler_script().await?;
+        if action == PING {
+            return Ok((pong, setup));
+        }
+        match self.call_handler_script(action, params).await? {
+            HandlerScript::Current(answer) => Ok((answer?, setup)),
+            HandlerScript::Missing | HandlerScript::Old(_) => Err(Error::HandlerReplaced),
+        }
+    }
+
+    async fn load_current_handler_script(&self) -> Result<(Map<String, Value>, Setup)> {
+        let old = match self.call_handler_script(PING, Map::new()).await? {
+            HandlerScript::Current(pong) => return Ok((pong?, Setup::Loaded)),
             HandlerScript::Missing => None,
             HandlerScript::Old(old) => Some(old),
         };
         let file = self.install_and_reload().await?;
-        let answer = match self.call_handler_script(params).await? {
-            HandlerScript::Current(answer) => answer?,
+        let pong = match self.call_handler_script(PING, Map::new()).await? {
+            HandlerScript::Current(pong) => pong?,
             HandlerScript::Missing | HandlerScript::Old(_) => {
                 return Err(Error::HandlerNotLoaded { file });
             }
@@ -79,7 +91,7 @@ impl Bridge {
             None => Setup::Installed { file },
             Some(old) => Setup::Updated { file, old },
         };
-        Ok((answer, setup))
+        Ok((pong, setup))
     }
 
     pub(super) fn settings(&self) -> &Settings {
@@ -141,7 +153,12 @@ enum HandlerScript {
 }
 
 impl Bridge {
-    async fn call_handler_script(&self, params: Map<String, Value>) -> Result<HandlerScript> {
+    async fn call_handler_script(
+        &self,
+        action: &str,
+        mut params: Map<String, Value>,
+    ) -> Result<HandlerScript> {
+        params.insert("action".to_owned(), Value::from(action));
         let wait = self.wait(self.settings.answer_timeout);
         let answer = match net::call(self.settings.address()?, HANDLER_FUNC, params, wait).await? {
             Answer::Ok(answer) => answer,

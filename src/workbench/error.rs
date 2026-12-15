@@ -33,6 +33,14 @@ pub enum Error {
     HandlerNotLoaded { file: PathBuf },
 
     #[error(
+        "Workbench changed its Handler script while the bridge called it, for example because \
+         another server of this plugin uses the same Workbench. The action may have run in the \
+         other script, so the bridge did not send it again. Call workbench_status to load the \
+         Handler script of this server, then call again."
+    )]
+    HandlerReplaced,
+
+    #[error(
         "The bridge copied the Handler script of this plugin to {}, but Workbench could \
          not compile the scripts of the open mod. Open the Script Editor in Workbench, \
          press F7 to see the errors, fix them, and call again.",

@@ -56,3 +56,9 @@
 - The Workbench launcher has no NET API, so `workbench_launch` took it for a closed Workbench. Only a mod that was not in the project list got the check for a Workbench process, so a listed mod or an empty list could start a second Workbench.
 - Now every call gets the check, before the Tool starts Steam or changes a file. When the Tool started Steam, it checks again after the login.
 - Both errors are now true for every call. The error for an open Workbench gives the next step for the launcher, for a Workbench that is still loading, and for a NET API that is off or on another host or port.
+
+## The bridge asks with ping before each action (#181)
+
+- `Bridge::call` sent the action first and saw only in the answer that the running Handler script was old. So the old script could run the action once, and the new script ran it again.
+- Now the bridge sends `ping` before each action, and it sends the action only when the running script is its own. Every version of the Handler script knows `ping`. A hash in the request cannot do this, because an old script does not check it.
+- Each action costs one more call. `workbench_status` sends only `ping`, once. When the script changes between the `ping` and the action, the call is an error, and the bridge does not send the action again.
