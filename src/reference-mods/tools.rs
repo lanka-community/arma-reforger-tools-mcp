@@ -39,7 +39,11 @@ fn router_with<S: Send + Sync + 'static>(
         let state = Arc::clone(&state);
         async move {
             let (settings, bridge, wait) = state.as_ref();
-            answer(sync(settings, bridge, wait, cancel).await)
+            answer(
+                bridge
+                    .tool_answer(async |calls| sync(settings, calls, wait, cancel).await)
+                    .await,
+            )
         }
     }))
 }

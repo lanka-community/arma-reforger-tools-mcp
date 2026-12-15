@@ -1,4 +1,6 @@
-use std::path::PathBuf;
+use std::fmt::Display;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use serde_json::{Map, Value};
@@ -9,6 +11,7 @@ use super::net::{self, Answer, Wait};
 use super::project::{Project, open_project};
 use super::settings::Settings;
 use super::{Error, Result};
+use crate::mcp::Answer as ToolAnswer;
 
 const LOADED_PROJECTS_FUNC: &str = "GetLoadedProjects";
 
@@ -16,16 +19,30 @@ const RELOAD_FUNC: &str = "ReloadScripts";
 
 const RUNNING_FUNC: &str = "IsWorkbenchRunning";
 
-pub(super) const PING: &str = "ping";
+const PING: &str = "ping";
 
 const COMPILE_FAILED: &str = "Compilation failed";
+
+pub(super) const SCRIPT_REPLACED_NOTE: &str = "Note: Workbench had another Handler script, so the bridge \
+    copied the script of this server into the open mod and asked Workbench to reload the scripts. \
+    The other script can come from another version of this plugin, or from another server that uses \
+    the same Workbench. A reload clears the downloads that the Handler script knew. If \
+    reference_sync has a download that is not complete, call reference_sync again: when Workbench \
+    no longer knows the download and addons has no folder of the mod, it starts the download \
+    again. If this note comes back, check if another Claude Code session uses this Workbench, and \
+    close that session.";
 
 pub struct Bridge {
     settings: Settings,
 }
 
+pub struct BridgeCalls<'a> {
+    bridge: &'a Bridge,
+    replaced_another_script: AtomicBool,
+}
+
 #[derive(Debug, PartialEq, Eq)]
-pub enum Setup {
+pub(super) enum Setup {
     Loaded,
 
     Installed { file: PathBuf },
@@ -59,39 +76,23 @@ impl Bridge {
         &super::install::HANDLER_SCRIPT
     }
 
-    pub async fn call(
+    pub async fn tool_answer<E: Display>(
         &self,
-        action: &str,
-        params: Map<String, Value>,
-    ) -> Result<(Map<String, Value>, Setup)> {
-        let (pong, setup) = self.load_current_handler_script().await?;
-        if action == PING {
-            return Ok((pong, setup));
-        }
-        match self.call_handler_script(action, params).await? {
-            HandlerScript::Current(answer) => Ok((answer?, setup)),
-            HandlerScript::Missing | HandlerScript::Old(_) => Err(Error::HandlerReplaced),
-        }
-    }
-
-    async fn load_current_handler_script(&self) -> Result<(Map<String, Value>, Setup)> {
-        let old = match self.call_handler_script(PING, Map::new()).await? {
-            HandlerScript::Current(pong) => return Ok((pong?, Setup::Loaded)),
-            HandlerScript::Missing => None,
-            HandlerScript::Old(old) => Some(old),
+        work: impl AsyncFnOnce(&BridgeCalls<'_>) -> core::result::Result<String, E>,
+    ) -> ToolAnswer {
+        let calls = BridgeCalls {
+            bridge: self,
+            replaced_another_script: AtomicBool::new(false),
         };
-        let file = self.install_and_reload().await?;
-        let pong = match self.call_handler_script(PING, Map::new()).await? {
-            HandlerScript::Current(pong) => pong?,
-            HandlerScript::Missing | HandlerScript::Old(_) => {
-                return Err(Error::HandlerNotLoaded { file });
-            }
+        let result = work(&calls).await;
+        let note = if calls.replaced_another_script.load(Ordering::Relaxed) {
+            format!("\n\n{SCRIPT_REPLACED_NOTE}")
+        } else {
+            String::new()
         };
-        let setup = match old {
-            None => Setup::Installed { file },
-            Some(old) => Setup::Updated { file, old },
-        };
-        Ok((pong, setup))
+        result
+            .map(|text| format!("{text}{note}"))
+            .map_err(|error| format!("{error}{note}"))
     }
 
     pub(super) fn settings(&self) -> &Settings {
@@ -146,6 +147,43 @@ impl Bridge {
     }
 }
 
+impl BridgeCalls<'_> {
+    pub async fn call(
+        &self,
+        action: &str,
+        params: Map<String, Value>,
+    ) -> Result<Map<String, Value>> {
+        self.load_current_handler_script().await?;
+        match self.bridge.call_handler_script(action, params).await? {
+            HandlerScript::Current(answer) => answer,
+            HandlerScript::Missing | HandlerScript::Old(_) => Err(Error::HandlerReplaced),
+        }
+    }
+
+    pub(super) async fn load_current_handler_script(&self) -> Result<Setup> {
+        let old = match self.bridge.call_handler_script(PING, Map::new()).await? {
+            HandlerScript::Current(pong) => return pong.map(|_| Setup::Loaded),
+            HandlerScript::Missing => None,
+            HandlerScript::Old(old) => Some(old),
+        };
+        let file = install(&self.bridge.open_project().await?.folder)?;
+        if old.is_some() {
+            self.replaced_another_script.store(true, Ordering::Relaxed);
+        }
+        self.bridge.reload(&file).await?;
+        match self.bridge.call_handler_script(PING, Map::new()).await? {
+            HandlerScript::Current(pong) => pong?,
+            HandlerScript::Missing | HandlerScript::Old(_) => {
+                return Err(Error::HandlerNotLoaded { file });
+            }
+        };
+        Ok(match old {
+            None => Setup::Installed { file },
+            Some(old) => Setup::Updated { file, old },
+        })
+    }
+}
+
 enum HandlerScript {
     Current(Result<Map<String, Value>>),
     Missing,
@@ -182,13 +220,13 @@ impl Bridge {
         ))
     }
 
-    async fn install_and_reload(&self) -> Result<PathBuf> {
-        let file = install(&self.open_project().await?.folder)?;
+    async fn reload(&self, file: &Path) -> Result<()> {
+        let file = file.to_owned();
         match self
             .call_func(RELOAD_FUNC, self.settings.reload_timeout)
             .await
         {
-            Ok(Answer::Ok(_)) => Ok(file),
+            Ok(Answer::Ok(_)) => Ok(()),
             Ok(Answer::UndefinedFunc) => Err(Error::HandlerNotLoaded { file }),
             Err(Error::WorkbenchFailed { status, .. }) if status == COMPILE_FAILED => {
                 Err(Error::CompileFailed { file })

@@ -62,3 +62,9 @@
 - `Bridge::call` sent the action first and saw only in the answer that the running Handler script was old. So the old script could run the action once, and the new script ran it again.
 - Now the bridge sends `ping` before each action, and it sends the action only when the running script is its own. Every version of the Handler script knows `ping`. A hash in the request cannot do this, because an old script does not check it.
 - Each action costs one more call. `workbench_status` sends only `ping`, once. When the script changes between the `ping` and the action, the call is an error, and the bridge does not send the action again.
+
+## A replaced Handler script is in the answer (#182)
+
+- Two servers with different Handler scripts on one Workbench replace the script of each other. `reference_sync` dropped this fact, and the reload clears the downloads that Workbench knew.
+- Now a Tool calls the Handler script only inside `Bridge::tool_answer`, which adds one note to the answer when the bridge replaced another script. So a new Tool cannot drop it. The bridge notes it before the reload, so a call that ends early still tells it.
+- `workbench_status` says "another Handler script", not "an old" one: the other script can be newer. The bridge still replaces it: the owner decided to show it, not to stop it.

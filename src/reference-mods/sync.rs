@@ -15,7 +15,7 @@ use super::plan::{
 };
 use super::{Error, Result};
 use crate::host_path::host_path;
-use crate::workbench::Bridge;
+use crate::workbench::BridgeCalls;
 use crate::workbench_documents::workbench_documents;
 
 pub(super) const MODS_SETTING: &str = "REFORGER_MODS_PATH";
@@ -56,7 +56,7 @@ impl Wait {
 
 pub(super) async fn sync(
     settings: &Settings,
-    bridge: &Bridge,
+    bridge: &BridgeCalls<'_>,
     wait: &Wait,
     cancel: CancellationToken,
 ) -> Result<String> {
@@ -216,7 +216,12 @@ enum Step {
     Known(Known),
 }
 
-async fn first_step(bridge: &Bridge, wait: &Wait, deadline: Instant, planned: &Planned) -> Step {
+async fn first_step(
+    bridge: &BridgeCalls<'_>,
+    wait: &Wait,
+    deadline: Instant,
+    planned: &Planned,
+) -> Step {
     let folder = match &planned.action {
         Action::Present { .. } => return Step::Present,
         Action::Download => return Step::Start,
@@ -242,10 +247,10 @@ async fn first_step(bridge: &Bridge, wait: &Wait, deadline: Instant, planned: &P
     }
 }
 
-async fn ask(bridge: &Bridge, id: &ModId, deadline: Instant) -> Option<Known> {
+async fn ask(bridge: &BridgeCalls<'_>, id: &ModId, deadline: Instant) -> Option<Known> {
     let call = bridge.call("reference_progress", id_param(id));
     let known = match tokio::time::timeout_at(deadline, call).await.ok()? {
-        Ok((answer, _)) => Known::Answer(parse_progress(&answer)),
+        Ok(answer) => Known::Answer(parse_progress(&answer)),
         Err(error) => Known::NoAnswer {
             reason: error.to_string(),
         },
@@ -254,7 +259,7 @@ async fn ask(bridge: &Bridge, id: &ModId, deadline: Instant) -> Option<Known> {
 }
 
 async fn wait_for(
-    bridge: &Bridge,
+    bridge: &BridgeCalls<'_>,
     wait: &Wait,
     deadline: Instant,
     reference: &[Planned],

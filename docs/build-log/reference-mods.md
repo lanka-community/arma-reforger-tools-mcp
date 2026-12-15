@@ -19,3 +19,8 @@
 - The wait ends at 30 seconds, progress questions included. `reference_sync` checks a cancel in its file work.
 - `game-files` builds its file list again also when a `.pak` file in a mod folder changes, so a mod whose `.pak` came after its folder shows with no restart. Its notes name the right setting.
 - One parse of the folder name `<Name>_<ID>` in `src/mod_folder.rs` for both Capabilities. ADR 0004 now lets `workbench` make `Bridge` public.
+
+## reference_sync says when the Handler script was replaced (#182)
+
+- When the bridge replaced another Handler script during the call, the answer ends with one note: the possible causes, the cleared downloads, and the next step. Before, the answer did not say it.
+- `sync.rs` takes `BridgeCalls` in place of `Bridge`. The plan and the record did not change.

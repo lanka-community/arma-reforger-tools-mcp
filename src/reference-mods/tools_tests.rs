@@ -25,6 +25,9 @@ mod downloads;
 #[path = "tools_tests_record_errors.rs"]
 mod record_errors;
 
+#[path = "tools_tests_replaced_script.rs"]
+mod replaced_script;
+
 struct Setup {
     mods: TempDir,
     documents: TempDir,

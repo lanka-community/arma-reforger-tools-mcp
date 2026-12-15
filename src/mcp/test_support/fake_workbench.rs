@@ -344,6 +344,9 @@ fn answer_like_workbench(
         ("ReloadScripts", _) => match reload {
             Reload::Loads => {
                 *handler_script = Some(Bridge::handler_script_for_test().to_owned());
+                if let Some(workshop) = workshop {
+                    workshop.forget();
+                }
                 ("Ok", json!({}))
             }
             Reload::CompilationFailed => ("Compilation failed", json!({})),
