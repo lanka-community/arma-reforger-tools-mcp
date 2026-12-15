@@ -70,7 +70,7 @@ pub(super) async fn launch(bridge: &Bridge, wanted: Wanted<'_>) -> Result<Lookup
     }
     let settings = bridge.settings();
     ensure_no_workbench(&settings.starter).await?;
-    let install_folders = find_install(settings.steam.as_deref()).await?;
+    let install_folders = find_install(settings.steam.as_deref(), &settings.starter).await?;
     let (steam, user) = ensure_steam(settings, &install_folders.steam).await?;
     if steam {
         ensure_no_workbench(&settings.starter).await?;
@@ -126,6 +126,8 @@ pub(super) struct FakeWindows {
 
     pub(super) steam_starts: std::sync::Mutex<Vec<String>>,
 
+    pub(super) reg: super::steam::FakeReg,
+
     pub(super) tasklist: super::steam::FakeTasklist,
 
     pub(super) workbench_process: super::close::FakeProcess,
@@ -143,7 +145,7 @@ async fn ensure_no_workbench(starter: &Starter) -> Result<()> {
 }
 
 async fn ensure_steam(settings: &Settings, exe: &str) -> Result<(bool, SteamUser)> {
-    if let Some(user) = logged_in(&settings.starter).await? {
+    if let Some(user) = steam_user(&settings.starter).await? {
         return Ok((false, user));
     }
     start_steam(&settings.starter, exe)
@@ -152,7 +154,7 @@ async fn ensure_steam(settings: &Settings, exe: &str) -> Result<(bool, SteamUser
     let deadline = Instant::now() + settings.steam_timeout;
     loop {
         tokio::time::sleep(settings.poll_interval).await;
-        if let Some(user) = logged_in(&settings.starter).await? {
+        if let Some(user) = steam_user(&settings.starter).await? {
             return Ok((true, user));
         }
         if Instant::now() >= deadline {
@@ -160,12 +162,6 @@ async fn ensure_steam(settings: &Settings, exe: &str) -> Result<(bool, SteamUser
             return Err(NoStart::NoSteamLogin { secs }.into());
         }
     }
-}
-
-async fn logged_in(starter: &Starter) -> Result<Option<SteamUser>> {
-    Ok(steam_user(starter)
-        .await
-        .map_err(|err| NoStart::NoSteamCheck { err })?)
 }
 
 async fn start_steam(starter: &Starter, exe: &str) -> std::io::Result<()> {

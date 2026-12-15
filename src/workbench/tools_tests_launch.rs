@@ -158,6 +158,45 @@ async fn starts_nothing_when_it_cannot_check_if_steam_runs() {
 }
 
 #[tokio::test]
+async fn starts_nothing_when_reg_exe_does_not_start() {
+    let setup = Setup::new();
+    let steam = FakeSteam::with_game_and_tools();
+    let known_folder = steam.path().to_str().unwrap().to_owned();
+    for steam_folder in [Some(known_folder), None] {
+        let starts = Starts::default();
+        let record = starts.clone();
+        let windows = Arc::new(FakeWindows {
+            reg: FakeReg::NotStarted,
+            ..fake_windows(
+                move |command: &StartCommand| record.push(command),
+                true,
+                true,
+            )
+        });
+        let settings = setup.settings(
+            Port::Valid(free_port().await),
+            steam_folder,
+            Starter::Test(Arc::clone(&windows)),
+        );
+        let client = test_support::connect(router::<Server>(settings)).await;
+
+        let answer = test_support::call(&client, "workbench_launch", json!({})).await;
+
+        answer.assert_error().assert_text(
+            "Workbench needs Steam with a logged-in user, and workbench_launch could not read \
+             the Steam folder and the logged-in user from the Windows registry: reg.exe did not \
+             start (entity not found). Ask the user to log in to Steam, start Arma Reforger \
+             Tools from Steam, and open the mod. Then call workbench_status.",
+        );
+        assert!(
+            windows.steam_starts.lock().unwrap().is_empty(),
+            "it started Steam"
+        );
+        assert_eq!(starts.count(), 0, "it started Workbench");
+    }
+}
+
+#[tokio::test]
 async fn says_to_log_in_to_steam_when_no_user_logs_in() {
     let setup = Setup::new();
     let steam = FakeSteam::with_game_and_tools();

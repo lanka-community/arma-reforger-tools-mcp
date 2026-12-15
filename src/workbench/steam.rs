@@ -7,7 +7,7 @@ use super::error::{NoStart, NoTasklist};
 use super::settings::Starter;
 use crate::host_path::host_path;
 use crate::import_facts::TOOLS_APP;
-use crate::steam::{GAME_APP, Libraries, steam_from_registry};
+use crate::steam::{GAME_APP, Libraries, STEAM_PATH_QUERY, registry_value};
 
 const ACTIVE_PROCESS_KEY: &str = r"HKCU\Software\Valve\Steam\ActiveProcess";
 
@@ -57,14 +57,10 @@ impl App {
     }
 }
 
-pub(super) async fn find_install(steam: Option<&str>) -> Result<Install> {
+pub(super) async fn find_install(steam: Option<&str>, starter: &Starter) -> Result<Install> {
     let steam = match steam {
         Some(steam) => steam.to_owned(),
-        None => tokio::task::spawn_blocking(steam_from_registry)
-            .await
-            .ok()
-            .flatten()
-            .ok_or(NoStart::NoSteam)?,
+        None => registry_value(&reg(starter, &STEAM_PATH_QUERY).await?).ok_or(NoStart::NoSteam)?,
     };
     if !host_path(&steam).join(STEAM_EXE).is_file() {
         return Err(NoStart::NoSteam.into());
@@ -88,24 +84,27 @@ pub(super) async fn find_install(steam: Option<&str>) -> Result<Install> {
     })
 }
 
-pub(super) async fn steam_user(
-    starter: &Starter,
-) -> core::result::Result<Option<SteamUser>, NoTasklist> {
+pub(super) async fn steam_user(starter: &Starter) -> Result<Option<SteamUser>> {
     let query = ["query", ACTIVE_PROCESS_KEY, "/v", "ActiveUser"];
-    let Some(user) = run(starter, "reg.exe", &query)
-        .await
-        .ok()
-        .and_then(|output| active_user(&String::from_utf8_lossy(&output.stdout)))
-    else {
+    let Some(user) = active_user(&reg(starter, &query).await?) else {
         return Ok(None);
     };
-    let processes = tasklist(starter, STEAM_EXE).await?;
+    let processes = tasklist(starter, STEAM_EXE)
+        .await
+        .map_err(|err| NoStart::NoSteamCheck { err })?;
     Ok(process_listed(&processes, "steam.exe\"").then_some(SteamUser(user)))
 }
 
 pub(super) async fn workbench_runs(starter: &Starter) -> core::result::Result<bool, NoTasklist> {
     let processes = tasklist(starter, &format!("{WORKBENCH_PROCESSES}*")).await?;
     Ok(process_listed(&processes, WORKBENCH_PROCESSES))
+}
+
+async fn reg(starter: &Starter, query: &[&str]) -> Result<String> {
+    let output = run(starter, "reg.exe", query)
+        .await
+        .map_err(|err| NoStart::RegNotStarted { err })?;
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 async fn tasklist(starter: &Starter, image: &str) -> core::result::Result<String, NoTasklist> {
@@ -152,6 +151,13 @@ fn process_listed(output: &str, name_start: &str) -> bool {
 }
 
 #[cfg(test)]
+pub(super) enum FakeReg {
+    Works,
+
+    NotStarted,
+}
+
+#[cfg(test)]
 pub(super) enum FakeTasklist {
     Works,
 
@@ -167,6 +173,9 @@ impl super::launch::FakeWindows {
 
         let steam_runs = self.steam_logged_in.load(Ordering::SeqCst);
         if program == "reg.exe" {
+            if let FakeReg::NotStarted = self.reg {
+                return Err(std::io::ErrorKind::NotFound.into());
+            }
             return Ok(if steam_runs {
                 ended_with(0, "    ActiveUser    REG_DWORD    0x37cfa8c0\r\n")
             } else {

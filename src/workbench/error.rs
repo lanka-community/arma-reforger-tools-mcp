@@ -244,6 +244,17 @@ pub enum NoStart {
     },
 
     #[error(
+        "Workbench needs Steam with a logged-in user, and workbench_launch could not read \
+         the Steam folder and the logged-in user from the Windows registry: reg.exe did not \
+         start ({err}). Ask the user to log in to Steam, start Arma Reforger Tools from \
+         Steam, and open the mod. Then call workbench_status."
+    )]
+    RegNotStarted {
+        #[source]
+        err: std::io::Error,
+    },
+
+    #[error(
         "{} is not installed in Steam. Install it: open steam://install/{} in a browser, \
          or find {} in the Steam library and click Install. Then call workbench_launch \
          again.",

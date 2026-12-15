@@ -56,3 +56,9 @@
 - The Workbench launcher has no NET API, so `workbench_launch` took it for a closed Workbench. Only a mod that was not in the project list got the check for a Workbench process, so a listed mod or an empty list could start a second Workbench.
 - Now every call gets the check, before the Tool starts Steam or changes a file. When the Tool started Steam, it checks again after the login.
 - Both errors are now true for every call. The error for an open Workbench gives the next step for the launcher, for a Workbench that is still loading, and for a NET API that is off or on another host or port.
+
+## workbench_launch names a reg.exe that does not start (#183)
+
+- `workbench_launch` reads the Steam folder and the logged-in user with `reg.exe`. When `reg.exe` did not start, the Tool dropped the error. It said that Steam is not installed, or it started Steam because it saw no user.
+- Now the answer names `reg.exe` and the reason, and the Tool starts neither Steam nor Workbench.
+- A missing `ActiveUser` key or value still means "no user". `reg.exe` ends with code 1 in that case, so the Tool does not read the exit code.

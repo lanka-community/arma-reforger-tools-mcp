@@ -16,7 +16,7 @@ use crate::server::Server;
 use crate::workbench::close::{FakeProcess, OnClose};
 use crate::workbench::launch::{FakeWindows, StartCommand};
 use crate::workbench::settings::{Port, Starter};
-use crate::workbench::steam::{FakeSteam, FakeTasklist};
+use crate::workbench::steam::{FakeReg, FakeSteam, FakeTasklist};
 
 const NEXT_STEP: &str = "The Workbench Tools can use it now. Before you pack or publish the mod, \
                          call workbench_cleanup to delete its folder \
@@ -314,6 +314,7 @@ fn fake_windows(
         steam_logged_in: AtomicBool::new(logged_in),
         steam_logs_in: logs_in,
         steam_starts: Mutex::new(Vec::new()),
+        reg: FakeReg::Works,
         tasklist: FakeTasklist::Works,
         workbench_process: FakeProcess::new(false, OnClose::Ends { after_polls: 0 }),
     }
