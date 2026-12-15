@@ -10,6 +10,8 @@ pub const GAME_APP: u32 = 1_874_880;
 
 const STEAM_KEY: &str = r"HKCU\Software\Valve\Steam";
 
+pub const STEAM_PATH_QUERY: [&str; 4] = ["query", STEAM_KEY, "/v", "SteamPath"];
+
 const DEFAULT_STEAM: &str = r"C:\Program Files (x86)\Steam";
 
 const DOWNLOAD_OPTION: &str = "-addonDownloadDir";
@@ -73,9 +75,9 @@ pub fn find_app_build(search: &SteamSearch, app: u32) -> Option<u64> {
     Libraries::read(&steam).ok()?.app_build(app)
 }
 
-pub fn steam_from_registry() -> Option<String> {
+fn steam_from_registry() -> Option<String> {
     let output = Command::new("reg.exe")
-        .args(["query", STEAM_KEY, "/v", "SteamPath"])
+        .args(STEAM_PATH_QUERY)
         .output()
         .ok()?;
     registry_value(&String::from_utf8_lossy(&output.stdout))
@@ -220,7 +222,7 @@ fn option_value(options: &str) -> Option<String> {
     words.next().filter(|value| !value.starts_with('-'))
 }
 
-fn registry_value(output: &str) -> Option<String> {
+pub fn registry_value(output: &str) -> Option<String> {
     output
         .lines()
         .find_map(|line| Some(line.split_once("REG_SZ")?.1.trim().to_owned()))
