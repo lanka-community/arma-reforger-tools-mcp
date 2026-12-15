@@ -14,7 +14,7 @@ use crate::mcp::test_support::fake_workbench::{Reply, free_port, serve};
 use crate::mcp::test_support::{self, Answer};
 use crate::server::Server;
 use crate::workbench::close::{FakeProcess, OnClose};
-use crate::workbench::launch::{FakeWindows, StartCommand};
+use crate::workbench::launch::{FakePowerShell, FakeWindows, StartCommand};
 use crate::workbench::settings::{Port, Starter};
 use crate::workbench::steam::{FakeSteam, FakeTasklist};
 
@@ -314,6 +314,7 @@ fn fake_windows(
         steam_logged_in: AtomicBool::new(logged_in),
         steam_logs_in: logs_in,
         steam_starts: Mutex::new(Vec::new()),
+        powershell: FakePowerShell::Works,
         tasklist: FakeTasklist::Works,
         workbench_process: FakeProcess::new(false, OnClose::Ends { after_polls: 0 }),
     }

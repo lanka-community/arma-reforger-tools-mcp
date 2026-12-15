@@ -223,7 +223,7 @@ pub enum NoStart {
     )]
     SteamStartFailed {
         #[source]
-        err: std::io::Error,
+        err: NoPowerShell,
     },
 
     #[error(
@@ -259,7 +259,7 @@ pub enum NoStart {
     )]
     StartFailed {
         #[source]
-        err: std::io::Error,
+        err: NoPowerShell,
     },
 
     #[error(
@@ -375,6 +375,17 @@ pub enum NoTasklist {
         err: std::io::Error,
     },
     #[error("tasklist.exe failed ({status})")]
+    Failed { status: ExitStatus },
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum NoPowerShell {
+    #[error("{err}")]
+    NotStarted {
+        #[source]
+        err: std::io::Error,
+    },
+    #[error("PowerShell ended with {status}")]
     Failed { status: ExitStatus },
 }
 

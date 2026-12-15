@@ -1,0 +1,22 @@
+id: io-error-text
+language: rust
+severity: error
+message: A failure is put as a text into io::Error::other, so it has no error case of its own
+note: |
+  A caller cannot match on a text. Give the failure its own case in an error enum of the module,
+  with its values as fields and its text in `#[error("...")]` (docs/agents/rust/errors.md). Keep a
+  real `io::Error` in another case. Example: `NoPowerShell` in src/workbench/error.rs has
+  `NotStarted { err }` for a program that did not start and `Failed { status }` for an error code.
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: (^|::\s*)Error\s*::\s*other$
+    - has:
+        field: arguments
+        has:
+          kind: macro_invocation
+          has:
+            field: macro
+            regex: (^|::\s*)format$

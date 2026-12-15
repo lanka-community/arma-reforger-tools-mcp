@@ -7,7 +7,7 @@ use serde_json::json;
 use super::*;
 use crate::mcp::test_support::fake_workbench::{Reload, Reply, fake_workbench, free_port};
 use crate::workbench::install::HANDLER_SCRIPT;
-use crate::workbench::launch::{FakeWindows, StartCommand};
+use crate::workbench::launch::{FakePowerShell, FakeWindows, StartCommand};
 use crate::workbench::steam::{App, FakeSteam};
 
 #[tokio::test]
@@ -155,6 +155,60 @@ async fn starts_nothing_when_it_cannot_check_if_steam_runs() {
     );
     assert!(windows.steam_starts.lock().unwrap().is_empty());
     assert_eq!(starts.count(), 0, "it started Workbench");
+}
+
+#[tokio::test]
+async fn says_to_start_steam_by_hand_when_powershell_does_not_start_it() {
+    for (powershell, reason) in broken_powershells() {
+        let no_steam_user = false;
+
+        let answer = launch_with_powershell(powershell, no_steam_user).await;
+
+        answer.assert_error().assert_text(format!(
+            "Workbench needs Steam with a logged-in user, and no user was logged in. The bridge \
+             could not start Steam through PowerShell: {reason}. Start Steam yourself, log in, \
+             and call workbench_launch again."
+        ));
+    }
+}
+
+#[tokio::test]
+async fn says_to_start_workbench_by_hand_when_powershell_does_not_start_it() {
+    for (powershell, reason) in broken_powershells() {
+        let steam_user = true;
+
+        let answer = launch_with_powershell(powershell, steam_user).await;
+
+        answer.assert_error().assert_text(format!(
+            "The bridge could not start Workbench through PowerShell: {reason}. Start Arma \
+             Reforger Tools from Steam yourself, open your mod, and call workbench_status."
+        ));
+    }
+}
+
+fn broken_powershells() -> [(FakePowerShell, &'static str); 2] {
+    [
+        (FakePowerShell::NotStarted, "entity not found"),
+        (
+            FakePowerShell::Fails,
+            "PowerShell ended with exit status: 1",
+        ),
+    ]
+}
+
+async fn launch_with_powershell(powershell: FakePowerShell, logged_in: bool) -> Answer {
+    let windows = Arc::new(FakeWindows {
+        powershell,
+        ..fake_windows(|_| {}, logged_in, true)
+    });
+    Setup::new()
+        .launch_on(
+            free_port().await,
+            &FakeSteam::with_game_and_tools(),
+            windows,
+            json!({}),
+        )
+        .await
 }
 
 #[tokio::test]

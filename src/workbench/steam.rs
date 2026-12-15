@@ -196,7 +196,7 @@ impl super::launch::FakeWindows {
 }
 
 #[cfg(test)]
-fn ended_with(code: u8, stdout: &str) -> Output {
+pub(super) fn ended_with(code: u8, stdout: &str) -> Output {
     #[cfg(unix)]
     let status = std::os::unix::process::ExitStatusExt::from_raw(i32::from(code) << 8);
     #[cfg(windows)]

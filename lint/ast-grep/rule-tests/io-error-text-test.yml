@@ -1,0 +1,16 @@
+id: io-error-text
+valid:
+  - "fn run() -> Result<(), NoPowerShell> { Err(NoPowerShell::Failed { status }) }"
+  - "fn run() -> io::Result<()> { walk().map_err(io::Error::other) }"
+  - "fn run() -> io::Result<()> { Err(io::Error::other(err)) }"
+  - 'fn run() -> io::Result<()> { Err(io::Error::other("OUT_DIR is not set")) }'
+  - 'fn run() -> Answer { Answer::other(format!("ended with {status}")) }'
+  - 'fn run() -> io::Result<()> { Err(io::Error::other(Failed { text: format!("{status}") })) }'
+invalid:
+  - 'fn run() -> io::Result<()> { Err(io::Error::other(format!("ended with {status}"))) }'
+  - 'fn run() -> io::Result<()> { Err(std::io::Error::other(format!("ended with {status}"))) }'
+  - 'fn run() -> io::Result<()> { Err(::std::io::Error::other(format!("ended with {status}"))) }'
+  - 'fn run() -> io::Result<()> { Err(Error::other(format!("ended with {status}"))) }'
+  - 'fn run() -> io::Result<()> { Err(io::Error::other(std::format!("ended with {status}"))) }'
+  - "fn run() -> io::Result<()> { Err(std::io::Error::other(format!(\n  \"ended with {status}\"\n))) }"
+  - 'fn run() -> io::Result<()> { walk().map_err(|err| io::Error::other(format!("walk: {err}"))) }'
