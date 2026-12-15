@@ -11,6 +11,7 @@ use serde_json::Map;
 use super::bridge::{Bridge, Setup};
 use super::cleanup::cleanup;
 use super::close::{Outcome, close};
+use super::error::unusable_list;
 use super::install::HANDLER_FOLDER;
 use super::launch::{Launched, Wanted, launch};
 use super::mod_lookup::find_mod;
@@ -227,12 +228,22 @@ async fn launch_answer(bridge: &Bridge, wanted: Wanted<'_>) -> Answer {
                 project.id
             )
         }
-        Launched::StartedLauncher { steam } => {
+        Launched::StartedLauncher { steam, unusable } if unusable.is_empty() => {
             return Ok(format!(
                 "{}Workbench started on its launcher, because the project list of Workbench has \
                  no mod. Ask the user to create a mod there (Create New) or to add one (Add \
                  Existing). Then call workbench_status.",
                 steam_started(steam)
+            ));
+        }
+        Launched::StartedLauncher { steam, unusable } => {
+            return Ok(format!(
+                "{}Workbench started on its launcher, because the project list of Workbench has \
+                 no mod that the bridge can use.{} If it is not, ask the user to create a mod in \
+                 the launcher (Create New) or to add one (Add Existing). Then call \
+                 workbench_status.",
+                steam_started(steam),
+                unusable_list(&unusable)
             ));
         }
     };
