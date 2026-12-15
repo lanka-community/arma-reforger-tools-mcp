@@ -1,12 +1,13 @@
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::ExitStatus;
 use std::time::Instant;
 
 use tokio::process::Command;
 
 use super::bridge::Bridge;
-use super::error::{NoStart, Unusable};
+use super::error::{NoPowerShell, NoStart, Unusable};
 use super::install::install;
 use super::mod_lookup::{Choice, Lookup, choose};
 use super::project::Project;
@@ -126,9 +127,36 @@ pub(super) struct FakeWindows {
 
     pub(super) steam_starts: std::sync::Mutex<Vec<String>>,
 
+    pub(super) powershell: FakePowerShell,
+
     pub(super) tasklist: super::steam::FakeTasklist,
 
     pub(super) workbench_process: super::close::FakeProcess,
+}
+
+#[cfg(test)]
+pub(super) enum FakePowerShell {
+    Works,
+
+    NotStarted,
+
+    Fails,
+}
+
+#[cfg(test)]
+impl FakePowerShell {
+    fn run(&self, script: impl FnOnce()) -> std::io::Result<ExitStatus> {
+        use super::steam::ended_with;
+
+        match self {
+            Self::Works => {
+                script();
+                Ok(ended_with(0, "").status)
+            }
+            Self::NotStarted => Err(std::io::ErrorKind::NotFound.into()),
+            Self::Fails => Ok(ended_with(1, "").status),
+        }
+    }
 }
 
 async fn ensure_no_workbench(starter: &Starter) -> Result<()> {
@@ -168,8 +196,8 @@ async fn logged_in(starter: &Starter) -> Result<Option<SteamUser>> {
         .map_err(|err| NoStart::NoSteamCheck { err })?)
 }
 
-async fn start_steam(starter: &Starter, exe: &str) -> std::io::Result<()> {
-    match starter {
+async fn start_steam(starter: &Starter, exe: &str) -> core::result::Result<(), NoPowerShell> {
+    let ended = match starter {
         Starter::PowerShell => {
             powershell(&format!(
                 "Start-Process -FilePath {} -ArgumentList '-silent'",
@@ -178,41 +206,46 @@ async fn start_steam(starter: &Starter, exe: &str) -> std::io::Result<()> {
             .await
         }
         #[cfg(test)]
-        Starter::Test(windows) => {
+        Starter::Test(windows) => windows.powershell.run(|| {
             windows.steam_starts.lock().unwrap().push(exe.to_owned());
             if windows.steam_logs_in {
                 windows
                     .steam_logged_in
                     .store(true, std::sync::atomic::Ordering::SeqCst);
             }
-            Ok(())
-        }
-    }
+        }),
+    };
+    ensure_success(ended)
 }
 
-async fn start(starter: &Starter, command: &StartCommand) -> std::io::Result<()> {
-    match starter {
+async fn start(
+    starter: &Starter,
+    command: &StartCommand,
+) -> core::result::Result<(), NoPowerShell> {
+    let ended = match starter {
         Starter::PowerShell => powershell(&start_script(command)).await,
         #[cfg(test)]
-        Starter::Test(windows) => {
-            (windows.start_workbench)(command);
-            Ok(())
-        }
-    }
+        Starter::Test(windows) => windows
+            .powershell
+            .run(|| (windows.start_workbench)(command)),
+    };
+    ensure_success(ended)
 }
 
-async fn powershell(script: &str) -> std::io::Result<()> {
-    let status = Command::new("powershell.exe")
+async fn powershell(script: &str) -> std::io::Result<ExitStatus> {
+    Command::new("powershell.exe")
         .args(["-NoProfile", "-NonInteractive", "-Command"])
         .arg(script)
         .status()
-        .await?;
+        .await
+}
+
+fn ensure_success(ended: std::io::Result<ExitStatus>) -> core::result::Result<(), NoPowerShell> {
+    let status = ended.map_err(|err| NoPowerShell::NotStarted { err })?;
     if status.success() {
         Ok(())
     } else {
-        Err(std::io::Error::other(format!(
-            "PowerShell ended with {status}"
-        )))
+        Err(NoPowerShell::Failed { status })
     }
 }
 
