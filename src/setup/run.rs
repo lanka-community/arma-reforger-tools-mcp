@@ -128,7 +128,7 @@ fn show_by_hand(found: &Found, file: &Path, out: &mut impl Write) -> Result<()> 
     if found.game.is_none() {
         writeln!(
             out,
-            "- {GAME_SETTING}: the game folder, the folder that holds ArmaReforger.exe and \
+            "- {GAME_SETTING}: the game folder, the folder that holds ArmaReforgerSteam.exe and \
              addons, for example \"D:\\\\SteamLibrary\\\\steamapps\\\\common\\\\Arma Reforger\"."
         )?;
     }

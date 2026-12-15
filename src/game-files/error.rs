@@ -72,8 +72,8 @@ pub enum Error {
 fn game_path_not_set_hint(found: Option<&FoundGame>) -> String {
     match found {
         Some(found) => found_game_hint(found),
-        None => "Set it to the game folder, the folder that holds ArmaReforger.exe, for example \
-                 \"D:\\SteamLibrary\\steamapps\\common\\Arma Reforger\" or \
+        None => "Set it to the game folder, the folder that holds ArmaReforgerSteam.exe, \
+                 for example \"D:\\SteamLibrary\\steamapps\\common\\Arma Reforger\" or \
                  \"/mnt/d/SteamLibrary/steamapps/common/Arma Reforger\". Then restart Claude Code."
             .to_owned(),
     }
@@ -83,7 +83,7 @@ fn no_game_paks_hint(found: Option<&FoundGame>) -> String {
     match found {
         Some(found) => found_game_hint(found),
         None => format!(
-            "Set {GAME_SETTING} to the game folder, the folder that holds ArmaReforger.exe and \
+            "Set {GAME_SETTING} to the game folder, the folder that holds ArmaReforgerSteam.exe and \
              addons. Then restart Claude Code."
         ),
     }
