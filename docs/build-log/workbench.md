@@ -45,3 +45,8 @@
 - When the mod is not in a project list, the Tool adds one entry to the app 1874880 list of the logged-in Steam user, then starts Workbench with `-gproj` (ADR 0016). It writes only while no Workbench process runs, because Workbench overwrites the list when it closes.
 - The Steam check now gives the logged-in user, not only yes or no: the user names the list file.
 - The `create-mod` skill opens the new mod with `gproj`, so the user no longer clicks Add Existing by hand.
+
+## Handler script compared by content (#157)
+
+- The bridge compared only the version of the running Handler script, so a change to `ReforgerBridge.c` with the same version did not reach a running Workbench.
+- Now the server puts a hash of `ReforgerBridge.c` into the copy in the mod, and each answer of the script has this `content_hash`. The bridge replaces a running script with another hash or with no hash.

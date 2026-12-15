@@ -23,7 +23,7 @@ pub enum Error {
 
     #[error(
         "The bridge copied the Handler script of this plugin to {} and reloaded the \
-         scripts, but Workbench still does not have version {}. Check that this folder \
+         scripts, but Workbench still does not run this copy (version {}). Check that this folder \
          is the mod that is open in Workbench. If it is not, set {DOCUMENTS_SETTING} to \
          the Workbench folder in Documents, the folder whose project list names the open \
          mod. Then call again.",

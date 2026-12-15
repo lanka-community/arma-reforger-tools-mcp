@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use super::*;
 use crate::mcp::test_support::fake_workbench::{Reload, Reply, fake_workbench, free_port};
-use crate::workbench::install::HANDLER_SCRIPT;
+use crate::workbench::install::{HANDLER_SCRIPT, changed_handler_script_of_the_same_version};
 use crate::workbench::settings::Port;
 use crate::workbench::wire::push_string;
 
@@ -40,7 +40,7 @@ async fn copies_and_loads_the_handler_when_it_is_not_loaded() {
         env!("CARGO_PKG_VERSION"),
         setup.project("BridgeTest").display()
     ));
-    assert_eq!(fs::read_to_string(file).unwrap(), HANDLER_SCRIPT);
+    assert_eq!(fs::read_to_string(file).unwrap(), *HANDLER_SCRIPT);
 }
 
 #[tokio::test]
@@ -75,7 +75,8 @@ async fn copies_and_loads_the_new_handler_when_workbench_runs_an_old_one() {
     let file = setup.handler_file();
     fs::create_dir_all(file.parent().unwrap()).unwrap();
     fs::write(&file, "old").unwrap();
-    let port = fake_workbench(Reply::workbench(Some("0.0.1"), Reload::Loads)).await;
+    let script = r#"static const string VERSION = "0.0.1";"#;
+    let port = fake_workbench(Reply::workbench(Some(script), Reload::Loads)).await;
 
     let answer = setup.status(port).await;
 
@@ -87,12 +88,57 @@ async fn copies_and_loads_the_new_handler_when_workbench_runs_an_old_one() {
         env!("CARGO_PKG_VERSION"),
         setup.project("BridgeTest").display()
     ));
-    assert_eq!(fs::read_to_string(&file).unwrap(), HANDLER_SCRIPT);
+    assert_eq!(fs::read_to_string(&file).unwrap(), *HANDLER_SCRIPT);
     assert_eq!(
         fs::read_dir(file.parent().unwrap()).unwrap().count(),
         1,
         "a temp file is left"
     );
+}
+
+#[tokio::test]
+async fn replaces_a_running_handler_of_the_same_version_with_other_content() {
+    let script_before_it_had_a_hash = format!(
+        "static const string VERSION = \"{}\";",
+        env!("CARGO_PKG_VERSION")
+    );
+    for running in [
+        changed_handler_script_of_the_same_version(),
+        script_before_it_had_a_hash,
+    ] {
+        let setup = Setup::new();
+        let file = setup.handler_file();
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, &running).unwrap();
+        let port = fake_workbench(Reply::workbench(Some(&running), Reload::Loads)).await;
+
+        let first = setup.status(port).await;
+        let second = setup.status(port).await;
+
+        first.assert_ok().assert_text_starts_with(format!(
+            "Workbench is running, and it had an old Handler script (version {}). The bridge \
+             copied the new one to {} and reloaded the scripts, and now it is loaded",
+            env!("CARGO_PKG_VERSION"),
+            file.display()
+        ));
+        assert_eq!(fs::read_to_string(&file).unwrap(), *HANDLER_SCRIPT);
+        second
+            .assert_ok()
+            .assert_text_starts_with("Workbench is running, and the Handler script is loaded");
+    }
+}
+
+#[tokio::test]
+async fn says_the_new_copy_does_not_run_when_the_reload_keeps_old_content() {
+    let setup = Setup::new();
+    let running = changed_handler_script_of_the_same_version();
+    let port = fake_workbench(Reply::workbench(Some(&running), Reload::KeepsOld)).await;
+
+    let answer = setup.status(port).await;
+
+    answer
+        .assert_error()
+        .assert_text_contains("but Workbench still does not run this copy");
 }
 
 #[tokio::test]
@@ -119,7 +165,7 @@ async fn says_what_to_check_when_the_reload_does_not_load_the_handler() {
 
     answer.assert_error().assert_text(format!(
         "The bridge copied the Handler script of this plugin to {} and reloaded the scripts, \
-             but Workbench still does not have version {}. Check that this folder is the mod \
+             but Workbench still does not run this copy (version {}). Check that this folder is the mod \
              that is open in Workbench. If it is not, set REFORGER_WORKBENCH_DOCUMENTS_PATH to \
              the Workbench folder in Documents, the folder whose project list names the open \
              mod. Then call again.",

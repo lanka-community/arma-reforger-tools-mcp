@@ -4,7 +4,7 @@ use std::time::Duration;
 use serde_json::{Map, Value};
 
 use super::error::Garbled;
-use super::install::{HANDLER_FUNC, install};
+use super::install::{CONTENT_HASH, HANDLER_FUNC, install};
 use super::net::{self, Answer, Wait};
 use super::project::{Project, open_project};
 use super::settings::Settings;
@@ -50,6 +50,11 @@ impl Bridge {
         settings.answer_timeout = Duration::from_millis(300);
         settings.reload_timeout = Duration::from_secs(2);
         Self::new(settings)
+    }
+
+    #[cfg(test)]
+    pub fn handler_script_for_test() -> &'static str {
+        &super::install::HANDLER_SCRIPT
     }
 
     pub async fn call(
@@ -146,7 +151,8 @@ impl Bridge {
             .get("version")
             .and_then(Value::as_str)
             .ok_or(Garbled::NoField { field: "version" })?;
-        if version != env!("CARGO_PKG_VERSION") {
+        let content_hash = answer.get("content_hash").and_then(Value::as_str);
+        if content_hash != Some(CONTENT_HASH.as_str()) {
             return Ok(HandlerScript::Old(version.to_owned()));
         }
         Ok(HandlerScript::Current(

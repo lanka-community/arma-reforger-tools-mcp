@@ -2,8 +2,8 @@
 // into the open mod project and reloads the scripts. The bridge calls it through the Workbench
 // NET API with "APIFunc": "ReforgerBridge" and an "action".
 //
-// Do not change this copy in the mod project: the bridge writes it again when its version is
-// not the version of the server.
+// Do not change this copy in the mod project: the bridge writes it again when its content is
+// not the content that the server ships.
 
 class ReforgerBridgeRequest : JsonApiStruct
 {
@@ -20,6 +20,7 @@ class ReforgerBridgeRequest : JsonApiStruct
 class ReforgerBridgeResponse : JsonApiStruct
 {
 	string version;
+	string content_hash;
 	string action;
 	string error;
 
@@ -34,6 +35,7 @@ class ReforgerBridgeResponse : JsonApiStruct
 	void ReforgerBridgeResponse()
 	{
 		RegV("version");
+		RegV("content_hash");
 		RegV("action");
 		RegV("error");
 		RegV("state");
@@ -278,6 +280,10 @@ class ReforgerBridge : NetApiHandler
 	// Cargo.toml.
 	static const string VERSION = "0.2.0";
 
+	// The server puts the hash of this file here when it copies the file into the mod. The bridge
+	// compares it, so each change to this file replaces the copy that runs in Workbench.
+	static const string CONTENT_HASH = "@CONTENT_HASH@";
+
 	override JsonApiStruct GetRequest()
 	{
 		return new ReforgerBridgeRequest();
@@ -288,6 +294,7 @@ class ReforgerBridge : NetApiHandler
 		ReforgerBridgeRequest req = ReforgerBridgeRequest.Cast(request);
 		ReforgerBridgeResponse response = new ReforgerBridgeResponse();
 		response.version = VERSION;
+		response.content_hash = CONTENT_HASH;
 		response.action = req.action;
 		if (req.action == "ping")
 			return response;

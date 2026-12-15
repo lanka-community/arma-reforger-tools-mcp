@@ -8,10 +8,12 @@ use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
+use crate::workbench::Bridge;
+
 pub enum Reply {
     Workbench {
         loaded: Vec<String>,
-        handler: Mutex<Option<String>>,
+        handler_script: Mutex<Option<String>>,
         reload: Reload,
         workshop: Option<Arc<Workshop>>,
     },
@@ -34,13 +36,13 @@ pub enum Reload {
 
 impl Reply {
     pub fn ready() -> Self {
-        Self::workbench(Some(env!("CARGO_PKG_VERSION")), Reload::Loads)
+        Self::workbench(Some(Bridge::handler_script_for_test()), Reload::Loads)
     }
 
-    pub fn workbench(handler: Option<&str>, reload: Reload) -> Self {
+    pub fn workbench(handler_script: Option<&str>, reload: Reload) -> Self {
         Self::Workbench {
             loaded: vec!["ArmaReforger".to_owned(), "BridgeTest".to_owned()],
-            handler: Mutex::new(handler.map(str::to_owned)),
+            handler_script: Mutex::new(handler_script.map(str::to_owned)),
             reload,
             workshop: None,
         }
@@ -50,12 +52,12 @@ impl Reply {
         match self {
             Self::Workbench {
                 loaded,
-                handler,
+                handler_script,
                 reload,
                 ..
             } => Self::Workbench {
                 loaded,
-                handler,
+                handler_script,
                 reload,
                 workshop: Some(workshop),
             },
@@ -66,13 +68,13 @@ impl Reply {
     pub fn loading(self, ids: &[&str]) -> Self {
         match self {
             Self::Workbench {
-                handler,
+                handler_script,
                 reload,
                 workshop,
                 ..
             } => Self::Workbench {
                 loaded: ids.iter().map(|id| (*id).to_owned()).collect(),
-                handler,
+                handler_script,
                 reload,
                 workshop,
             },
@@ -243,13 +245,13 @@ pub fn serve(listener: TcpListener, reply: Arc<Reply>) {
                     Reply::Bytes(bytes) => bytes.clone(),
                     Reply::Workbench {
                         loaded,
-                        handler,
+                        handler_script,
                         reload,
                         workshop,
                     } => answer_like_workbench(
                         &request,
                         loaded,
-                        &mut handler.lock().unwrap(),
+                        &mut handler_script.lock().unwrap(),
                         *reload,
                         workshop.as_deref(),
                     ),
@@ -275,12 +277,15 @@ fn push_pascal_string(bytes: &mut Vec<u8>, text: &str) {
 fn answer_like_workbench(
     request: &[u8],
     loaded: &[String],
-    handler: &mut Option<String>,
+    handler_script: &mut Option<String>,
     reload: Reload,
     workshop: Option<&Workshop>,
 ) -> Vec<u8> {
     let payload: Value = serde_json::from_slice(json_payload(request)).unwrap();
-    let (status, body) = match (payload["APIFunc"].as_str().unwrap(), handler.as_deref()) {
+    let (status, body) = match (
+        payload["APIFunc"].as_str().unwrap(),
+        handler_script.as_deref(),
+    ) {
         ("GetLoadedProjects", _) => ("Ok", json!({ "Loaded Projects": loaded })),
         ("IsWorkbenchRunning", _) => (
             "Ok",
@@ -291,13 +296,13 @@ fn answer_like_workbench(
         ),
         ("ReloadScripts", _) => match reload {
             Reload::Loads => {
-                *handler = Some(env!("CARGO_PKG_VERSION").to_owned());
+                *handler_script = Some(Bridge::handler_script_for_test().to_owned());
                 ("Ok", json!({}))
             }
             Reload::CompilationFailed => ("Compilation failed", json!({})),
             Reload::KeepsOld => ("Ok", json!({})),
         },
-        ("ReforgerBridge", Some(version)) => {
+        ("ReforgerBridge", Some(script)) => {
             let action = payload["action"].as_str().unwrap_or_default();
             let mut body = match (action, workshop) {
                 ("reference_download" | "reference_progress", Some(workshop)) => {
@@ -305,7 +310,10 @@ fn answer_like_workbench(
                 }
                 _ => json!({}),
             };
-            body["version"] = json!(version);
+            body["version"] = json!(string_constant(script, "VERSION"));
+            if let Some(hash) = string_constant(script, "CONTENT_HASH") {
+                body["content_hash"] = json!(hash);
+            }
             body["action"] = json!(action);
             body["error"] = json!("");
             ("Ok", body)
@@ -316,6 +324,11 @@ fn answer_like_workbench(
     push_pascal_string(&mut bytes, status);
     push_pascal_string(&mut bytes, &body.to_string());
     bytes
+}
+
+fn string_constant<'a>(script: &'a str, name: &str) -> Option<&'a str> {
+    let (_, value) = script.split_once(&format!("static const string {name} = \""))?;
+    value.split_once('"').map(|(value, _)| value)
 }
 
 fn json_payload(request: &[u8]) -> &[u8] {
