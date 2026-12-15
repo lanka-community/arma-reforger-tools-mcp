@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::process::ExitStatus;
 
 use super::settings::{Address, DOWNLOADS_SETTING, HOST_SETTING, PORT_SETTING};
 use super::steam::App;
@@ -233,6 +234,16 @@ pub enum NoStart {
     NoSteamLogin { secs: u64 },
 
     #[error(
+        "Workbench needs Steam with a logged-in user, and workbench_launch could not check \
+         if Steam runs: {err}. Ask the user to log in to Steam, start Arma Reforger Tools \
+         from Steam, and open the mod. Then call workbench_status."
+    )]
+    NoSteamCheck {
+        #[source]
+        err: NoTasklist,
+    },
+
+    #[error(
         "{} is not installed in Steam. Install it: open steam://install/{} in a browser, \
          or find {} in the Steam library and click Install. Then call workbench_launch \
          again.",
@@ -284,14 +295,14 @@ pub enum NoStart {
     WorkbenchOpen,
 
     #[error(
-        "workbench_launch could not check if a Workbench window is open: tasklist.exe did not \
-         run ({err}). It must add the mod to the project list of Workbench only while \
+        "workbench_launch could not check if a Workbench window is open: {err}. It \
+         must add the mod to the project list of Workbench only while \
          Workbench is closed. Ask the user to close every Workbench window, then call \
          workbench_launch again."
     )]
     NoProcessList {
         #[source]
-        err: std::io::Error,
+        err: NoTasklist,
     },
 
     #[error(
@@ -335,11 +346,32 @@ pub enum NoClose {
     NoMainWindow,
 
     #[error(
+        "workbench_close asked Workbench to close, but it could not check if Workbench still \
+         runs: {err}. Ask the user if Workbench is closed. If it \
+         shows a question, the user must answer it."
+    )]
+    NoProcessList {
+        #[source]
+        err: NoTasklist,
+    },
+
+    #[error(
         "workbench_close got an answer from PowerShell that it does not know: \"{output}\". \
          Ask the user to close Workbench with the X button of its window, and report this \
          as a bug at {ISSUES_URL}."
     )]
     UnknownOutput { output: String },
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum NoTasklist {
+    #[error("tasklist.exe did not start ({err})")]
+    NotStarted {
+        #[source]
+        err: std::io::Error,
+    },
+    #[error("tasklist.exe failed ({status})")]
+    Failed { status: ExitStatus },
 }
 
 #[derive(Debug, thiserror::Error)]

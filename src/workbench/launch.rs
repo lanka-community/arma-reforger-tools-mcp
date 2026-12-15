@@ -12,7 +12,7 @@ use super::mod_lookup::{Choice, Lookup, choose};
 use super::project::Project;
 use super::project_list::add_to_list;
 use super::settings::{Settings, Starter};
-use super::steam::{SteamUser, find_install, steam_user, workbench_process_runs};
+use super::steam::{SteamUser, find_install, steam_user, workbench_runs};
 use super::{Error, Result};
 use crate::host_path::windows_path;
 
@@ -73,7 +73,7 @@ pub(super) async fn launch(bridge: &Bridge, wanted: Wanted<'_>) -> Result<Lookup
     let (project, added) = match choice {
         Choice::Listed(project) => (project, None),
         Choice::Unlisted(project) => {
-            if workbench_open(&settings.starter)
+            if workbench_runs(&settings.starter)
                 .await
                 .map_err(|err| NoStart::NoProcessList { err })?
             {
@@ -126,15 +126,13 @@ pub(super) struct FakeWindows {
 
     pub(super) steam_starts: std::sync::Mutex<Vec<String>>,
 
-    pub(super) workbench_close: super::close::FakeClose,
-    pub(super) workbench_open: bool,
+    pub(super) tasklist: super::steam::FakeTasklist,
+
+    pub(super) workbench_process: super::close::FakeProcess,
 }
 
-#[cfg(test)]
-pub(super) const FAKE_STEAM_USER: SteamUser = SteamUser(936_356_032);
-
 async fn ensure_steam(settings: &Settings, exe: &str) -> Result<(bool, SteamUser)> {
-    if let Some(user) = logged_in(&settings.starter).await {
+    if let Some(user) = logged_in(&settings.starter).await? {
         return Ok((false, user));
     }
     start_steam(&settings.starter, exe)
@@ -143,7 +141,7 @@ async fn ensure_steam(settings: &Settings, exe: &str) -> Result<(bool, SteamUser
     let deadline = Instant::now() + settings.steam_timeout;
     loop {
         tokio::time::sleep(settings.poll_interval).await;
-        if let Some(user) = logged_in(&settings.starter).await {
+        if let Some(user) = logged_in(&settings.starter).await? {
             return Ok((true, user));
         }
         if Instant::now() >= deadline {
@@ -153,23 +151,10 @@ async fn ensure_steam(settings: &Settings, exe: &str) -> Result<(bool, SteamUser
     }
 }
 
-async fn logged_in(starter: &Starter) -> Option<SteamUser> {
-    match starter {
-        Starter::PowerShell => steam_user().await,
-        #[cfg(test)]
-        Starter::Test(windows) => windows
-            .steam_logged_in
-            .load(std::sync::atomic::Ordering::SeqCst)
-            .then_some(FAKE_STEAM_USER),
-    }
-}
-
-async fn workbench_open(starter: &Starter) -> std::io::Result<bool> {
-    match starter {
-        Starter::PowerShell => workbench_process_runs().await,
-        #[cfg(test)]
-        Starter::Test(windows) => Ok(windows.workbench_open),
-    }
+async fn logged_in(starter: &Starter) -> Result<Option<SteamUser>> {
+    Ok(steam_user(starter)
+        .await
+        .map_err(|err| NoStart::NoSteamCheck { err })?)
 }
 
 async fn start_steam(starter: &Starter, exe: &str) -> std::io::Result<()> {
