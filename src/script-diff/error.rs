@@ -45,6 +45,12 @@ pub enum Error {
     },
 
     #[error(
+        "The Tool could not read the installed game version: the reader of the game program \
+         stopped with an error. Give `to`, the new game version, then call again."
+    )]
+    ProgramReaderStopped,
+
+    #[error(
         "The git command is not on the PATH of the server. Install Git \
          (https://git-scm.com/downloads), then restart Claude Code."
     )]

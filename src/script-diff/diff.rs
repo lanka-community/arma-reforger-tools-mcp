@@ -7,9 +7,10 @@ use serde::Deserialize;
 use super::files::{FileList, Lookup};
 use super::git::git;
 use super::history::history;
+use super::installed::installed_version;
 use super::settings::Settings;
 use super::sync::open_clone;
-use super::versions::{Tagged, Versions};
+use super::versions::{Tagged, Version, Versions};
 use super::{Error, Result};
 use crate::mcp::Answer;
 
@@ -33,8 +34,9 @@ pub(super) struct DiffInput {
     from: Option<String>,
 
     #[schemars(
-        description = "The new game version, for example `1.8.0.10`. The default is the newest \
-                       version in the clone."
+        description = "The new game version, for example `1.8.0.10`. The default is the \
+                       installed game version, or the newest version in the clone when the \
+                       installed one is not known."
     )]
     to: Option<String>,
 
@@ -59,14 +61,24 @@ pub(super) async fn diff(settings: &Settings, input: DiffInput) -> Answer {
     let versions = Versions::read(&clone)
         .await
         .map_err(|err| err.to_string())?;
-    let to = match filled(input.to.as_deref()) {
-        Some(raw) => versions.find(raw).map_err(|wrong| wrong.to_string())?,
-        None => versions.newest().ok_or_else(|| {
+    let to = if let Some(raw) = filled(input.to.as_deref()) {
+        versions.find(raw).map_err(|wrong| wrong.to_string())?
+    } else {
+        let newest = versions.newest().ok_or_else(|| {
             Error::NoVersions {
                 folder: clone.clone(),
             }
             .to_string()
-        })?,
+        })?;
+        match installed_version(settings)
+            .await
+            .map_err(|err| err.to_string())?
+        {
+            Some(installed) => versions
+                .find_installed(&installed, newest)
+                .map_err(|wrong| wrong.to_string())?,
+            None => newest,
+        }
     };
     let file = filled(input.file.as_deref());
     let Some(from) = filled(input.from.as_deref()) else {
@@ -75,7 +87,7 @@ pub(super) async fn diff(settings: &Settings, input: DiffInput) -> Answer {
                 .await
                 .map_err(|err| err.to_string())?
                 .map_err(|wrong| wrong.to_string()),
-            None => Err(no_from_hint(&versions)),
+            None => Err(no_from_hint(&versions, &to.version)),
         };
     };
     let from = versions.find(from).map_err(|wrong| wrong.to_string())?;
@@ -94,17 +106,18 @@ pub(super) fn filled(value: Option<&str>) -> Option<&str> {
     value.map(str::trim).filter(|value| !value.is_empty())
 }
 
-fn no_from_hint(versions: &Versions) -> String {
+fn no_from_hint(versions: &Versions, to: &Version) -> String {
     let names = versions.names();
     let newest: Vec<&str> = names.iter().rev().take(3).map(String::as_str).collect();
+    let example = versions.before(to).map_or_else(String::new, |before| {
+        format!(
+            ", for example \"{}\", the version before {to}",
+            before.version
+        )
+    });
     format!(
-        "Give `from`, the old game version, for example \"{}\". To list the versions in which \
-         one script changed, give `file` with no `from`. The newest versions are: {}.",
-        newest
-            .get(1)
-            .or(newest.first())
-            .copied()
-            .unwrap_or("1.9.0.37"),
+        "Give `from`, the old game version{example}. To list the versions in which one script \
+         changed, give `file` with no `from`. The newest versions are: {}.",
         newest.join(", ")
     )
 }

@@ -33,9 +33,10 @@ pub(super) fn router<S: Send + Sync + 'static>(settings: Settings) -> ToolRouter
         "Show what Bohemia changed in the game scripts between two Arma Reforger versions. \
          With from and to: the list of changed script files, each added, changed, or deleted. \
          With from, to, and file: the diff of that one file. With file and no from: the \
-         versions in which the file changed. Without to, it uses the newest version. A version \
-         that the copy does not have gives the nearest versions. Call it directly: when the \
-         copy is missing or has no such version, the answer says to call script_sync.",
+         versions in which the file changed. Without to, it uses the installed game \
+         version, or the newest version when the installed one is not known. A version that \
+         the copy does not have gives the nearest versions. Call it directly: when the copy is \
+         missing or has no such version, the answer says to call script_sync.",
         schema_for_type::<DiffInput>(),
     )
     .with_title("Diff the game scripts between versions")

@@ -57,6 +57,10 @@ pub(super) enum WrongVersion {
         wanted: String,
         newest: Vec<String>,
     },
+    InstalledNotInClone {
+        installed: String,
+        newest: String,
+    },
 }
 
 impl Versions {
@@ -125,6 +129,24 @@ impl Versions {
             .find(|tagged| tagged.commit == commit)
     }
 
+    pub(super) fn find_installed(
+        &self,
+        installed: &Version,
+        newest: &Tagged,
+    ) -> core::result::Result<&Tagged, WrongVersion> {
+        self.with_numbers_of(installed)
+            .ok_or_else(|| WrongVersion::InstalledNotInClone {
+                installed: installed.to_string(),
+                newest: newest.version.to_string(),
+            })
+    }
+
+    fn with_numbers_of(&self, wanted: &Version) -> Option<&Tagged> {
+        self.oldest_first
+            .iter()
+            .find(|tagged| tagged.version.numbers == wanted.numbers)
+    }
+
     pub(super) fn find(&self, raw: &str) -> core::result::Result<&Tagged, WrongVersion> {
         let Some(wanted) = Version::parse(raw) else {
             return Err(WrongVersion::NotAVersion {
@@ -138,11 +160,7 @@ impl Versions {
                     .collect(),
             });
         };
-        if let Some(found) = self
-            .oldest_first
-            .iter()
-            .find(|tagged| tagged.version.numbers == wanted.numbers)
-        {
+        if let Some(found) = self.with_numbers_of(&wanted) {
             return Ok(found);
         }
         let split = self
@@ -181,6 +199,13 @@ impl fmt::Display for WrongVersion {
                  example \"{}\". The newest versions are: {}.",
                 newest.first().map_or("1.9.0.37", String::as_str),
                 newest.join(", ")
+            ),
+            Self::InstalledNotInClone { installed, newest } => write!(
+                f,
+                "The installed game has version {installed}, and the clone does not have it yet. \
+                 Call `script_sync` to fetch the new versions, then call again. When the clone \
+                 still does not have it, give `to`, for example \"{newest}\", the newest version \
+                 in the clone."
             ),
         }
     }
