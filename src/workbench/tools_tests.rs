@@ -35,6 +35,9 @@ const WORKBENCH_OPEN: &str = "A Workbench process runs, but its NET API does not
 #[path = "tools_tests_status.rs"]
 mod status;
 
+#[path = "tools_tests_bridge.rs"]
+mod bridge;
+
 #[path = "tools_tests_launch.rs"]
 mod launch;
 

@@ -16,6 +16,8 @@ pub enum Reply {
         handler_script: Mutex<Option<String>>,
         reload: Reload,
         workshop: Option<Arc<Workshop>>,
+        calls: HandlerCalls,
+        script_after_ping: Option<String>,
     },
 
     Silent,
@@ -23,6 +25,34 @@ pub enum Reply {
     Reset,
 
     Bytes(Vec<u8>),
+}
+
+#[derive(Clone, Default)]
+pub struct HandlerCalls(Arc<Mutex<Vec<HandlerCall>>>);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HandlerCall {
+    content_hash: Option<String>,
+    action: String,
+}
+
+impl HandlerCall {
+    pub fn to(script: &str, action: &str) -> Self {
+        Self {
+            content_hash: string_constant(script, "CONTENT_HASH").map(str::to_owned),
+            action: action.to_owned(),
+        }
+    }
+}
+
+impl HandlerCalls {
+    pub fn all(&self) -> Vec<HandlerCall> {
+        self.0.lock().unwrap().clone()
+    }
+
+    fn push(&self, call: HandlerCall) {
+        self.0.lock().unwrap().push(call);
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -45,41 +75,40 @@ impl Reply {
             handler_script: Mutex::new(handler_script.map(str::to_owned)),
             reload,
             workshop: None,
+            calls: HandlerCalls::default(),
+            script_after_ping: None,
         }
     }
 
-    pub fn with_workshop(self, workshop: Arc<Workshop>) -> Self {
-        match self {
-            Self::Workbench {
-                loaded,
-                handler_script,
-                reload,
-                ..
-            } => Self::Workbench {
-                loaded,
-                handler_script,
-                reload,
-                workshop: Some(workshop),
-            },
-            other => other,
+    pub fn with_workshop(mut self, new: Arc<Workshop>) -> Self {
+        if let Self::Workbench { workshop, .. } = &mut self {
+            *workshop = Some(new);
         }
+        self
     }
 
-    pub fn loading(self, ids: &[&str]) -> Self {
-        match self {
-            Self::Workbench {
-                handler_script,
-                reload,
-                workshop,
-                ..
-            } => Self::Workbench {
-                loaded: ids.iter().map(|id| (*id).to_owned()).collect(),
-                handler_script,
-                reload,
-                workshop,
-            },
-            other => other,
+    pub fn loading(mut self, ids: &[&str]) -> Self {
+        if let Self::Workbench { loaded, .. } = &mut self {
+            *loaded = ids.iter().map(|id| (*id).to_owned()).collect();
         }
+        self
+    }
+
+    pub fn recording(mut self, record: &HandlerCalls) -> Self {
+        if let Self::Workbench { calls, .. } = &mut self {
+            *calls = record.clone();
+        }
+        self
+    }
+
+    pub fn changing_script_after_ping(mut self, script: &str) -> Self {
+        if let Self::Workbench {
+            script_after_ping, ..
+        } = &mut self
+        {
+            *script_after_ping = Some(script.to_owned());
+        }
+        self
     }
 }
 
@@ -248,13 +277,32 @@ pub fn serve(listener: TcpListener, reply: Arc<Reply>) {
                         handler_script,
                         reload,
                         workshop,
-                    } => answer_like_workbench(
-                        &request,
-                        loaded,
-                        &mut handler_script.lock().unwrap(),
-                        *reload,
-                        workshop.as_deref(),
-                    ),
+                        calls,
+                        script_after_ping,
+                    } => {
+                        let mut script = handler_script.lock().unwrap();
+                        let payload: Value =
+                            serde_json::from_slice(json_payload(&request)).unwrap();
+                        let action = payload["action"].as_str().unwrap_or_default();
+                        if let Some(script) = script.as_deref()
+                            && payload["APIFunc"] == "ReforgerBridge"
+                        {
+                            calls.push(HandlerCall::to(script, action));
+                        }
+                        let bytes = answer_like_workbench(
+                            &payload,
+                            loaded,
+                            &mut script,
+                            *reload,
+                            workshop.as_deref(),
+                        );
+                        if action == "ping"
+                            && let Some(other) = script_after_ping
+                        {
+                            *script = Some(other.clone());
+                        }
+                        bytes
+                    }
                 };
                 stream.write_all(&bytes).await.unwrap();
             });
@@ -275,13 +323,12 @@ fn push_pascal_string(bytes: &mut Vec<u8>, text: &str) {
 }
 
 fn answer_like_workbench(
-    request: &[u8],
+    payload: &Value,
     loaded: &[String],
     handler_script: &mut Option<String>,
     reload: Reload,
     workshop: Option<&Workshop>,
 ) -> Vec<u8> {
-    let payload: Value = serde_json::from_slice(json_payload(request)).unwrap();
     let (status, body) = match (
         payload["APIFunc"].as_str().unwrap(),
         handler_script.as_deref(),

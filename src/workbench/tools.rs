@@ -8,7 +8,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Map;
 
-use super::bridge::{Bridge, Setup};
+use super::bridge::{Bridge, PING, Setup};
 use super::cleanup::cleanup;
 use super::close::{Outcome, close};
 use super::error::unusable_files;
@@ -161,7 +161,7 @@ fn labels() -> ToolAnnotations {
 }
 
 async fn report(bridge: &Bridge) -> Result<String> {
-    let setup = match bridge.call("ping", Map::new()).await {
+    let setup = match bridge.call(PING, Map::new()).await {
         Ok((_, setup)) => setup,
         Err(error @ Error::NotRunning { .. }) => return Ok(error.to_string()),
         Err(error) => return Err(error),
