@@ -9,6 +9,7 @@ use tokio_util::sync::CancellationToken;
 use super::find::{FindInput, find};
 use super::index::{Index, ModsOnDisk, build};
 use super::list::{ListInput, list};
+use super::merge::{MergeInput, merge};
 use super::read::{ReadInput, read};
 use super::settings::Settings;
 use super::{Error, Result};
@@ -26,6 +27,7 @@ pub(super) fn router<S: Send + Sync + 'static>(settings: Settings) -> ToolRouter
     });
     let read_files = Arc::clone(&files);
     let list_files = Arc::clone(&files);
+    let merge_files = Arc::clone(&files);
     let game_find = Tool::new(
         "game_find",
         "Find Game files, the files inside the .pak archives of the installed game and of the \
@@ -61,7 +63,27 @@ pub(super) fn router<S: Send + Sync + 'static>(settings: Settings) -> ToolRouter
     )
     .with_title("List downloaded mods and file sizes")
     .annotate(read_only_labels());
+    let game_merge = Tool::new(
+        "game_merge",
+        "Give the final values of a Prefab (.et) or a config (.conf) of the game or of a \
+         downloaded mod after its parent Prefabs: the file merged with its parent, the parent of \
+         its parent, and so on. Each component, nested object, and value says which file it \
+         comes from, so it answers what a Prefab really has, for example how many radio \
+         transceivers and which range. A value that the file itself does not set comes from a \
+         parent. If no file has the path, the answer lists the closest real paths. To see only \
+         the text of one file, call game_read.",
+        schema_for_type::<MergeInput>(),
+    )
+    .with_title("Merge a Prefab with its parents")
+    .annotate(read_only_labels());
     ToolRouter::new()
+        .with_route((
+            game_merge,
+            move |Parameters(input): Parameters<MergeInput>, cancel: CancellationToken| {
+                let files = Arc::clone(&merge_files);
+                async move { answer(merge_answer(&files, input, cancel).await) }
+            },
+        ))
         .with_route((
             game_list,
             move |Parameters(input): Parameters<ListInput>, cancel: CancellationToken| {
@@ -106,6 +128,15 @@ async fn read_answer(files: &Files, input: ReadInput, cancel: CancellationToken)
         .map_err(|error| error.to_string())?;
     let read = tokio::task::spawn_blocking(move || read(&index, &input)).await;
     read.map_err(|_| Error::ReaderStopped.to_string())?
+}
+
+async fn merge_answer(files: &Files, input: MergeInput, cancel: CancellationToken) -> Answer {
+    let index = files
+        .index(cancel.clone())
+        .await
+        .map_err(|error| error.to_string())?;
+    let merged = tokio::task::spawn_blocking(move || merge(&index, &input, &cancel)).await;
+    merged.map_err(|_| Error::ReaderStopped.to_string())?
 }
 
 struct Files {

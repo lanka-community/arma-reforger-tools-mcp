@@ -20,15 +20,20 @@ impl PakBuilder {
     }
 
     pub(super) fn with_files(files: &[&str]) -> Self {
+        let texts: Vec<(&str, &str)> = files.iter().map(|file| (*file, "// test file\n")).collect();
+        Self::with_texts(&texts)
+    }
+
+    pub(super) fn with_texts(files: &[(&str, &str)]) -> Self {
         let mut root = Folder::default();
-        for file in files {
+        for (file, text) in files {
             let mut folder = &mut root;
             let mut parts: Vec<&str> = file.split('/').collect();
             let name = parts.pop().unwrap();
             for part in parts {
                 folder = folder.folders.entry(part.to_owned()).or_default();
             }
-            folder.files.push(name.to_owned());
+            folder.files.push((name.to_owned(), (*text).to_owned()));
         }
         Self::new().folder("", &root)
     }
@@ -106,8 +111,8 @@ impl PakBuilder {
         for (name, inner) in &folder.folders {
             pak = pak.folder(name, inner);
         }
-        for name in &folder.files {
-            pak = pak.file(name, b"// test file\n");
+        for (name, text) in &folder.files {
+            pak = pak.file(name, text.as_bytes());
         }
         pak
     }
@@ -122,7 +127,7 @@ impl PakBuilder {
 #[derive(Default)]
 struct Folder {
     folders: BTreeMap<String, Folder>,
-    files: Vec<String>,
+    files: Vec<(String, String)>,
 }
 
 fn chunk(out: &mut Vec<u8>, magic: [u8; 4], payload: &[u8], len: u32) {

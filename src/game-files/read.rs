@@ -5,6 +5,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::Error;
+use super::et::Prefab;
 use super::index::{GameFile, Index};
 use crate::mcp::Answer;
 
@@ -32,7 +33,7 @@ pub(super) struct ReadInput {
 }
 
 pub(super) fn read(index: &Index, input: &ReadInput) -> Answer {
-    let found = lookup(index, input)?;
+    let found = lookup(index, &input.path, input.source.as_deref())?;
     let file = found.file;
     match file.read() {
         Ok(content) => answer(index, &found, &content),
@@ -55,17 +56,21 @@ pub(super) fn read(index: &Index, input: &ReadInput) -> Answer {
     }
 }
 
-struct Found<'a> {
-    file: &'a GameFile,
+pub(super) struct Found<'a> {
+    pub(super) file: &'a GameFile,
 
     other_sources: Vec<String>,
 
     other_paks: Vec<&'a Path>,
 }
 
-// ast-grep-ignore: string-error
-fn lookup<'a>(index: &'a Index, input: &ReadInput) -> Result<Found<'a>, String> {
-    let (path, source_in_path) = clean_path(&input.path);
+pub(super) fn lookup<'a>(
+    index: &'a Index,
+    path: &str,
+    source: Option<&str>,
+    // ast-grep-ignore: string-error
+) -> Result<Found<'a>, String> {
+    let (path, source_in_path) = clean_path(path);
     let path = path.as_str();
     if path.is_empty() {
         let text = "The path is empty. Give the path of a Game file, for example \
@@ -81,9 +86,7 @@ fn lookup<'a>(index: &'a Index, input: &ReadInput) -> Result<Found<'a>, String> 
         return Err(not_found(index, path));
     }
     matches.sort_by_key(|file| (file.source, file.path != path));
-    let wanted = input
-        .source
-        .as_deref()
+    let wanted = source
         .map(str::trim)
         .filter(|source| !source.is_empty())
         .or(source_in_path);
@@ -119,8 +122,7 @@ fn lookup<'a>(index: &'a Index, input: &ReadInput) -> Result<Found<'a>, String> 
 
 fn answer(index: &Index, found: &Found, content: &[u8]) -> Answer {
     let file = found.file;
-    let check = content.get(..BINARY_CHECK_BYTES).unwrap_or(content);
-    if check.contains(&0) {
+    let Some(text) = text_of(content) else {
         let text = format!(
             "{} ({}) is a binary file of {} bytes, not text. game_read opens text files, for \
              example scripts (.c), Prefabs (.et), configs (.conf), and layouts (.layout).",
@@ -129,9 +131,7 @@ fn answer(index: &Index, found: &Found, content: &[u8]) -> Answer {
             content.len()
         );
         return Err(text);
-    }
-    let text = String::from_utf8_lossy(content);
-    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    };
     let mut answer = format!(
         "{} ({}, {} bytes)\n",
         file.path,
@@ -159,11 +159,40 @@ fn answer(index: &Index, found: &Found, content: &[u8]) -> Answer {
             found.other_sources.join(", ")
         );
     }
+    if let Some(parent) = parent_of(&file.path, &text) {
+        let _ = writeln!(
+            answer,
+            "Its parent is {parent}. For the final values after all its parents, call game_merge."
+        );
+    }
     let _ = write!(answer, "\n{text}");
     Ok(answer)
 }
 
-fn clean_path(raw: &str) -> (String, Option<&str>) {
+pub(super) fn text_of(content: &[u8]) -> Option<String> {
+    let check = content.get(..BINARY_CHECK_BYTES).unwrap_or(content);
+    if check.contains(&0) {
+        return None;
+    }
+    let text = String::from_utf8_lossy(content);
+    Some(text.strip_prefix('\u{feff}').unwrap_or(&text).to_owned())
+}
+
+pub(super) fn has_parents(path: &str) -> bool {
+    Path::new(path).extension().is_some_and(|extension| {
+        extension.eq_ignore_ascii_case("et") || extension.eq_ignore_ascii_case("conf")
+    })
+}
+
+fn parent_of(path: &str, text: &str) -> Option<String> {
+    if !has_parents(path) {
+        return None;
+    }
+    let prefab = Prefab::parse(text).ok()?;
+    prefab.parent().map(|parent| clean_path(parent).0)
+}
+
+pub(super) fn clean_path(raw: &str) -> (String, Option<&str>) {
     let mut path = raw.trim();
     let mut source = None;
     if let Some((before, after)) = path.rsplit_once(" (")

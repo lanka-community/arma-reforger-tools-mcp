@@ -34,3 +34,6 @@
 {"question":"save my work and close Workbench","tools":["workbench_close"]}
 {"question":"Open my new mod at D:\\Mods\\LankaCore\\addon.gproj in Workbench.","tools":["workbench_launch"],"args":{"gproj":"LankaCore"}}
 {"question":"I just made a fresh mod in /mnt/d/Mods/RangeTools. Launch the editor with it, it is not in the Workbench list yet.","tools":["workbench_launch"],"args":{"gproj":"RangeTools"}}
+{"question":"With everything it inherits from its base prefabs, what transmitting range does Prefabs/Items/Equipment/Radios/Radio_ANPRC68.et end up with?","tools":["game_merge"],"args":{"path":"Radio_ANPRC68.et"}}
+{"question":"Prefabs/Items/Equipment/Radios/Radio_ANPRC77.et only lists a few overrides. Which components and values does this radio really have in the game?","tools":["game_merge"],"args":{"path":"Radio_ANPRC77.et"}}
+{"question":"How many radio channels does the game's AN/PRC-77 backpack radio have once you count what its base prefab gives it?","tools":["game_merge","game_find"]}

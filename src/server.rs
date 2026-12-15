@@ -32,6 +32,10 @@ call `game_find` directly with the class name as `query`.
 text. When the user gives a file path and names a mod or the game, call `game_read` directly \
 with that path. The file is inside a .pak archive, not in the project folder, so Read, cat, and \
 find cannot open it. Do not call `game_find` first: a wrong path gives the closest real paths.
+- `game_merge`: the final values of a Prefab after its parent Prefabs, by its `path`. Each \
+value says which Prefab in the chain sets it. When the user asks what a Prefab really has, for \
+example its range, its slots, or how many of something, call it directly, not `game_read`: \
+`game_read` shows only the values that one file changes.
 - `game_list`: the Workshop mods that Workbench downloaded, each with its ID, file count, and \
 size. For the files of one mod with the size of each, call it with the mod name as `source`. For \
 the size of one kind of file, call it directly with a part of their path as `path`: `path` \

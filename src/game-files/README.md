@@ -1,6 +1,6 @@
 # game-files
 
-Finds and opens Game files: the scripts, prefabs, configs, and other files inside the .pak archives of the installed game and of the Workshop mods that Workbench downloaded.
+Finds and opens Game files: the scripts, prefabs, configs, and other files inside the .pak archives of the installed game and of the Workshop mods that Workbench downloaded. It also merges a Prefab with its parent Prefabs.
 
 ## Tools
 
@@ -17,9 +17,18 @@ Finds and opens Game files: the scripts, prefabs, configs, and other files insid
   - A path copied from `game_find` with its source, for example `Configs/Shared.conf (mod tvtLobby)`, works. So do back slashes, and a Prefab path with its `{GUID}` in front.
   - When the same path is in the game and in mods, `source` says which one to open: `game`, a mod name, for example `tvtLobby`, or a mod ID. Without it, the game opens first, and the answer names the other sources.
   - When one source has the path twice with other capital letters, the path with the same capital letters as the input opens.
+  - A Prefab (.et) or config (.conf) with a parent gets one more line that names the parent and `game_merge`, for example `Its parent is Prefabs/Items/Equipment/Radios/Radio_Deployable_Base.et. For the final values after all its parents, call game_merge.`
   - The game has 34 paths in two .pak files, for example `Prefabs/AI/SCR_AIWorld.et` in `data/data007.pak` and `rally/data.pak`. The first .pak file in folder order opens, and the answer names both .pak files.
   - A file with a zero byte in its first 8,000 bytes is binary, for example a texture. It gives an error, not its bytes.
   - The server cuts an answer at 100,000 characters, and the end says so: "(Cut at 100,000 of N characters.)". A file with a full size above 64 MB gives an error before it is unpacked.
+- `game_merge`: gives the final values of a Prefab (.et) or a config (.conf) after its parent Prefabs. It takes the same `path` and `source` as `game_read`, and a wrong path gives the same 5 closest real paths.
+  - The first line of a file names its parent: `GenericEntity : "{5879D8E9C56E358E}Prefabs/Items/Equipment/Radios/Radio_Deployable_Base.et" {`. A file with no parent starts with `GenericEntity {`. The Tool follows the chain up to 32 parents. A parent comes from the source of its child first, so a mod that changes a game Prefab uses its own copy. Without one there, it comes from the game, then from the mods, as in `game_read`.
+  - The answer lists the chain, oldest first, with a number for each file: `[0] Prefabs/Items/Core/Item_Base.et (game)` to `[3] Prefabs/Items/Equipment/Radios/Radio_ANPRC77.et (game), this file`. Then it gives the merged text. Each value line ends with `// [n]`, the file that gives the value. Each block ends with the file that added it, and `this header from [n]` when a child changed its first line, for example its class.
+  - The merge goes into every nested block, not only into the components. Inside an object, a value or block matches the parent's by its name, for example `"Transmitting Range"` or `Attributes`. Inside a list, such as `components` or `Transceivers`, an object matches by its GUID (`RadioTransceiver "{5E06C824E007EA8F}"`), then by its `ID` line (child entities), then by its name (`SoundPointInfo RadioPosition`), then by its class and its place among the objects of that class. An object with a new GUID is added. A list of plain values, such as `ParentContextList { "default" }`, is replaced as a whole. An object value that gets another GUID is replaced as a whole.
+  - Example: `Prefabs/Items/Equipment/Radios/Radio_ANPRC77.et` has 2 transceivers. The first, `{5EA4A89F0D06E18F}`, comes from `Radio_Deployable_Base.et` with `"Transmitting Range" 2000`, and `Radio_ANPRC77.et` adds its `"Frequency resolution"`. The second, `{5E06C824E007EA8F}`, comes from `Radio_ANPRC77.et`.
+  - A block with its own parent, for example `SCR_EquipItemAction "{553AEBE8F3B60801}" : "{068D8D646964D12A}Prefabs/Characters/Core/Actions/EquipGadgetAction.conf"`, or a child entity with its own Prefab, is not merged with that parent. The answer says so and names `game_merge` for that path.
+  - A parent that no source has, or a parent that is already in the chain, stops the chain, and the answer says which one. A damaged file gives an error with its line number, for example `line 3 has a } with no { before it`.
+  - A file that is not .et or .conf gives an error that names `game_read`.
 - `game_list`: lists the game and each downloaded mod with its file count and the full size of its files in bytes, for example `- tvtLobby (ID 5F2A6A1D2A3B4C5D): 2 files, 1009 bytes`. The full size is the size after unpacking, from the FILE table, so the Tool unpacks no file.
   - `source` lists the files of one source in path order, each with its full size, for example `- Scripts/Big.c (1000 bytes)`. The first line gives the file count and the size of all of them. `source` is `game`, a mod name such as `tvtLobby` or `mod tvtLobby`, or a mod ID. Capital letters do not matter. `game_read` takes the same `source` values (`Index::is_source`).
   - `path` counts and lists only the files with that part in their path, for example `scripts/` for the scripts of each mod. Back slashes work.
@@ -30,9 +39,9 @@ Finds and opens Game files: the scripts, prefabs, configs, and other files insid
 
 Set them in the `env` of Claude Code's `settings.json`, or let the setup write them (see "Setup"). A path works in Windows form (`D:\Games\...`) and in WSL form (`/mnt/d/Games/...`). Restart Claude Code after a change.
 
-- `REFORGER_GAME_PATH`: the game folder, the folder that holds `ArmaReforger.exe` and `addons`. Without it, or when it has no `addons` folder with .pak files, `game_find`, `game_read`, and `game_list` give an error that names the setting. When Steam names a game folder, the error names it too, with the command of the setup: `Found the game at /mnt/d/Games/steamapps/common/Arma Reforger. Set REFORGER_GAME_PATH to it, or ask the user to run the setup in a terminal: "<plugin folder>/target/release/reforger" setup.` The Tools never use the found folder by themselves (ADR 0007).
+- `REFORGER_GAME_PATH`: the game folder, the folder that holds `ArmaReforger.exe` and `addons`. Without it, or when it has no `addons` folder with .pak files, `game_find`, `game_read`, `game_merge`, and `game_list` give an error that names the setting. When Steam names a game folder, the error names it too, with the command of the setup: `Found the game at /mnt/d/Games/steamapps/common/Arma Reforger. Set REFORGER_GAME_PATH to it, or ask the user to run the setup in a terminal: "<plugin folder>/target/release/reforger" setup.` The Tools never use the found folder by themselves (ADR 0007).
 - `REFORGER_WORKBENCH_DOCUMENTS_PATH`: the Workbench folder in Documents, for example `C:\Users\<you>\Documents\My Games\ArmaReforgerWorkbench`. Workbench downloads Workshop mods to its `addons` folder. Without it, `game-files` finds the folder the same way as `workbench` (`src/workbench_documents.rs`).
-- `REFORGER_WORKBENCH_PROFILE_PATH`: a second folder that holds `addons` with Workshop mods, for example `D:\DownloadedMods`, the folder where the game downloads mods. Without it and without a Documents folder, `game_find`, `game_read`, and `game_list` use the game only, and `game_find` says so.
+- `REFORGER_WORKBENCH_PROFILE_PATH`: a second folder that holds `addons` with Workshop mods, for example `D:\DownloadedMods`, the folder where the game downloads mods. Without it and without a Documents folder, `game_find`, `game_read`, `game_merge`, and `game_list` use the game only, and `game_find` says so.
 
 ## Setup
 
@@ -53,7 +62,7 @@ The file lists come from the FILE table of each .pak archive:
 - The game: every `.pak` file in `<game>/addons` and one folder down, for example `addons/data/data007.pak`. The game has 19 archives with about 251,000 files.
 - The mods: every `.pak` file in `<Documents folder>/addons/<Name>_<ID>/` and in `<profile>/addons/<Name>_<ID>/`. The mod name is the folder name without the 16-digit ID. When the same mod ID is in both folders, the mod is listed once, from the Documents folder.
 
-The first `game_find`, `game_read`, or `game_list` call reads all file lists, outside the server thread, in about a second. Before each later call, `game-files` lists the mod folders in both `addons` folders and the .pak files in each, with their size and modified time. It reads no .pak file for this. When one of them differs from the last build, it reads all file lists again, so a mod that Workbench downloads shows with no restart, also when its folder came before its .pak file. A build that fails is not kept, so the next call builds again. A damaged .pak file is skipped, and the answer names it.
+The first call of a `game-files` Tool reads all file lists, outside the server thread, in about a second. Before each later call, `game-files` lists the mod folders in both `addons` folders and the .pak files in each, with their size and modified time. It reads no .pak file for this. When one of them differs from the last build, it reads all file lists again, so a mod that Workbench downloads shows with no restart, also when its folder came before its .pak file. A build that fails is not kept, so the next call builds again. A damaged .pak file is skipped, and the answer names it.
 
 `pak.rs` reads the FILE table and the content of one file. It is translated from `src/pak/reader.ts` and `src/pak/vfs.ts` of enfusion-mcp, with three changes:
 
@@ -76,4 +85,4 @@ The limits are far above the real game files. The numbers are from the 19 archiv
 - Full size of one file: 64 MB. Without a limit, a damaged FILE table could make the reader reserve up to 4 GB.
 - The reader unpacks at most one byte more than the full size. A file that unpacks to more or fewer bytes than its full size gives an error.
 
-A test that needs the installed game opens every 20th script of the game, so that a second unpack format cannot hide.
+A test that needs the installed game opens every 20th script of the game, so that a second unpack format cannot hide. Another reads every 10th Prefab and config of the game with the parser of `game_merge` (`et.rs`). On 2026-12-11, one run read all of them, about 22,900 files, with no error.
